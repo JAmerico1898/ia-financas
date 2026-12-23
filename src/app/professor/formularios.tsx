@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { cadastrarAlunos, codigoParaAluno, removerAluno } from "./acoes";
+import { cadastrarAlunos, codigoParaAluno, removerAluno, salvarLimite } from "./acoes";
 
 export function Cadastro() {
   const [aviso, acao, enviando] = useActionState(cadastrarAlunos, "");
@@ -15,6 +16,18 @@ export function Cadastro() {
       </label>
       <Button type="submit" disabled={enviando}>Cadastrar</Button>
       {aviso && <p role="status" className="text-sm">{aviso}</p>}
+    </form>
+  );
+}
+
+export function LimiteDoAluno({ id, email, limite }: { id: string; email: string; limite: string }) {
+  const [aviso, acao, enviando] = useActionState(salvarLimite, "");
+  return (
+    <form action={acao} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="id" value={id} />
+      <Input key={limite} name="limite" defaultValue={limite} inputMode="decimal" required aria-label={`Limite de ${email}, em US$`} className="w-20" />
+      <Button type="submit" variant="outline" disabled={enviando} aria-label={`Salvar limite de ${email}`}>Salvar</Button>
+      {aviso && <span role="status" className="text-sm">{aviso}</span>}
     </form>
   );
 }

@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { Cabecalho } from "@/components/cabecalho";
+import { CartaoDeSaldo } from "@/components/saldo";
 import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
+import { saldoDe } from "@/lib/gasto";
 import { exigirUsuario } from "@/lib/sessao";
 
 export default async function Inicio() {
   const usuario = await exigirUsuario();
-  const cobertura = await coberturaDe(await banco(), usuario.id);
+  const db = await banco();
+  const [cobertura, saldo] = await Promise.all([coberturaDe(db, usuario.id), saldoDe(db, usuario.id)]);
   return (
     <>
       <Cabecalho usuario={usuario} />
@@ -30,6 +33,7 @@ export default async function Inicio() {
             </>
           )}
         </section>
+        <CartaoDeSaldo saldo={saldo} />
       </main>
     </>
   );

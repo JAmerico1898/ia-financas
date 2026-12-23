@@ -13,6 +13,7 @@
     "banco": "node --env-file=.env.producao scripts/banco.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@base-ui/react": "^1.10.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -35,6 +36,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "embedded-postgres": "^19.0.0-beta.20",
     "fflate": "^0.8.4",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

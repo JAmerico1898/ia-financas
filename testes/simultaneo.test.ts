@@ -1,0 +1,77 @@
+// Postgres de verdade, com várias conexões: o banco na memória tem uma só e não mostraria a disputa.
+import { mkdtemp } from "node:fs/promises";
+import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import EmbeddedPostgres from "embedded-postgres";
+import { Pool } from "pg";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import type { Banco } from "../src/lib/banco.ts";
+import { chamar } from "../src/lib/claude.ts";
+import { ESQUEMA } from "../src/lib/esquema.ts";
+import { encerrar, mudarLimite, reservar, saldoDe } from "../src/lib/gasto.ts";
+import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
+import { claudeSimulado } from "./claude-simulado.ts";
+
+const portaLivre = () => new Promise<number>((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const { port } = s.address() as AddressInfo; s.close(() => ok(port)); }); });
+let pg: EmbeddedPostgres;
+let pool: Pool;
+let db: Banco;
+beforeAll(async () => {
+  const port = await portaLivre();
+  pg = new EmbeddedPostgres({ databaseDir: await mkdtemp(join(tmpdir(), "oficina-pg-")), port, user: "teste", password: "teste", persistent: false, onLog: () => {}, onError: () => {} });
+  await pg.initialise();
+  await pg.start();
+  pool = new Pool({ host: "127.0.0.1", port, user: "teste", password: "teste", database: "postgres", max: 20 });
+  await pool.query(ESQUEMA);
+  db = async <T>(sql: string, valores: unknown[] = []) => (await pool.query(sql, valores)).rows as T[];
+  await Promise.all(Array.from({ length: 20 }, () => db("SELECT pg_sleep(0.2)"))); // conexões já abertas: a disputa começa junto
+}, 60_000);
+afterAll(async () => { await pool?.end(); await pg?.stop(); }, 30_000);
+
+const novo = async (email: string, limite: number) => {
+  await cadastrar(db, email);
+  const { id } = (await listarAlunos(db)).find((a) => a.email === email)!;
+  await mudarLimite(db, id, limite);
+  return id;
+};
+const pedido = { trilha: "cobertura" as const, etapa: "visao", reserva: 0.45 };
+const uso = { entrada: 0, escrita: 0, leitura: 0, saida: 0, raciocinio: 0, buscas: 0 };
+
+test("duas chamadas simultâneas com saldo para uma: só uma chega ao Claude", async () => {
+  const sim = await claudeSimulado();
+  const id = await novo("duas@exemplo.com", 0.6);
+  const resposta = { tipo: "completa" as const, texto: "ok", uso: { input_tokens: 1000, output_tokens: 1000 }, demora: 1000 };
+  sim.fila.push(resposta, resposta);
+  const p = { usuarioId: id, trilha: "cobertura" as const, etapa: "visao", system: "", messages: [{ role: "user" as const, content: "oi" }], buscas: 4 };
+  const r = await Promise.all([chamar(db, sim.cliente, p), chamar(db, sim.cliente, p)]);
+  sim.fechar();
+  expect(r.map((x) => x.ok).sort()).toEqual([false, true]);
+  expect(sim.pedidos).toHaveLength(1);
+  expect(await saldoDe(db, id)).toMatchObject({ gasto: 0.012, reservado: 0 });
+});
+
+test("vinte reservas ao mesmo tempo com saldo para três: passam três, em 10 rodadas", async () => {
+  for (let i = 0; i < 10; i++) {
+    const id = await novo(`rodada${i}@exemplo.com`, 1.4);
+    const r = await Promise.all(Array.from({ length: 20 }, () => reservar(db, id, pedido)));
+    expect(r.filter(Boolean)).toHaveLength(3);
+  }
+});
+
+test("a mesma chamada encerrada dez vezes ao mesmo tempo conta uma vez", async () => {
+  const id = await novo("encerrar@exemplo.com", 10);
+  const chamada = (await reservar(db, id, pedido))!;
+  await Promise.all(Array.from({ length: 10 }, () => encerrar(db, chamada, "concluida", uso, 0.1)));
+  expect(await saldoDe(db, id)).toEqual({ limite: 10, gasto: 0.1, reservado: 0, disponivel: 9.9 });
+});
+
+test("reserva vencida lida por várias telas ao mesmo tempo é devolvida uma vez", async () => {
+  const id = await novo("vencida@exemplo.com", 10);
+  await reservar(db, id, pedido);
+  await db("UPDATE chamadas SET criada_em = now() - interval '11 minutes' WHERE usuario_id = $1", [id]);
+  await Promise.all(Array.from({ length: 10 }, () => saldoDe(db, id)));
+  expect(await saldoDe(db, id)).toEqual({ limite: 10, gasto: 0, reservado: 0, disponivel: 10 });
+  const [u] = await db<{ comprometido: number }>("SELECT comprometido::float8 AS comprometido FROM usuarios WHERE id = $1", [id]);
+  expect(u.comprometido).toBe(0);
+});

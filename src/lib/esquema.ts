@@ -34,4 +34,27 @@ CREATE TABLE IF NOT EXISTS coberturas (
   empresas text[] NOT NULL CHECK (cardinality(empresas) BETWEEN 3 AND 6),
   criada_em timestamptz NOT NULL DEFAULT now()
 );
+-- comprometido = custo das chamadas encerradas + reservas em aberto
+ALTER TABLE usuarios
+  ADD COLUMN IF NOT EXISTS limite numeric(10, 6) NOT NULL DEFAULT 10 CHECK (limite >= 0),
+  ADD COLUMN IF NOT EXISTS comprometido numeric(10, 6) NOT NULL DEFAULT 0;
+-- O gasto fica quando o aluno é removido, mas sem ligação com ele.
+CREATE TABLE IF NOT EXISTS chamadas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  usuario_id uuid REFERENCES usuarios ON DELETE SET NULL,
+  trilha text NOT NULL CHECK (trilha IN ('cobertura', 'skill', 'app')),
+  etapa text NOT NULL,
+  estado text NOT NULL DEFAULT 'reservada' CHECK (estado IN ('reservada', 'concluida', 'falhou', 'interrompida', 'perdida')),
+  reserva numeric(10, 6) NOT NULL,
+  custo numeric(10, 6) NOT NULL DEFAULT 0,
+  entrada int NOT NULL DEFAULT 0,
+  escrita int NOT NULL DEFAULT 0,
+  leitura int NOT NULL DEFAULT 0,
+  saida int NOT NULL DEFAULT 0,
+  raciocinio int NOT NULL DEFAULT 0,
+  buscas int NOT NULL DEFAULT 0,
+  criada_em timestamptz NOT NULL DEFAULT now(),
+  encerrada_em timestamptz
+);
+CREATE INDEX IF NOT EXISTS chamadas_usuario ON chamadas (usuario_id);
 `;
