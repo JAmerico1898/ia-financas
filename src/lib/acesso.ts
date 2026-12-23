@@ -8,30 +8,42 @@ export const DIAS_DE_SESSAO = 60;
 export const MINUTOS_DO_CODIGO = 15;
 const TENTATIVAS = 5;
 const PEDIDOS_POR_HORA = 5;
+const PEDIDOS_POR_DIA = 10;
 
 export const normalizar = (email: string) => email.trim().toLowerCase();
 const sha256 = (texto: string) => createHash("sha256").update(texto).digest("hex");
 const hashDoCodigo = (usuarioId: string, codigo: string) => sha256(`${usuarioId}:${codigo}`);
 
-export async function gerarCodigo(db: Banco, usuarioId: string, origem: "email" | "professor") {
+// Código pedido por e-mail vale só no navegador que o pediu; o gerado pelo professor vale em qualquer um.
+export async function gerarCodigo(db: Banco, usuarioId: string, origem: "email" | "professor", navegador?: string) {
   const codigo = String(randomInt(1_000_000)).padStart(6, "0");
-  await db("UPDATE codigos SET encerrado = true WHERE usuario_id = $1", [usuarioId]);
+  const navegadorHash = navegador ? sha256(navegador) : null;
+  await db("UPDATE codigos SET encerrado = true WHERE usuario_id = $1 AND origem = $2 AND navegador_hash IS NOT DISTINCT FROM $3", [usuarioId, origem, navegadorHash]);
   await db(
-    "INSERT INTO codigos (usuario_id, hash, origem, expira_em) VALUES ($1, $2, $3, now() + make_interval(mins => $4))",
-    [usuarioId, hashDoCodigo(usuarioId, codigo), origem, MINUTOS_DO_CODIGO],
+    "INSERT INTO codigos (usuario_id, hash, origem, navegador_hash, expira_em) VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))",
+    [usuarioId, hashDoCodigo(usuarioId, codigo), origem, navegadorHash, MINUTOS_DO_CODIGO],
   );
   return codigo;
 }
 
-export async function pedirCodigo(db: Banco, email: string, enviar: (para: string, codigo: string) => Promise<void>): Promise<Pedido> {
+export async function pedirCodigo(db: Banco, email: string, navegador: string, enviar: (para: string, codigo: string) => Promise<void>): Promise<Pedido> {
   const [usuario] = await db<Usuario>("SELECT id, email FROM usuarios WHERE email = $1", [normalizar(email)]);
   if (!usuario) return "nao-cadastrado";
-  const [{ pedidos }] = await db<{ pedidos: number }>(
-    "SELECT count(*)::int AS pedidos FROM codigos WHERE usuario_id = $1 AND origem = 'email' AND criado_em > now() - interval '1 hour'",
-    [usuario.id],
+  // Conferir e contar no mesmo comando impede que pedidos simultâneos passem do limite.
+  const contado = await db(
+    `UPDATE usuarios SET
+       pedidos_na_hora = CASE WHEN hora_inicio < now() - interval '1 hour' THEN 1 ELSE pedidos_na_hora + 1 END,
+       hora_inicio = CASE WHEN hora_inicio < now() - interval '1 hour' THEN now() ELSE hora_inicio END,
+       pedidos_no_dia = CASE WHEN dia_inicio < now() - interval '1 day' THEN 1 ELSE pedidos_no_dia + 1 END,
+       dia_inicio = CASE WHEN dia_inicio < now() - interval '1 day' THEN now() ELSE dia_inicio END
+     WHERE id = $1
+       AND (pedidos_na_hora < $2 OR hora_inicio < now() - interval '1 hour')
+       AND (pedidos_no_dia < $3 OR dia_inicio < now() - interval '1 day')
+     RETURNING id`,
+    [usuario.id, PEDIDOS_POR_HORA, PEDIDOS_POR_DIA],
   );
-  if (pedidos >= PEDIDOS_POR_HORA) return "muitos-pedidos";
-  const codigo = await gerarCodigo(db, usuario.id, "email");
+  if (!contado.length) return "muitos-pedidos";
+  const codigo = await gerarCodigo(db, usuario.id, "email", navegador);
   try {
     await enviar(usuario.email, codigo);
     return "enviado";
@@ -42,20 +54,22 @@ export async function pedirCodigo(db: Banco, email: string, enviar: (para: strin
 }
 
 // Devolve o token da sessão, ou null se o código não vale.
-export async function entrar(db: Banco, email: string, codigo: string): Promise<string | null> {
-  // A tentativa é contada antes da comparação, para que pedidos simultâneos não passem do limite.
-  const [tentativa] = await db<{ id: string; usuario_id: string; hash: string }>(
+export async function entrar(db: Banco, email: string, codigo: string, navegador: string | undefined): Promise<string | null> {
+  // A tentativa é contada antes da comparação, para que tentativas simultâneas não passem do limite.
+  const tentados = await db<{ id: string; usuario_id: string; hash: string }>(
     `UPDATE codigos SET tentativas = tentativas + 1
-     WHERE usuario_id = (SELECT id FROM usuarios WHERE email = $1) AND NOT encerrado AND expira_em > now() AND tentativas < $2
+     WHERE usuario_id = (SELECT id FROM usuarios WHERE email = $1) AND (origem = 'professor' OR navegador_hash = $2)
+       AND NOT encerrado AND expira_em > now() AND tentativas < $3
      RETURNING id, usuario_id, hash`,
-    [normalizar(email), TENTATIVAS],
+    [normalizar(email), navegador ? sha256(navegador) : null, TENTATIVAS],
   );
-  if (!tentativa || tentativa.hash !== hashDoCodigo(tentativa.usuario_id, codigo.trim())) return null;
-  const usado = await db("UPDATE codigos SET encerrado = true WHERE id = $1 AND NOT encerrado RETURNING id", [tentativa.id]);
+  const certo = tentados.find((t) => t.hash === hashDoCodigo(t.usuario_id, codigo.trim()));
+  if (!certo) return null;
+  const usado = await db("UPDATE codigos SET encerrado = true WHERE id = $1 AND NOT encerrado RETURNING id", [certo.id]);
   if (!usado.length) return null;
   const token = randomBytes(32).toString("base64url");
-  await db("INSERT INTO sessoes (token_hash, usuario_id, expira_em) VALUES ($1, $2, now() + make_interval(days => $3))", [sha256(token), tentativa.usuario_id, DIAS_DE_SESSAO]);
-  await db("UPDATE usuarios SET ultimo_acesso = now() WHERE id = $1", [tentativa.usuario_id]);
+  await db("INSERT INTO sessoes (token_hash, usuario_id, expira_em) VALUES ($1, $2, now() + make_interval(days => $3))", [sha256(token), certo.usuario_id, DIAS_DE_SESSAO]);
+  await db("UPDATE usuarios SET ultimo_acesso = now() WHERE id = $1", [certo.usuario_id]);
   return token;
 }
 

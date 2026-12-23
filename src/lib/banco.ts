@@ -3,6 +3,9 @@ import { ESQUEMA } from "./esquema.ts";
 
 export type Banco = <T = Record<string, unknown>>(sql: string, valores?: unknown[]) => Promise<T[]>;
 
+// Exige certificado válido; é o que o pg já faz com "require", mas sem o aviso.
+export const conexaoSegura = (url: string) => url.replace("sslmode=require", "sslmode=verify-full");
+
 export const criarProfessor = (db: Banco, email: string) =>
   db("INSERT INTO usuarios (email, papel) VALUES (lower($1), 'professor') ON CONFLICT (email) DO UPDATE SET papel = 'professor'", [email.trim()]);
 
@@ -19,7 +22,7 @@ async function abrir(): Promise<Banco> {
     return db;
   }
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL não configurada");
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+  const pool = new Pool({ connectionString: conexaoSegura(process.env.DATABASE_URL), max: 5 });
   return async <T>(sql: string, valores: unknown[] = []) => (await pool.query(sql, valores)).rows as T[];
 }
 

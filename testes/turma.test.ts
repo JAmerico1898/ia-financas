@@ -25,7 +25,7 @@ test("e-mail já cadastrado conta como repetido", async () => {
 test("remover um aluno encerra a sessão dele", async () => {
   await cadastrar(db, "ana@exemplo.com");
   const [{ id }] = await listarAlunos(db);
-  const token = (await entrar(db, "ana@exemplo.com", await gerarCodigo(db, id, "professor")))!;
+  const token = (await entrar(db, "ana@exemplo.com", await gerarCodigo(db, id, "professor"), undefined))!;
   await remover(db, id);
   expect(await listarAlunos(db)).toEqual([]);
   expect(await usuarioDaSessao(db, token)).toBeNull();

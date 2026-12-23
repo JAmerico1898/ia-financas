@@ -17,6 +17,12 @@ CREATE TABLE IF NOT EXISTS codigos (
   encerrado boolean NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS codigos_usuario ON codigos (usuario_id, criado_em);
+ALTER TABLE usuarios
+  ADD COLUMN IF NOT EXISTS hora_inicio timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS pedidos_na_hora int NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS dia_inicio timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS pedidos_no_dia int NOT NULL DEFAULT 0;
+ALTER TABLE codigos ADD COLUMN IF NOT EXISTS navegador_hash text;
 CREATE TABLE IF NOT EXISTS sessoes (
   token_hash text PRIMARY KEY,
   usuario_id uuid NOT NULL REFERENCES usuarios ON DELETE CASCADE,
