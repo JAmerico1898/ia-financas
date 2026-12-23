@@ -57,4 +57,28 @@ CREATE TABLE IF NOT EXISTS chamadas (
   encerrada_em timestamptz
 );
 CREATE INDEX IF NOT EXISTS chamadas_usuario ON chamadas (usuario_id);
+-- O setor faz parte da chave: trocar de setor não apaga as páginas do anterior.
+CREATE TABLE IF NOT EXISTS paginas (
+  usuario_id uuid NOT NULL REFERENCES usuarios ON DELETE CASCADE,
+  setor text NOT NULL,
+  chave text NOT NULL,
+  prompt text,
+  versao int, -- a versão em uso; null enquanto a página não tem texto
+  conclusao text NOT NULL DEFAULT '',
+  estado text NOT NULL DEFAULT 'revisao' CHECK (estado IN ('revisao', 'aprovada')),
+  gerando_ate timestamptz, -- trava contra gerar a mesma página duas vezes; vence se o servidor cair
+  PRIMARY KEY (usuario_id, setor, chave)
+);
+CREATE TABLE IF NOT EXISTS versoes (
+  usuario_id uuid NOT NULL,
+  setor text NOT NULL,
+  chave text NOT NULL,
+  numero int NOT NULL,
+  origem text NOT NULL CHECK (origem IN ('gerar', 'revisar', 'pesquisar', 'editar')),
+  texto text NOT NULL,
+  fontes jsonb NOT NULL,
+  criada_em timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (usuario_id, setor, chave, numero),
+  FOREIGN KEY (usuario_id, setor, chave) REFERENCES paginas ON DELETE CASCADE
+);
 `;

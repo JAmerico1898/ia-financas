@@ -1,0 +1,701 @@
+{
+"content": [
+{
+"type": "server_tool_use"
+},
+{
+"type": "web_search_tool_result"
+},
+{
+"type": "server_tool_use"
+},
+{
+"type": "web_search_tool_result"
+},
+{
+"type": "text",
+"text": "# Visão do setor\n\n## Mapa da cadeia\n\n| Elo | O que faz | Quem regula | Como é remunerado | Observação sobre a fonte |\n|---|---|---|---|---|\n| **Geração** | Produz a energia. | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "ANEEL",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.infinityenergias.com.br/principais-instituicoes-do-setor-eletrico/",
+"title": "Principais instituições do setor elétrico - Infinity Energias",
+"cited_text": "**Agência Nacional de Energia Elétrica (Aneel)** Criada em 1997, a Aneel é um órgão com gestão independente do poder público e responsável por regular..."
+}
+]
+},
+{
+"type": "text",
+"text": " | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Em regra, sem tarifa da ANEEL. A exceção são as cotas. Predominam contratos longos, originados em leilões.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://antigo.aneel.gov.br/documents/655804/14752877/Panorama+geral+do+setor+el%C3%A9trico+e+governan%C3%A7a+setorial_Victor.pdf/43046afc-c5ce-8f77-0f68-597e1dcfdfa0",
+"title": "Panorama geral do setor elétrico e governança setorial Victor Gomes",
+"cited_text": "Não tem tarifa regulada (exceção: quotas) Mas maior parte da geração\n\ntem contratos de longo prazo decorrentes de Leilões.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": " Nas cotas, ",
+"citations": []
+},
+{
+"type": "text",
+"text": "o gerador hidrelétrico recebe um valor anual em reais, a RAG",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www2.aneel.gov.br/cedoc/ren20221009.pdf",
+"title": "AGÊNCIA NACIONAL DE ENERGIA ELÉTRICA",
+"cited_text": "Receita Anual de Geração – RAG: valor em Reais (R$/ano) a que o Gerador terá direito pela\n\npara Geração Hidrelétrica – CFURH associados à Usina serão ..."
+}
+]
+},
+{
+"type": "text",
+"text": ". | Regulador: página de empresa. Remuneração: apresentação no site da ANEEL (sem data) e REN ANEEL 1.009/2022. |\n| **Transmissão** | Disponibiliza a rede de alta tensão. | ANEEL, ",
+"citations": []
+},
+{
+"type": "text",
+"text": "que licita as novas instalações",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://antigo.aneel.gov.br/documents/655804/14752877/Panorama+geral+do+setor+el%C3%A9trico+e+governan%C3%A7a+setorial_Victor.pdf/43046afc-c5ce-8f77-0f68-597e1dcfdfa0",
+"title": "Panorama geral do setor elétrico e governança setorial Victor Gomes",
+"cited_text": "INST\n\nTransmissão de Energia\n\n20\n\nServiço público de operação e manutenção linhas de transmissão de alta\n\ntensão (>230kV), remunerado por meio de Rece..."
+}
+]
+},
+{
+"type": "text",
+"text": " | Receita Anual Permitida (RAP). ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Nos ativos licitados, o leilão fixa o valor",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.aneel.gov.br/metodologia-transmissao/-/asset_publisher/6pqBPPJq59Ts/content/receita-anual-permitida-rap/654800",
+"title": "Receita Anual Permitida - Transmissão - ANEEL",
+"cited_text": "Paras as transmissoras que foram licitadas, a RAP é obtida como resultado do próprio leilão de transmissão e é pago às transmissoras a partir da entra..."
+}
+]
+},
+{
+"type": "text",
+"text": ". ",
+"citations": []
+},
+{
+"type": "text",
+"text": "O pagamento acompanha a disponibilidade das linhas, qualquer que seja o volume transportado.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://conteudos.xpi.com.br/acoes/relatorios/entenda-mais-sobre-o-setor-eletrico/",
+"title": "Entenda mais sobre o setor elétrico - XP Investimentos",
+"cited_text": "O recebimento da RAP depende da disponibilidade das linhas e não do volume de energia transportado, o que torna a receita das transmissoras muito prev..."
+}
+]
+},
+{
+"type": "text",
+"text": " | Apresentação e página da ANEEL. Regra da disponibilidade: material da XP, não oficial. |\n| **Distribuição** | Entrega a energia e ",
+"citations": []
+},
+{
+"type": "text",
+"text": "vende ao consumidor cativo",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://antigo.aneel.gov.br/documents/655804/14752877/Panorama+geral+do+setor+el%C3%A9trico+e+governan%C3%A7a+setorial_Victor.pdf/43046afc-c5ce-8f77-0f68-597e1dcfdfa0",
+"title": "Panorama geral do setor elétrico e governança setorial Victor Gomes",
+"cited_text": "Realiza\n\natividade de comercialização para o consumidor cativo.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": ". | ANEEL. ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A atividade é monopólio natural.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://antigo.aneel.gov.br/documents/655804/14752877/Panorama+geral+do+setor+el%C3%A9trico+e+governan%C3%A7a+setorial_Victor.pdf/43046afc-c5ce-8f77-0f68-597e1dcfdfa0",
+"title": "Panorama geral do setor elétrico e governança setorial Victor Gomes",
+"cited_text": "É monopólio natural e tem receita (tarifa) regulada\n\npela ANEEL.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": " | Tarifa regulada, com duas parcelas. A: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "itens fora da gestão da empresa, como energia comprada, transporte e encargos",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www2.aneel.gov.br/cedoc/ren2006234.pdf",
+"title": "1 AGÊNCIA NACIONAL DE ENERGIA ELÉTRICA - ANEEL",
+"cited_text": "2º** Para fins e efeitos desta Resolução Normativa são adotados os conceitos a seguir:\n\nI – Revisão Tarifária Periódica: revisão ordinária, prevista n..."
+}
+]
+},
+{
+"type": "text",
+"text": ". B: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "itens gerenciáveis, como operação, retorno do investimento e quota de reintegração",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://conteudos.xpi.com.br/acoes/relatorios/entenda-mais-sobre-o-setor-eletrico/",
+"title": "Entenda mais sobre o setor elétrico - XP Investimentos",
+"cited_text": "### Distribuição\n- Parcela que incorpora os custos gerenciáveis relacionados à atividade de distribuição de energia elétrica, tais como custos operaci..."
+}
+]
+},
+{
+"type": "text",
+"text": ". | Apresentação da ANEEL, REN ANEEL 234/2006 (vigência a confirmar) e glossário da XP (não oficial). |\n| **Comercialização** | Compra e vende energia. | ANEEL. ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A atividade depende de autorização da agência.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://brasil.justia.com/nacionales/decretos/2-655-de-2-7-98/gdoc",
+"title": "2.655, De 2.7.98",
+"cited_text": "Art 7º A ANEEL estabelecerá\n\nautorização da ANEEL o exercício das atividades de comercialização,\n\npermissões ou autorizações para geração, distribuiçã..."
+}
+]
+},
+{
+"type": "text",
+"text": " | Margem no mercado livre: [sem fonte]. | Decreto 2.655/1998, em reprodução no site Justia. Vigência a confirmar. |\n\n## Como a receita regulada muda no tempo\n\n| Item | Transmissão | Distribuição |\n|---|---|---|\n| Revisão | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Há reajuste a cada ano e revisão periódica, em geral de cinco em cinco anos.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.otempo.com.br/politica/2026/6/17/aneel-aprova-revisao-de-receita-para-transmissoras-de-energia-em-2026",
+"title": "Aneel aprova revisão de receita para transmissoras de energia em 2026",
+"cited_text": "Esse valor é definido inicialmente nos leilões de transmissão e passa por reajustes anuais e revisões periódicas – geralmente a cada cinco anos – para..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia) | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A revisão periódica calcula o reposicionamento tarifário e o Fator X.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www2.aneel.gov.br/cedoc/ren2006234.pdf",
+"title": "1 AGÊNCIA NACIONAL DE ENERGIA ELÉTRICA - ANEEL",
+"cited_text": "3º** A revisão tarifária periódica das concessionárias do serviço público de distribuição\n\ncompreenderá o cálculo do Reposicionamento Tarifário e do F..."
+}
+]
+},
+{
+"type": "text",
+"text": " (REN de 2006) |\n| Correção entre revisões | Índice de cada contrato: [a preencher] | Parcela B: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "inflação pelo IPCA, descontado o Fator X",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://canalsolar.com.br/wp-content/uploads/2026/04/SEI_0323833_Nota_Tecnica_44.pdf",
+"title": "NOTA TÉCNICA Nº 44/2026-STR/ANEEL Referência: 48500.030069/2025-10",
+"cited_text": "quando o valor da Parcela B é corrigido pelo IPCA menos o Fator X. Dessa forma, quanto maior o Fator X menor é o reajuste\n\nA abordagem adotada pela AN..."
+}
+]
+},
+{
+"type": "text",
+"text": " (nota técnica da ANEEL, 2026, hospedada pelo Canal Solar) |\n| WACC regulatório real, depois de impostos | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "8%",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://agenciainfra.com/blog/aneel-revisa-taxa-de-remuneracao-do-capital-do-setor-eletrico/",
+"title": "ANEEL revisa taxa de remuneração do capital do setor elétrico - Agência iNFRA",
+"cited_text": "Segundo os novos valores, a taxa regulatória real após impostos ficou em 8,10% para distribuição e 8% para transmissão e geração. "
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia) | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "8,10%",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://agenciainfra.com/blog/aneel-revisa-taxa-de-remuneracao-do-capital-do-setor-eletrico/",
+"title": "ANEEL revisa taxa de remuneração do capital do setor elétrico - Agência iNFRA",
+"cited_text": "Segundo os novos valores, a taxa regulatória real após impostos ficou em 8,10% para distribuição e 8% para transmissão e geração. "
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia) |\n\nO WACC acima vale para ",
+"citations": []
+},
+{
+"type": "text",
+"text": "revisões tarifárias abertas de 1º de março de 2026 em diante",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://agenciainfra.com/blog/aneel-revisa-taxa-de-remuneracao-do-capital-do-setor-eletrico/",
+"title": "ANEEL revisa taxa de remuneração do capital do setor elétrico - Agência iNFRA",
+"cited_text": "A nova taxa passou a valer para os processos de revisão tarifária iniciados a partir de 1º de março de 2026 e foi […]\n\n# ANEEL revisa taxa de remunera..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia). A notícia informa ",
+"citations": []
+},
+{
+"type": "text",
+"text": "8% também para a geração",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://agenciainfra.com/blog/aneel-revisa-taxa-de-remuneracao-do-capital-do-setor-eletrico/",
+"title": "ANEEL revisa taxa de remuneração do capital do setor elétrico - Agência iNFRA",
+"cited_text": "Segundo os novos valores, a taxa regulatória real após impostos ficou em 8,10% para distribuição e 8% para transmissão e geração. "
+}
+]
+},
+{
+"type": "text",
+"text": ".\n\n## Outras instituições\n\n- **CNPE:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "fixa a política energética nacional",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.ccee.org.br/documents/80415/919448/Cartilha_Operacoes_Fiscais_20210903_V4_interativo_(7).pdf/16a6bfd5-ade0-3511-0068-985c48f1441a",
+"title": "Cartilha Obrigações Fiscais na Comercialização de Energia Elétrica Consumidores",
+"cited_text": "COMO FUNCIONA O SETOR ELÉTRICO BRASILEIRO\n\nO Setor Elétrico Brasileiro (\"SEB\") é estruturado por instituições responsáveis por estabelecer as diretriz..."
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **MME:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "cuida do planejamento e da legislação setorial e supervisiona a execução das políticas",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.ccee.org.br/documents/80415/919448/Cartilha_Operacoes_Fiscais_20210903_V4_interativo_(7).pdf/16a6bfd5-ade0-3511-0068-985c48f1441a",
+"title": "Cartilha Obrigações Fiscais na Comercialização de Energia Elétrica Consumidores",
+"cited_text": "MME: Responsável pelo planejamento, gestão e desenvolvimento da legislação do setor, bem como pela supervisão e controle da execução das políticas dir..."
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **EPE:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "estuda a expansão de geração e transmissão para o MME e apoia os leilões",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.ccee.org.br/documents/80415/919448/Cartilha_Operacoes_Fiscais_20210903_V4_interativo_(7).pdf/16a6bfd5-ade0-3511-0068-985c48f1441a",
+"title": "Cartilha Obrigações Fiscais na Comercialização de Energia Elétrica Consumidores",
+"cited_text": "EPE: Realiza o planejamento da expansão da geração e transmissão, a serviço do MME, e dá suporte técnico para a realização de leilões.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **CMSE:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "acompanha se o suprimento é contínuo e confiável",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.ccee.org.br/documents/80415/919448/Cartilha_Operacoes_Fiscais_20210903_V4_interativo_(7).pdf/16a6bfd5-ade0-3511-0068-985c48f1441a",
+"title": "Cartilha Obrigações Fiscais na Comercialização de Energia Elétrica Consumidores",
+"cited_text": "CMSE: Supervisiona a continuidade e a confiabilidade do suprimento elétrico.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **ONS:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "comanda a operação de usinas e linhas do sistema interligado (SIN), sob fiscalização da ANEEL",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.labtime.ufg.br/modulos/aneel/mod1_uni2_sl6.html",
+"title": "ANEEL - Curso EAD: Fundamentos do Setor Elétrico",
+"cited_text": "CNPE\n\nMME\n\nEPE\n\nComitê de Monitoramento do Setor Elétrico\n\nOperador Nacional do Sistema Elétrico\n\nCCEE\n\nO ONS é uma entidade de direito privado, sem f..."
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **CCEE:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "gere as transações de energia e executa os leilões",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.ccee.org.br/documents/80415/919448/Cartilha_Operacoes_Fiscais_20210903_V4_interativo_(7).pdf/16a6bfd5-ade0-3511-0068-985c48f1441a",
+"title": "Cartilha Obrigações Fiscais na Comercialização de Energia Elétrica Consumidores",
+"cited_text": "CCEE: Administra as transações do mercado de energia e realiza os leilões oficiais.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": ".\n\n## O que está em jogo agora\n\nSituação em dezembro de 2026. As quatro empresas cobertas têm distribuidoras.\n\n### 1. Abertura do mercado livre na baixa tensão\n\n| Marco | Data ou regra |\n|---|---|\n| Indústria e comércio podem escolher o fornecedor | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "25/11/2027",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.pv-magazine-brasil.com/2026/12/14/fim-de-descontos-tarifarios-muda-condicoes-para-abertura-do-mercado-livre-em-2027-avalia-ecom/",
+"title": "Fim de descontos tarifários muda condições para abertura do mercado livre em 2027, avalia Ecom - pv magazine Brasil",
+"cited_text": "Pelo Decreto nº 13.097/2026, os consumidores comerciais e industriais atendidos em baixa tensão poderão escolher seus fornecedores a partir de 25 de n..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia) |\n| Demais consumidores, inclusive residências | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "25/11/2028",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.pv-magazine-brasil.com/2026/12/14/fim-de-descontos-tarifarios-muda-condicoes-para-abertura-do-mercado-livre-em-2027-avalia-ecom/",
+"title": "Fim de descontos tarifários muda condições para abertura do mercado livre em 2027, avalia Ecom - pv magazine Brasil",
+"cited_text": "A abertura aos demais consumidores, incluindo os residenciais, ocorrerá em 25 de novembro de 2028."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia) |\n| Supridor de última instância (atende o consumidor se faltar o fornecedor) | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Só as distribuidoras exercem a função até o fim de 2030",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://simpleenergy.com.br/decreto-regulamenta-abertura-do-mercado-livre-de-energia-para-consumidores-de-baixa-tensao/",
+"title": "Decreto regulamenta abertura do mercado livre de energia para consumidores de baixa tensão  - Simple Energy: Compra e venda de Energia",
+"cited_text": "Até 31 de dezembro de 2030, o serviço será prestado exclusivamente pelas distribuidoras. "
+}
+]
+},
+{
+"type": "text",
+"text": " (material de comercializadora) |\n\n- **Base legal:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Lei 15.269/2025 e Decreto 13.097/2026",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.rolim.com/conteudo/abertura-do-mercado-livre-para-a-baixa-tensao/",
+"title": "Abertura do mercado livre para a baixa tensão",
+"cited_text": "Foi publicado o **Decreto nº 13.097/2026, que regulamenta a abertura do mercado de energia elétrica aos consumidores atendidos em baixa tensão** e o s..."
+}
+]
+},
+{
+"type": "text",
+"text": " (publicação de escritório de advocacia).\n- **Separação de atividades:** em outubro, a agência aprovou regras que ",
+"citations": []
+},
+{
+"type": "text",
+"text": "apartam a operação da distribuidora e a da comercializadora do mesmo grupo",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.pv-magazine-brasil.com/2026/12/14/fim-de-descontos-tarifarios-muda-condicoes-para-abertura-do-mercado-livre-em-2027-avalia-ecom/",
+"title": "Fim de descontos tarifários muda condições para abertura do mercado livre em 2027, avalia Ecom - pv magazine Brasil",
+"cited_text": "As medidas incluem o compartilhamento de dados de consumo mediante autorização dos clientes e a separação operacional entre distribuidoras e comercial..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n- **Descontos na rede:** quem migrar agora ",
+"citations": []
+},
+{
+"type": "text",
+"text": "já não tem abatimento na TUSD e na TUST",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.administradores.com.br/noticias/mercado-livre-de-energia-os-5-movimentos-de-2026-que-gestores-precisam-acompanhar-em-2027",
+"title": "Mercado livre de energia: os 5 movimentos de 2026 que gestores precisam acompanhar em 2027",
+"cited_text": "Fim dos descontos tarifários muda a conta da migração A Lei nº 15.269/2025 encerrou os descontos nas tarifas de uso dos sistemas de distribuição e tra..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia). A regulamentação passou pela ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Consulta Pública 40/2026, com prazo encerrado em 14/12",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.pv-magazine-brasil.com/2026/12/14/fim-de-descontos-tarifarios-muda-condicoes-para-abertura-do-mercado-livre-em-2027-avalia-ecom/",
+"title": "Fim de descontos tarifários muda condições para abertura do mercado livre em 2027, avalia Ecom - pv magazine Brasil",
+"cited_text": "A Consulta Pública nº 40/2026, que trata do tema, recebe contribuições até esta segunda-feira (14/12).\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n\n### 2. Revisão do Fator X\n\n- A ANEEL colocou em debate a ",
+"citations": []
+},
+{
+"type": "text",
+"text": "forma de calcular o componente de produtividade (Pd)",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.gov.br/aneel/pt-br/assuntos/noticias/2026-defeso-eleitoral/consulta-publica-discutira-revisao-da-metodologia-do-fator-x",
+"title": "Consulta Pública discutirá revisão da Metodologia do Fator X — Agência Nacional de Energia Elétrica",
+"cited_text": "A Diretoria da Agência Nacional de Energia Elétrica (ANEEL) aprovou nesta terça-feira (14), durante Reunião Pública Ordinária, **abertura de Consulta ..."
+}
+]
+},
+{
+"type": "text",
+"text": ", por meio da ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Consulta Pública 20/2026",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://canalsolar.com.br/aneel-consulta-publica-remuneracao-distribuidoras/",
+"title": "ANEEL abre debate sobre remuneração das distribuidoras",
+"cited_text": "O processo foi oficialmente aberto por meio do Aviso de Consulta Pública nº 20/2026, publicado na edição de quarta-feira, 15, do DOU (Diário Oficial d..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n- A proposta prevê ",
+"citations": []
+},
+{
+"type": "text",
+"text": "atualização anual do Pd, em vez de recálculo só a cada revisão",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://canalsolar.com.br/aneel-consulta-publica-remuneracao-distribuidoras/",
+"title": "ANEEL abre debate sobre remuneração das distribuidoras",
+"cited_text": "Pela proposta colocada em consulta, o componente de produtividade do Fator X deixaria de ser recalculado apenas nos ciclos de revisão tarifária, atual..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n- Estimativa do Bank of America, em notícia: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "CPFL e Equatorial ganhariam mais com a mudança, e a Energisa perderia mais",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.infomoney.com.br/mercados/aneel-revisa-fator-x-e-pode-redesenhar-vencedoras-e-perdedoras-no-setor-eletrico/",
+"title": "Aneel revisa Fator X e pode redesenhar vencedoras e perdedoras no setor elétrico",
+"cited_text": "### Copasa: BBI eleva recomendação para compra com foco em crescimento e dividendos\nNo recorte por empresas, o BofA aponta CPFL (CPFE3) e Equatorial (..."
+}
+]
+},
+{
+"type": "text",
+"text": ". Efeito sobre a Copel: [sem fonte].\n- Decisão final: [a preencher].\n\n### 3. Renovação das concessões de distribuição\n\nEm abril, o MME aprovou a extensão de 14 contratos ",
+"citations": []
+},
+{
+"type": "text",
+"text": "por mais três décadas",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.terra.com.br/economia/governo-convoca-14-distribuidoras-de-energia-para-assinar-renovacao-de-concessoes,25526c64dcc1d62a983cb9d4864b27946fkgm2e6.html",
+"title": "Governo convoca 14 distribuidoras de energia para assinar renovação de concessões",
+"cited_text": "# Governo convoca 14 distribuidoras de energia para assinar renovação de concessões\nO Ministério ‌de Minas e Energia convocou 14 distribuidoras de ene..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n\n| Empresa | Distribuidoras cobertas pelo despacho |\n|---|---|\n| CPFL Energia | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Paulista, Piratininga e RGE Sul",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.terra.com.br/economia/governo-convoca-14-distribuidoras-de-energia-para-assinar-renovacao-de-concessoes,25526c64dcc1d62a983cb9d4864b27946fkgm2e6.html",
+"title": "Governo convoca 14 distribuidoras de energia para assinar renovação de concessões",
+"cited_text": "Conforme despacho publicado ‌nesta segunda-feira no Diário Oficial da União, serão assinadas as renovações de três ‌concessionárias do grupo CPFL (CPF..."
+}
+]
+},
+{
+"type": "text",
+"text": " |\n| Equatorial | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Maranhão e Pará",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.terra.com.br/economia/governo-convoca-14-distribuidoras-de-energia-para-assinar-renovacao-de-concessoes,25526c64dcc1d62a983cb9d4864b27946fkgm2e6.html",
+"title": "Governo convoca 14 distribuidoras de energia para assinar renovação de concessões",
+"cited_text": "Conforme despacho publicado ‌nesta segunda-feira no Diário Oficial da União, serão assinadas as renovações de três ‌concessionárias do grupo CPFL (CPF..."
+}
+]
+},
+{
+"type": "text",
+"text": " |\n| Energisa | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Mato Grosso, Mato Grosso do Sul, Sergipe e Paraíba",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.terra.com.br/economia/governo-convoca-14-distribuidoras-de-energia-para-assinar-renovacao-de-concessoes,25526c64dcc1d62a983cb9d4864b27946fkgm2e6.html",
+"title": "Governo convoca 14 distribuidoras de energia para assinar renovação de concessões",
+"cited_text": "Conforme despacho publicado ‌nesta segunda-feira no Diário Oficial da União, serão assinadas as renovações de três ‌concessionárias do grupo CPFL (CPF..."
+}
+]
+},
+{
+"type": "text",
+"text": " |\n| Copel | Não aparece na lista. Situação do contrato: [a preencher] |\n\n- O despacho deu ",
+"citations": []
+},
+{
+"type": "text",
+"text": "até 60 dias para a assinatura dos aditivos",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://agorarn.com.br/ultimas/governo-convoca-14-distribuidoras-para-renovar-concessoes-de-energia-por-mais-30-anos/",
+"title": "Governo convoca 14 distribuidoras para renovar concessões de energia por mais 30 anos",
+"cited_text": "O documento também determina que a Agência Nacional de Energia Elétrica (Aneel) disponibilize os termos aditivos, que deverão ser assinados pelas conc..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n- Confirmação das assinaturas: [a preencher].\n\n## Pendências\n\n- Forma de remuneração da comercializadora: [sem fonte].\n- Confirmação, em fonte oficial, do WACC de 2026: [a preencher].\n- Norma em vigor sobre revisão tarifária das concessionárias de distribuição: [a preencher].\n- Textos oficiais da Lei 15.269/2025 e do Decreto 13.097/2026: [a preencher].",
+"citations": []
+}
+]
+}

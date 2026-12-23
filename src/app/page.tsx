@@ -5,12 +5,17 @@ import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
 import { saldoDe } from "@/lib/gasto";
+import { paginasDe } from "@/lib/paginas";
 import { exigirUsuario } from "@/lib/sessao";
+import { estados } from "@/lib/wiki";
 
 export default async function Inicio() {
   const usuario = await exigirUsuario();
   const db = await banco();
   const [cobertura, saldo] = await Promise.all([coberturaDe(db, usuario.id), saldoDe(db, usuario.id)]);
+  const paginas = cobertura ? paginasDe(cobertura) : [];
+  const situacao = cobertura ? await estados(db, usuario.id, cobertura.setor.id) : {};
+  const aprovadas = paginas.filter((p) => situacao[p.chave] === "aprovada").length;
   return (
     <>
       <Cabecalho usuario={usuario} />
@@ -21,8 +26,10 @@ export default async function Inicio() {
           {cobertura ? (
             <>
               <p className="mt-2"><span className="font-medium">{cobertura.setor.nome}:</span> {cobertura.empresas.map((e) => e.nome).join(", ")}.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Wiki: {aprovadas} de {paginas.length} páginas aprovadas.</p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Link href="/numeros" className={buttonVariants({ className: "h-11 px-6 text-base" })}>Ver os números</Link>
+                <Link href="/wiki" className={buttonVariants({ className: "h-11 px-6 text-base" })}>Abrir a wiki</Link>
+                <Link href="/numeros" className={buttonVariants({ variant: "outline", className: "h-11 px-6 text-base" })}>Ver os números</Link>
                 <Link href="/cobertura" className={buttonVariants({ variant: "outline", className: "h-11 px-6 text-base" })}>Mudar setor ou empresas</Link>
               </div>
             </>

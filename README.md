@@ -10,13 +10,21 @@ Aplicativo do curso de IA para Finanças.
 
 - `npm test`: regras
 - `npm run tipos`: tipos
-- `npm run e2e`: percurso no Chrome
+- `npm run e2e`: percurso no Chrome, com um servidor para a wiki e outro para o resto
 
 Os testes usam um Claude simulado (`testes/claude-simulado.ts`), sem custo. `testes/simultaneo.test.ts` sobe um Postgres temporário no computador.
 
 ## Gasto com o Claude
 
 Toda chamada passa por `chamar`, em `src/lib/claude.ts`: reserva o custo máximo provável no saldo do aluno, chama e troca a reserva pelo custo real. Se a resposta cai no meio, o custo é estimado pelo que chegou. Reserva sem desfecho volta ao saldo em 10 minutos. Os preços estão em `src/lib/gasto.ts`.
+
+## Wiki
+
+- `src/lib/paginas.ts`: as páginas, os prompts da aula e as regras que vão sempre junto.
+- `src/lib/texto.ts`: numera as fontes citadas pelo Claude e destaca frase com número e sem fonte.
+- `src/lib/wiki.ts`: gerar, revisar, editar, voltar versão, concluir e aprovar.
+
+A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o aluno feche a página. As páginas ficam ligadas ao setor: trocar de setor não as apaga.
 
 ## Dados da CVM
 

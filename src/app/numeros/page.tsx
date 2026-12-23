@@ -3,30 +3,15 @@ import { redirect } from "next/navigation";
 import { Cabecalho } from "@/components/cabecalho";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
-import { avisos, indicadores, type Empresa } from "@/lib/cvm";
-import { milhoes } from "@/lib/formato";
+import { LINHAS, observacoesDe } from "@/lib/numeros";
 import { exigirUsuario } from "@/lib/sessao";
-
-const LINHAS: [string, (e: Empresa) => string][] = [
-  ["Receita líquida", (e) => milhoes(e.receita)],
-  ["EBIT", (e) => milhoes(e.ebit)],
-  ["Depreciação e amortização", (e) => milhoes(e.da)],
-  ["EBITDA contábil", (e) => { const { ebitda } = indicadores(e); return ebitda === null ? "não disponível" : milhoes(ebitda); }],
-  ["Margem EBITDA", (e) => { const { margem } = indicadores(e); return margem === null ? "não disponível" : `${milhoes(margem * 100)}%`; }],
-  ["Resultado financeiro", (e) => milhoes(e.financeiro)],
-  ["IR e CSLL (positivo é crédito)", (e) => milhoes(e.impostos)],
-  ["Lucro líquido", (e) => milhoes(e.lucro)],
-  ["Dívida bruta", (e) => milhoes(e.dividaBruta)],
-  ["Dívida líquida", (e) => milhoes(e.dividaLiquida)],
-  ["Dívida líquida ÷ EBITDA", (e) => { const { alavancagem } = indicadores(e); return typeof alavancagem === "number" ? `${milhoes(alavancagem)}x` : alavancagem; }],
-];
 
 export default async function Numeros() {
   const usuario = await exigirUsuario();
   const cobertura = await coberturaDe(await banco(), usuario.id);
   if (!cobertura) redirect("/cobertura");
   const { empresas, setor } = cobertura;
-  const observacoes = empresas.flatMap((e) => avisos(e).map((a) => `${e.nome}: ${a}`));
+  const observacoes = observacoesDe(empresas);
   return (
     <>
       <Cabecalho usuario={usuario} />

@@ -1,0 +1,440 @@
+{
+"content": [
+{
+"type": "server_tool_use"
+},
+{
+"type": "web_search_tool_result"
+},
+{
+"type": "text",
+"text": "# Visão do setor\n\n## Mapa da cadeia\n\n| Elo | O que faz | Quem regula | Como é remunerado |\n|---|---|---|---|\n| **1. Couro (pecuária, abatedouros, curtumes)** | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "O couro sai do abate, passa pelo curtume e chega à fábrica de calçados.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.cienciaseconomicas.ufscar.br/arquivos/acervo-monografias/monografias-2013/2013-2-vivian-demarchi-panorama-da-industria-calcadista-brasileira-estrategias-de-defesa-da-competitividade-e-evolucao-no-mercado-internacional.pdf",
+"title": "UNIVERSIDADE FEDERAL DE SÃO CARLOS",
+"cited_text": "Seu surgimento está relacionado à abundância da principal matéria prima utilizada\n\npelas empresas desse Sistema Local de Produção: o couro, oriundo da..."
+}
+]
+},
+{
+"type": "text",
+"text": " Entidade setorial: CICB. | Órgão e norma específicos: [sem fonte] | Venda de couro em ",
+"citations": []
+},
+{
+"type": "text",
+"text": "diferentes graus de processamento",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://abepro.org.br/biblioteca/enegep2001_tr72_0317.pdf",
+"title": "7. Estratégia e Organizações A INDÚSTRIA DE CALÇADOS DE COURO NO BRASIL: uma",
+"cited_text": "Desta forma\n\nobserva-se que esta indústria tem como principais fornecedores de matéria-prima as\n\nempresas químicas, indústrias de máquinas e component..."
+}
+]
+},
+{
+"type": "text",
+"text": " (artigo acadêmico de 2001). Formação de preço: [sem fonte] |\n| **2. Componentes, químicos e máquinas** | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Abastecem a fabricação com insumos e equipamentos",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://abepro.org.br/biblioteca/enegep2001_tr72_0317.pdf",
+"title": "7. Estratégia e Organizações A INDÚSTRIA DE CALÇADOS DE COURO NO BRASIL: uma",
+"cited_text": "Desta forma\n\nobserva-se que esta indústria tem como principais fornecedores de matéria-prima as\n\nempresas químicas, indústrias de máquinas e component..."
+}
+]
+},
+{
+"type": "text",
+"text": " (artigo de 2001). A Assintecal reúne, entre outros, ",
+"citations": []
+},
+{
+"type": "text",
+"text": "têxteis, metais, fôrmas, matrizes e solados",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://web.bndes.gov.br/bib/jspui/bitstream/1408/10196/2/BS%2014%20O%20Complexo%20Coureiro-Cal%C3%A7adista%20Brasileiro_P_BD.pdf",
+"title": "O COMPLEXO COUREIRO- CALÇADISTA BRASILEIRO Abidack Raposo Corrêa*",
+"cited_text": "**O** segmento brasileiro de componentes para couro e\n\nBrasileira de Indústrias de Componentes para Couro e Calçados\n\n(Assintecal): têxteis, metais e ..."
+}
+]
+},
+{
+"type": "text",
+"text": " (estudo do BNDES; data [a preencher]). | Órgão setorial: [sem fonte]. Antidumping sobre cabedal e sola da China: ver Camex, no elo 4. | Venda de insumos e máquinas às fábricas (artigo de 2001, mesma fonte da coluna \"O que faz\"). Preço e contrato: [sem fonte] |\n| **3. Indústria de calçados** | Produziu ",
+"citations": []
+},
+{
+"type": "text",
+"text": "847 milhões de pares em 2025",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/conteudo/noticias/abicalcados-lanca-relatorio-com-dados-oficiais-da-industria-calcadista-brasileira",
+"title": "Abicalçados - Abicalçados lança relatório com dados oficiais da indústria calçadista brasileira",
+"cited_text": "Entre os dados, destaque para a produção de calçados brasileiros, que registrou queda de 1,9% em 2025 (847 milhões de pares).\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": ". A Abicalçados representa o elo. Seus associados somam ",
+"citations": []
+},
+{
+"type": "text",
+"text": "mais de 75% da produção nacional",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://abicalcados.com.br/index.php?page=",
+"title": "Abicalçados - Associação Brasileira da Indústria e Comércio de Calçados",
+"cited_text": "O quadro de associados da entidade é composto por empresas que respondem por mais de 75% da produção nacional."
+}
+]
+},
+{
+"type": "text",
+"text": ". | Inmetro: a ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Portaria nº 459/2025",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.gov.br/inmetro/pt-br/acesso-a-informacao/perguntas-frequentes/avaliacao-da-conformidade/etiquetagem-de-calcados/quais-sao-as-informacoes-obrigatorias-exigidas-na-medida-regulatoria-para-etiquetagem-de-calcados",
+"title": "Quais são as informações obrigatórias exigidas na medida regulatória para Etiquetagem de Calçados? — INMETRO",
+"cited_text": "A Portaria Inmetro nº 459, de 19 de agosto de 2025, que torna compulsório (obrigatório) o cumprimento da norma ABNT NBR 16679:2018, determina que calç..."
+}
+]
+},
+{
+"type": "text",
+"text": " torna a etiqueta obrigatória. ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A Lei 11.211/2005 exige que fabricantes indiquem os materiais por símbolos",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.contadores.cnt.br/legislacoes/lei-no-11-211-de-19-de-dezembro-de-2005.html",
+"title": "DOU - Lei Nº 11.211, De 19 De Dezembro De 2005",
+"cited_text": "2º Ficam as empresas fabricantes ou importadoras de calçados e artefatos, descritos nos Anexos I e II desta Lei, obrigadas a identificar por meio de s..."
+}
+]
+},
+{
+"type": "text",
+"text": ". | Venda de pares no Brasil e no exterior, a ",
+"citations": []
+},
+{
+"type": "text",
+"text": "atacadistas, distribuidores, redes e, em menor grau, lojas próprias",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://abepro.org.br/biblioteca/enegep2001_tr72_0317.pdf",
+"title": "7. Estratégia e Organizações A INDÚSTRIA DE CALÇADOS DE COURO NO BRASIL: uma",
+"cited_text": "produção de calçados se destina ao mercado externo, através das grandes empresas\n\nexportadoras, cadeias de lojas e atacadistas, e ao mercado doméstico..."
+}
+]
+},
+{
+"type": "text",
+"text": " (artigo de 2001). Margens por canal: [sem fonte] |\n| **4. Importação** | China, Vietnã e Indonésia respondem por ",
+"citations": []
+},
+{
+"type": "text",
+"text": "cerca de 80% das importações",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.opopularns.com.br/abicalcados-lanca-relatorio-com-dados-oficiais-da-industria-calcadista-brasileira/",
+"title": "Abicalçados lança relatório com dados oficiais da indústria calçadista brasileira",
+"cited_text": "O relatório aponta ainda que o consumo aparente de calçados no Brasil caiu 1,9% no ano passado, enquanto as importações cresceram 20,6%, impulsionadas..."
+}
+]
+},
+{
+"type": "text",
+"text": " (relatório de 2026, noticiado). | Camex/Gecex: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "antidumping sobre calçados chineses (NCM 6402 a 6405), por até cinco anos, pela Resolução nº 303/2022",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.gov.br/mdic/pt-br/assuntos/comercio-exterior/defesa-comercial-e-interesse-publico/medidas-em-vigor/medidas-em-vigor/calcados",
+"title": "Calçados — Ministério do Desenvolvimento, Indústria, Comércio e Serviços",
+"cited_text": "RESOLUÇÃO GECEX Nº 303, DE 23 DE FEVEREIRO DE 2022 - **Prorroga a aplicação do direito antidumping definitivo, por um prazo de até cinco anos, aplicad..."
+}
+]
+},
+{
+"type": "text",
+"text": ". A alíquota é de ",
+"citations": []
+},
+{
+"type": "text",
+"text": "US$ 10,22 por par",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://pglbr.com.br/antidumping-de-calcados-da-china-em-vigor-por-mais-5-anos/",
+"title": "Antidumping de calçados da China em vigor por mais 5 anos - PGL Brasil",
+"cited_text": "**\n\n1º – Prorrogar a aplicação do direito antidumping definitivo, por um prazo de até 5 (cinco) anos, aplicado às importações brasileiras de calçados,..."
+}
+]
+},
+{
+"type": "text",
+"text": " (reprodução da resolução por consultoria). A Lei 11.211 e a etiquetagem do Inmetro também alcançam o importado (fontes nos elos 3 e 5). | Revenda do produto importado: [sem fonte] para preço e margem |\n| **5. Distribuição e varejo** | Leva o par ao consumidor. | Inmetro: a regra contra práticas enganosas vale ",
+"citations": []
+},
+{
+"type": "text",
+"text": "também para distribuição e comércio",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.legisweb.com.br/legislacao/?id=482498",
+"title": "Portaria INMETRO Nº 459 DE 19/08/2025 - Federal - LegisWeb",
+"cited_text": "5º O calçado objeto deste Regulamento deverá ser fabricado, importado, distribuído e comercializado de forma a não ensejar práticas comerciais enganos..."
+}
+]
+},
+{
+"type": "text",
+"text": ". O órgão e seus conveniados ",
+"citations": []
+},
+{
+"type": "text",
+"text": "fiscalizam o mercado em todo o país",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.legisweb.com.br/legislacao/?id=482498",
+"title": "Portaria INMETRO Nº 459 DE 19/08/2025 - Federal - LegisWeb",
+"cited_text": "8º Os calçados, objetos deste Regulamento, estão sujeitos, em todo o território nacional, às ações de vigilância de mercado executadas pelo Inmetro e ..."
+}
+]
+},
+{
+"type": "text",
+"text": ". | [sem fonte] |\n| **6. Exportação** | Vende ao exterior. Volume em 2026: ver abaixo. | Órgão e regras de exportação: [sem fonte] | Venda a ",
+"citations": []
+},
+{
+"type": "text",
+"text": "grandes exportadoras, redes de lojas e atacadistas",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://abepro.org.br/biblioteca/enegep2001_tr72_0317.pdf",
+"title": "7. Estratégia e Organizações A INDÚSTRIA DE CALÇADOS DE COURO NO BRASIL: uma",
+"cited_text": "produção de calçados se destina ao mercado externo, através das grandes empresas\n\nexportadoras, cadeias de lojas e atacadistas, e ao mercado doméstico..."
+}
+]
+},
+{
+"type": "text",
+"text": " (artigo de 2001). Preço médio: [sem fonte] |\n\n## Prazo a acompanhar\n- A Resolução Gecex nº 303 é de 23/02/2022 e vale por até cinco anos. Pela contagem, o prazo vence no início de 2027.\n- Situação de revisão ou prorrogação: [a preencher].\n- A extensão a cabedais e solas foi feita em 2012, ",
+"citations": []
+},
+{
+"type": "text",
+"text": "por cinco anos",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.infoconsult.com.br/legislacao/resolucao_camex/2016/r_camex_88_2016.htm",
+"title": "RESOLUÇÃO CAMEX Nº 88, DE 27 DE SETEMBRO DE 2016",
+"cited_text": "de 4 de julho de 2012, com extensão, por cinco anos, do direito antidumping aplicado às importações brasileiras de calçados, também às importações de ..."
+}
+]
+},
+{
+"type": "text",
+"text": ". Situação atual: [a preencher].\n\n## Tamanho e momento\n- **Consumo aparente, 2025:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "786,7 milhões de pares, queda de 1,9%",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/conteudo/noticias/abicalcados-lanca-relatorio-com-dados-oficiais-da-industria-calcadista-brasileira",
+"title": "Abicalçados - Abicalçados lança relatório com dados oficiais da indústria calçadista brasileira",
+"cited_text": "Conforme o Relatório, o consumo aparente - que soma a produção e importações menos exportações em pares -, caiu 1,9% em 2025 (786,7 milhões de pares)...."
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **Uso da capacidade, 2025:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "73%, ante 75,9%",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/conteudo/noticias/abicalcados-lanca-relatorio-com-dados-oficiais-da-industria-calcadista-brasileira",
+"title": "Abicalçados - Abicalçados lança relatório com dados oficiais da indústria calçadista brasileira",
+"cited_text": "A capacidade instalada da indústria também caiu, de 75,9% para 73%. "
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **Importações, 2025:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "alta de 20,6%",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.opopularns.com.br/abicalcados-lanca-relatorio-com-dados-oficiais-da-industria-calcadista-brasileira/",
+"title": "Abicalçados lança relatório com dados oficiais da indústria calçadista brasileira",
+"cited_text": "O relatório aponta ainda que o consumo aparente de calçados no Brasil caiu 1,9% no ano passado, enquanto as importações cresceram 20,6%, impulsionadas..."
+}
+]
+},
+{
+"type": "text",
+"text": ".\n- **Produção, 2026:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "queda acumulada de 5,3% em pares até outubro",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/",
+"title": "Abicalçados - Associação Brasileira da Indústria e Comércio de Calçados",
+"cited_text": "## Notícias\n##### Exportações de calçados caíram 13,5% no ano\n\n##### Ajuste fiscal não pode impor novos custos a quem produz, investe e gera empregos\n..."
+}
+]
+},
+{
+"type": "text",
+"text": " (Abicalçados).\n- **Exportações, 2026:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "queda acumulada de 6,2% em pares até outubro",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/",
+"title": "Abicalçados - Associação Brasileira da Indústria e Comércio de Calçados",
+"cited_text": "## Notícias\n##### Exportações de calçados caíram 13,5% no ano\n\n##### Ajuste fiscal não pode impor novos custos a quem produz, investe e gera empregos\n..."
+}
+]
+},
+{
+"type": "text",
+"text": " (Abicalçados).\n- **Emprego:** ",
+"citations": []
+},
+{
+"type": "text",
+"text": "16,8 mil vagas formais a menos nos 12 meses até outubro de 2026",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://ndmais.com.br/economia/industria-calcadista-perde-168-mil-empregos-em-12-meses/",
+"title": "Indústria calçadista perde 16,8 mil empregos em um ano e vê importação de calçados superar compras tradicionais",
+"cited_text": "# Indústria calçadista perde 16,8 mil empregos em um ano e vê importação de calçados superar compras tradicionais\nA indústria calçadista brasileira pe..."
+}
+]
+},
+{
+"type": "text",
+"text": " (notícia).\n\n## Projeções de produção para 2026 (divergem)\n\n| Fonte | Projeção |\n|---|---|\n| Abicalçados, maio de 2026 | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "De 0,1% (central) a 1,4% (otimista)",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/conteudo/noticias/industria-calcadista-criou-quase-sete-mil-empregos-em-2026",
+"title": "Abicalçados - Indústria calçadista criou quase sete mil empregos em 2026",
+"cited_text": "Para o ano, a previsão central da Abicalçados é de estabilidade (0,1%) na produção, e de um crescimento de até 1,4% em um cenário otimista - para mais..."
+}
+]
+},
+{
+"type": "text",
+"text": " |\n| Relatório Setorial da Abicalçados | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "De -1,2% a +1,4%, ou 837,3 a 859,4 milhões de pares",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.abicalcados.com.br/conteudo/noticias/abicalcados-lanca-relatorio-com-dados-oficiais-da-industria-calcadista-brasileira",
+"title": "Abicalçados - Abicalçados lança relatório com dados oficiais da indústria calçadista brasileira",
+"cited_text": "**Projeções para 2026** Para 2026, o Relatório aponta uma projeção de crescimento situada entre a banda pessimista, de queda de 1,2%, e otimista, de c..."
+}
+]
+},
+{
+"type": "text",
+"text": " |\n| Notícia recente (ND Mais), citando a Abicalçados | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Cerca de 825 milhões de pares",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://ndmais.com.br/economia/industria-calcadista-perde-168-mil-empregos-em-12-meses/",
+"title": "Indústria calçadista perde 16,8 mil empregos em um ano e vê importação de calçados superar compras tradicionais",
+"cited_text": "Para 2026, a expectativa da Abicalçados é de que o volume fique em torno de 825 milhões de pares.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": " |\n\n## Onde entram as empresas cobertas\nA posição de Alpargatas, Grendene e Vulcabras em cada elo está [a preencher] nas fichas, com documentos de cada companhia.",
+"citations": []
+}
+]
+}

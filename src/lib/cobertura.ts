@@ -1,6 +1,9 @@
 import type { Banco } from "./banco.ts";
+import type { Empresa } from "./cvm.ts";
 import { porCodigo } from "./empresas.ts";
-import { setorPorId } from "./setores.ts";
+import { setorPorId, type Setor } from "./setores.ts";
+
+export type Cobertura = { setor: Setor; empresas: Empresa[] };
 
 export const MINIMO = 3;
 export const MAXIMO = 6;
@@ -21,7 +24,7 @@ export async function salvarCobertura(db: Banco, usuarioId: string, setor: strin
   return null;
 }
 
-export async function coberturaDe(db: Banco, usuarioId: string) {
+export async function coberturaDe(db: Banco, usuarioId: string): Promise<Cobertura | null> {
   const [linha] = await db<{ setor: string; empresas: string[] }>("SELECT setor, empresas FROM coberturas WHERE usuario_id = $1", [usuarioId]);
   if (!linha) return null;
   return { setor: setorPorId(linha.setor)!, empresas: linha.empresas.map((c) => porCodigo(c)).filter((e) => e !== undefined) };

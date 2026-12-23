@@ -8,6 +8,7 @@ const VOLTAS = 3; // a API pode pausar uma resposta longa e pedir que o app cont
 const PRAZO = 270_000; // ms; antes dos 300 segundos da Vercel, para haver tempo de registrar o gasto
 
 export type Pedido = { usuarioId: string; trilha: Trilha; etapa: string; system: string; messages: Anthropic.MessageParam[]; buscas?: number };
+export type Evento = { busca: true } | { texto: string }; // o que a tela mostra enquanto a resposta chega
 export type Resultado =
   | { ok: true; content: Anthropic.ContentBlock[]; parada: Anthropic.StopReason | null; custo: number }
   | { ok: false; motivo: "sem-saldo" | "falha"; aviso: string };
@@ -38,7 +39,7 @@ const somar = (a: Uso, b: Uso): Uso => ({
   saida: a.saida + b.saida, raciocinio: a.raciocinio + b.raciocinio, buscas: a.buscas + b.buscas,
 });
 
-export async function chamar(db: Banco, cliente: Anthropic, p: Pedido, prazo = PRAZO): Promise<Resultado> {
+export async function chamar(db: Banco, cliente: Anthropic, p: Pedido, prazo = PRAZO, aoChegar: (e: Evento) => void = () => {}): Promise<Resultado> {
   const reserva = reservaPara(p);
   const chamada = await reservar(db, p.usuarioId, { trilha: p.trilha, etapa: p.etapa, reserva });
   if (!chamada) {
@@ -64,7 +65,11 @@ export async function chamar(db: Banco, cliente: Anthropic, p: Pedido, prazo = P
           tools: [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: p.buscas, allowed_callers: ["direct" as const], user_location: { type: "approximate" as const, country: "BR" } }],
         } : {}),
       }, { signal });
-      stream.on("streamEvent", (_, ate) => { chegou = ate; });
+      stream.on("streamEvent", (e, ate) => {
+        chegou = ate;
+        if (e.type === "content_block_start" && (e.content_block.type === "server_tool_use" || e.content_block.type === "web_search_tool_result")) aoChegar({ busca: true });
+        if (e.type === "content_block_delta" && e.delta.type === "text_delta") aoChegar({ texto: e.delta.text });
+      });
       const r = await stream.finalMessage();
       chegou = undefined;
       uso = somar(uso, usoDe(r.usage));

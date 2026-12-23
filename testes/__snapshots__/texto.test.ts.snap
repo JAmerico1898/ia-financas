@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`página real wiki-calcados-2 1`] = `
+[
+  "Antidumping sobre cabedal e sola da China: ver Camex, no elo 4.",
+  "Venda de insumos e máquinas às fábricas (artigo de 2001, mesma fonte da coluna &quot;O que faz&quot;).",
+  "A Lei 11.211 e a etiquetagem do Inmetro também alcançam o importado (fontes nos elos 3 e 5).",
+  "Volume em 2026: ver abaixo.",
+  "A Resolução Gecex nº 303 é de 23/02/2022 e vale por até cinco anos.",
+  "Pela contagem, o prazo vence no início de 2027.",
+]
+`;
+
+exports[`página real wiki-eletrico-1-revisao 1`] = `
+[
+  "Remuneração: apresentação no site da ANEEL (sem data) e REN ANEEL 1.009/2022.",
+  "Apresentação da ANEEL, REN ANEEL 234/2006 (vigência a confirmar) e glossário da XP (não oficial).",
+  "Decreto 2.655/1998, em reprodução no site Justia.",
+  "(REN de 2006)",
+  "Situação em dezembro de 2026.",
+]
+`;
+
+exports[`página real wiki-eletrico-2 1`] = `
+[
+  "Blog e relatório de empresa (Enel Rio, 2022)",
+  "A Lei 15.269/2025 fixou o calendário para a baixa tensão.",
+]
+`;

@@ -1,0 +1,15 @@
+// O Claude simulado do percurso no navegador: responde conforme o pedido, sem custo.
+import { claudeSimulado, type Bloco } from "../testes/claude-simulado.ts";
+
+const uso = { input_tokens: 6, cache_creation_input_tokens: 36_000, output_tokens: 3000, buscas: 4 };
+await claudeSimulado(3211, (pedido) => {
+  const texto = (pedido.messages as { content: string }[])[0].content;
+  if (texto.includes("FALHE")) return { tipo: "erro", status: 400 };
+  if (!pedido.tools) return { tipo: "completa", texto: "# Visão do setor\n\nA distribuição subiu 5% em 2025 [1].", uso: { input_tokens: 8000, output_tokens: 1000 } };
+  const blocos: Bloco[] = [
+    { texto: "Vou pesquisar." }, { busca: true },
+    { texto: "# Visão do setor\n\n| Elo | Quem regula |\n|---|---|\n| Distribuição | " }, { texto: "ANEEL", citacoes: [{ url: "https://www.gov.br/aneel", title: "ANEEL", cited_text: "A ANEEL regula a distribuição." }] },
+    { texto: " |\n\nA receita da Equatorial foi de 52.073,8 [CVM]. O consumo cresceu 3% em 2025. Prazo de 2027: [sem fonte]." },
+  ];
+  return { tipo: "completa", texto: "", blocos, uso, demora: 1500 };
+});

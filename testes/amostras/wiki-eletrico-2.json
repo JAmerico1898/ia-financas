@@ -1,0 +1,474 @@
+{
+"content": [
+{
+"type": "server_tool_use"
+},
+{
+"type": "web_search_tool_result"
+},
+{
+"type": "text",
+"text": "# Visão do setor\n\n## Cadeia e regras gerais\n\nA cadeia tem quatro elos: geração, transmissão, distribuição e comercialização. ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A ANEEL, pela Lei 9.427/1996, tem competência de regulação e fiscalização sobre todos eles.",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.projuris.com.br/blog/aneel-setor-eletrico/",
+"title": "Aneel: o que é, para que serve e como impacta o setor elétrico",
+"cited_text": "2º da Lei 9.427/1996 estabelece que a Agência Nacional de Energia Elétrica tem por finalidade regular e fiscalizar a produção, transmissão, distribuiç..."
+}
+]
+},
+{
+"type": "text",
+"text": " (Fonte secundária que reproduz a lei.)\n\n## Mapa por elo\n\n| Elo | O que faz | Quem regula | Como é remunerado | Tipo de fonte |\n|---|---|---|---|---|\n| **Geração** | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Usinas hídricas, térmicas, eólicas e solares produzem a eletricidade",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://atlasgov.com/pt/recursos/blog/setor-eletrico-brasileiro/",
+"title": "Setor Elétrico Brasileiro e Sustentabilidade",
+"cited_text": "**A ANEEL é responsável por regular e fiscalizar a geração, transmissão, distribuição e comercialização de energia elétrica**…\n\n# Setor elétrico brasi..."
+}
+]
+},
+{
+"type": "text",
+"text": " | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "ANEEL, inclusive quanto a normas técnicas e comerciais",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://blog.srna.co/blog/o-que-e-aneel-quais-sao-suas-funcoes-no-setor-eletrico/",
+"title": "O que é ANEEL? Quais são suas funções no setor elétrico",
+"cited_text": "- Regular e fiscalizar a produção, transmissão, distribuição e comercialização de energia elétrica;\n- Funcionar como mediadora entre os agentes do set..."
+}
+]
+},
+{
+"type": "text",
+"text": " | No mercado regulado, ",
+"citations": []
+},
+{
+"type": "text",
+"text": "por venda às distribuidoras em leilões",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://energialivrebrasil.com.br/como-funciona-o-setor-eletrico-brasileiro",
+"title": "Como Funciona o Setor Elétrico Brasileiro: Agentes, Regulação e Mercado Livre",
+"cited_text": "aneel.gov.br\n\nCCEE Câmara de Comercialização de Energia\n\nO setor elétrico opera em dois ambientes de contratação:\n\nA distribuidora compra energia em l..."
+}
+]
+},
+{
+"type": "text",
+"text": ". No mercado livre, preço e prazo: [sem fonte]. Regime de cotas: [a preencher] | Blogs e sites privados |\n| **Transmissão** | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Leva a energia em alta tensão entre regiões",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://atlasgov.com/pt/recursos/blog/setor-eletrico-brasileiro/",
+"title": "Setor Elétrico Brasileiro e Sustentabilidade",
+"cited_text": "- Transmissão de Energia: Após a geração, a eletricidade é transportada por meio de linhas de transmissão de alta tensão para diferentes regiões do Br..."
+}
+]
+},
+{
+"type": "text",
+"text": " | ANEEL, que ",
+"citations": []
+},
+{
+"type": "text",
+"text": "autoriza parcela extra de receita quando há reforços na rede",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.aneel.gov.br/metodologia-transmissao/-/asset_publisher/6pqBPPJq59Ts/content/receita-anual-permitida-rap/654800",
+"title": "Receita Anual Permitida - Transmissão - ANEEL",
+"cited_text": "Em casos onde os estudos indicam a necessidade de reforços na concessão de transmissão, a ANEEL calcula um valor adicional a RAP com o intuito de remu..."
+}
+]
+},
+{
+"type": "text",
+"text": " | Receita Anual Permitida (RAP). ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Nas concessões licitadas, o leilão define o valor, devido desde a operação comercial e revisto a cada 4 ou 5 anos",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.aneel.gov.br/metodologia-transmissao/-/asset_publisher/6pqBPPJq59Ts/content/receita-anual-permitida-rap/654800",
+"title": "Receita Anual Permitida - Transmissão - ANEEL",
+"cited_text": "Paras as transmissoras que foram licitadas, a RAP é obtida como resultado do próprio leilão de transmissão e é pago às transmissoras a partir da entra..."
+}
+]
+},
+{
+"type": "text",
+"text": ". ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Nas renovadas, o cálculo partiu do custo de operação e manutenção (Lei 12.783/2013)",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "http://www.aneel.gov.br/metodologia-transmissao/-/asset_publisher/6pqBPPJq59Ts/content/receita-anual-permitida-rap/654800",
+"title": "Receita Anual Permitida - Transmissão - ANEEL",
+"cited_text": "Para as transmissoras que tiveram o seu contrato de concessão renovado, a RAP foi calculada com base nos custos de Operação e Manutenção, conforme est..."
+}
+]
+},
+{
+"type": "text",
+"text": " | ANEEL |\n| **Distribuição** | Entrega a energia ao consumidor e ",
+"citations": []
+},
+{
+"type": "text",
+"text": "atende o mercado regulado com energia comprada em leilão",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://energialivrebrasil.com.br/como-funciona-o-setor-eletrico-brasileiro",
+"title": "Como Funciona o Setor Elétrico Brasileiro: Agentes, Regulação e Mercado Livre",
+"cited_text": "aneel.gov.br\n\nCCEE Câmara de Comercialização de Energia\n\nO setor elétrico opera em dois ambientes de contratação:\n\nA distribuidora compra energia em l..."
+}
+]
+},
+{
+"type": "text",
+"text": " | ANEEL, que ",
+"citations": []
+},
+{
+"type": "text",
+"text": "aprova as tarifas",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://energialivrebrasil.com.br/como-funciona-o-setor-eletrico-brasileiro",
+"title": "Como Funciona o Setor Elétrico Brasileiro: Agentes, Regulação e Mercado Livre",
+"cited_text": "A ANEEL regula — define as regras, aprova tarifas e fiscaliza os agentes.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": " | Tarifa em duas partes. **Parcela A**: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "energia, encargos setoriais e uso das redes",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.enel.com.br/content/dam/enel-br/one-hub-brasil---2018/investidores/distribui%C3%A7%C3%A3o_rio/relat%C3%B3rios-e-informa%C3%A7%C3%B5es-financeiras_enel-rio/2022/Relatorio-da-administracao-Enel-Rio_vf.pdf",
+"title": "Enel",
+"cited_text": "Na Parcela A estão inclusos, entre outros, o custo de energia comprada para revenda, os encargos\n\nsetoriais, e os custos referentes aos encargos de co..."
+}
+]
+},
+{
+"type": "text",
+"text": ". **Parcela B**: ",
+"citations": []
+},
+{
+"type": "text",
+"text": "operação, manutenção, depreciação e retorno sobre a base de ativos regulatória",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.enel.com.br/content/dam/enel-br/one-hub-brasil---2018/investidores/distribui%C3%A7%C3%A3o_rio/relat%C3%B3rios-e-informa%C3%A7%C3%B5es-financeiras_enel-rio/2022/Relatorio-da-administracao-Enel-Rio_vf.pdf",
+"title": "Enel",
+"cited_text": "Os custos da Parcela B compreendem, entre outros, o retorno sobre os investimentos relacionados à\n\nconcessão, considerados na Base de Remuneração Regu..."
+}
+]
+},
+{
+"type": "text",
+"text": " | Blog e relatório de empresa (Enel Rio, 2022) |\n| **Comercialização** | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Intermedeia compra e venda entre geradores e consumidores",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://atlasgov.com/pt/recursos/blog/setor-eletrico-brasileiro/",
+"title": "Setor Elétrico Brasileiro e Sustentabilidade",
+"cited_text": "- Comercialização de Energia: Empresas do setor de comercialização atuam como intermediárias entre os geradores e os consumidores finais, negociando c..."
+}
+]
+},
+{
+"type": "text",
+"text": " | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "ANEEL",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://blog.srna.co/blog/o-que-e-aneel-quais-sao-suas-funcoes-no-setor-eletrico/",
+"title": "O que é ANEEL? Quais são suas funções no setor elétrico",
+"cited_text": "- Regular e fiscalizar a produção, transmissão, distribuição e comercialização de energia elétrica;\n- Funcionar como mediadora entre os agentes do set..."
+}
+]
+},
+{
+"type": "text",
+"text": " | Margem ou outra forma de ganho: [sem fonte] | Blogs e sites privados |\n\n## Distribuição: como a receita é calculada\n\n| Item | Regra |\n|---|---|\n| Remuneração do capital | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A ANEEL aplica uma taxa de retorno sobre o investimento ainda não depreciado (base de remuneração)",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www2.aneel.gov.br/cedoc/nreh20182396.pdf",
+"title": "S U P E R I N T E N D Ê N C I A D E G E S T Ã O T A R I F Á R I A",
+"cited_text": "O custo de capital inclui o montante investido pela concessionária ainda não depreciado,\n\nchamado de base de remuneração. Esta base de remuneração é m..."
+}
+]
+},
+{
+"type": "text",
+"text": " |\n| Reajuste anual | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "O custo da Parcela A vai para a tarifa do cliente",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.enel.com.br/content/dam/enel-br/one-hub-brasil---2018/investidores/distribui%C3%A7%C3%A3o_rio/relat%C3%B3rios-e-informa%C3%A7%C3%B5es-financeiras_enel-rio/2022/Relatorio-da-administracao-Enel-Rio_vf.pdf",
+"title": "Enel",
+"cited_text": "Nos reajustes tarifários anuais, os custos da Parcela A são repassados aos clientes e os custos da Parcela B\n\nde Parcela A, +3,46% de Parcela B e (ii)..."
+}
+]
+},
+{
+"type": "text",
+"text": ". Índice atual da Parcela B em cada contrato: [a preencher] |\n| Taxa de retorno vigente | [a preencher] |\n\n## Outras instituições\n\n| Instituição | Papel |\n|---|---|\n| MME | Ministério ",
+"citations": []
+},
+{
+"type": "text",
+"text": "ao qual a ANEEL é vinculada",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://blog.clicklivre.com.br/aneel-o-que-e-como-funciona-e-qual-seu-papel-no-setor-eletrico-brasileiro/",
+"title": "ANEEL: o que é, como funciona e qual seu papel no setor elétrico brasileiro",
+"cited_text": "A ANEEL (Agência Nacional de Energia Elétrica) é uma autarquia federal vinculada ao Ministério de Minas e Energia, criada em 1996 para regular e fisca..."
+}
+]
+},
+{
+"type": "text",
+"text": " (fonte: blog) |\n| CCEE | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Associação sem fins lucrativos, regulada pela ANEEL, que viabiliza a compra e venda de energia no sistema interligado",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://hubdeprojetos.bndes.gov.br/pt/setores/Energia-Eletrica",
+"title": "BNDES Hub de Projetos",
+"cited_text": "A Câmara de Comercialização de Energia Elétrica (CCEE) é também uma associação civil sem fins lucrativos, sob regulação da Aneel, que congrega os agen..."
+}
+]
+},
+{
+"type": "text",
+"text": " (fonte: BNDES). ",
+"citations": []
+},
+{
+"type": "text",
+"text": "A Lei 15.269/2025 mudou seu nome para Câmara de Comercialização de Energia",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.lexology.com/library/detail.aspx?g=b321445f-9485-4c18-86f9-12ce5f11806f",
+"title": "Novo Guia da Reforma do Setor Elétrico - Lei nº 15.269/2025 - Lexology",
+"cited_text": "CCEE I. Monitoramento da CCEE: A Lei mantém as atribuições da CCEE, mas inclui,\n\nAdicionalmente, a Lei altera a denominação da CCEE para Câmara de Com..."
+}
+]
+},
+{
+"type": "text",
+"text": " (fonte: publicação jurídica) |\n| ONS | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Está sujeito à fiscalização da ANEEL",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.jusbrasil.com.br/artigos/agencias-reguladoras/452883051",
+"title": "Agências Reguladoras",
+"cited_text": "Ela também fiscaliza o Operador Nacional do Sistema Elétrico e os novos agentes de transmissão, detentores de concessão, permissão ou autorização da A..."
+}
+]
+},
+{
+"type": "text",
+"text": " (fonte: artigo em portal jurídico). Atribuições: [a preencher] |\n| EPE | [a preencher] |\n\n## Abertura do mercado livre\n\n- ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Todo o Grupo A (alta e média tensão) pode escolher fornecedor desde janeiro de 2024",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.gov.br/mme/pt-br/a-revolucao-brasileira-em-energia-e-mineracao/energia-eletrica/reforma-do-setor-eletrico-e-abertura-do-mercado-de-energia",
+"title": "Reforma do setor elétrico e abertura do mercado de energia — Ministério de Minas e Energia",
+"cited_text": "Em janeiro de 2024, a abertura foi ampliada para todos os consumidores do Grupo A (alta e média tensão), permitindo que mais empresas migrassem para o..."
+}
+]
+},
+{
+"type": "text",
+"text": " (fonte: MME).\n- A Lei 15.269/2025 fixou o calendário para a baixa tensão.\n\nAs fontes divergem nas datas:\n\n| Ponto | Uma versão | Outra versão |\n|---|---|---|\n| Sanção da lei | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "24/11/2025",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://www.gov.br/mme/pt-br/a-revolucao-brasileira-em-energia-e-mineracao/energia-eletrica/reforma-do-setor-eletrico-e-abertura-do-mercado-de-energia",
+"title": "Reforma do setor elétrico e abertura do mercado de energia — Ministério de Minas e Energia",
+"cited_text": "Com a Lei nº 15.269, de 24/11/2025, elaborada pelo Ministério de Minas e Energia (MME), em conjunto com a Presidência da República e o Congresso Nacio..."
+}
+]
+},
+{
+"type": "text",
+"text": " (MME) | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "25/11/2025",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://clarke.com.br/post/reforma-no-setor-eletrico/",
+"title": "Lei 15.269 é sancionada e prevê reforma no Setor Elétrico",
+"cited_text": "# Lei 15.269 é sancionada e prevê reforma no Setor Elétrico\nA Lei nº 15.269/2025 (conversão da MP 1.304) é a mais significativa reforma do setor elétr..."
+}
+]
+},
+{
+"type": "text",
+"text": " (site privado) |\n| Prazo para indústria e comércio em baixa tensão | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Novembro de 2027",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://mtx26.com.br/mercado-livre-pequenas-empresas/",
+"title": "Mercado Livre de Energia para pequenas empresas: o que muda com a Lei 15.269",
+"cited_text": "O prazo-limite legal é novembro de 2027 para comércios e indústrias em baixa tensão (24 meses da Lei 15.269/2025) e novembro de 2028 para os demais, i..."
+}
+]
+},
+{
+"type": "text",
+"text": " (site privado) | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Dezembro de 2027",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://coprelenergia.com.br/abertura-total-do-mercado-livre-de-energia-o-que-deve-acontecer-nos-proximos-tres-anos-a-partir-da-lei-15-269-25/",
+"title": "Abertura total do Mercado Livre de Energia: o que deve acontecer nos próximos três anos, a partir da Lei 15.269/25 - Coprel Energia",
+"cited_text": "Um dos principais avanços da nova lei é a definição clara de um cronograma para a abertura do mercado à baixa tensão, estruturado em duas etapas:\n\n- A..."
+}
+]
+},
+{
+"type": "text",
+"text": " (comercializadora) |\n| Prazo para os demais, incluindo residências | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Novembro de 2028",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://clarke.com.br/post/reforma-no-setor-eletrico/",
+"title": "Lei 15.269 é sancionada e prevê reforma no Setor Elétrico",
+"cited_text": "O prazo máximo para a abertura total do mercado é **novembro de 2028**.\n\n"
+}
+]
+},
+{
+"type": "text",
+"text": " (site privado) | ",
+"citations": []
+},
+{
+"type": "text",
+"text": "Dezembro de 2028",
+"citations": [
+{
+"type": "web_search_result_location",
+"url": "https://coprelenergia.com.br/abertura-total-do-mercado-livre-de-energia-o-que-deve-acontecer-nos-proximos-tres-anos-a-partir-da-lei-15-269-25/",
+"title": "Abertura total do Mercado Livre de Energia: o que deve acontecer nos próximos três anos, a partir da Lei 15.269/25 - Coprel Energia",
+"cited_text": "- Até 36 meses após a publicação da lei: abertura para os demais consumidores, incluindo residenciais, rurais e outras classes (prazo máximo para deze..."
+}
+]
+},
+{
+"type": "text",
+"text": " (comercializadora) |\n\n## Pendências desta página\n\n- Trocar as fontes de blog por documentos da ANEEL, do MME, da CCEE, do ONS e a própria lei.\n- Preencher a remuneração da geração no mercado livre e da comercialização.\n- Preencher as atribuições do ONS e da EPE.",
+"citations": []
+}
+]
+}
