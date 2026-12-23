@@ -9,7 +9,7 @@
     "test": "vitest run",
     "tipos": "next typegen && tsc --noEmit",
     "e2e": "playwright test",
-    "banco": "node --env-file=.env.local scripts/banco.ts"
+    "banco": "node --env-file=.env.producao scripts/banco.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

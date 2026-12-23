@@ -14,4 +14,4 @@ Aplicativo do curso de IA para Finanças.
 
 ## Variáveis de ambiente
 
-`DATABASE_URL`, `PROFESSOR_EMAIL`, `GMAIL_USUARIO`, `GMAIL_SENHA_DE_APP`. Nunca vão para o repositório. `npm run banco` cria as tabelas e o professor.
+`DATABASE_URL`, `PROFESSOR_EMAIL`, `GMAIL_USUARIO`, `GMAIL_SENHA_DE_APP`. Nunca vão para o repositório. `npm run banco` cria as tabelas e o professor no banco de `.env.producao`. Esse arquivo não pode se chamar `.env.local`: o Next.js o leria, e os testes atingiriam o banco real.
