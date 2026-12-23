@@ -56,6 +56,15 @@ test("endereço que não é http não vira fonte", () => {
   expect(montar(blocos(texto("# V\n\n"), texto("Um", cita("javascript:alert(1)"))), [], HOJE)).toEqual({ texto: "# V\n\nUm", fontes: [] });
 });
 
+test("sequência longa de espaços não trava o servidor", () => {
+  const vazio = " ".repeat(20_000);
+  const inicio = performance.now();
+  expect(montar(blocos(texto("# V\n\n"), texto(`a${vazio}b`, cita("https://a.com"))), [], HOJE).texto).toBe(`# V\n\na${vazio}b [1]`);
+  tela(`Um.${vazio}[x] 5`);
+  tela(`Um${". ".repeat(10_000)}5`);
+  expect(performance.now() - inicio).toBeLessThan(1000);
+});
+
 const tela = (t: string, total = 9) => renderToStaticMarkup(createElement(Texto, { texto: t, fontes: total }));
 const destacados = (t: string, total = 9) => [...tela(t, total).matchAll(/<mark[^>]*>([^]*?)<\/mark>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
 

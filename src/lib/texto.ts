@@ -42,7 +42,10 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
     // Número de fonte escrito pelo Claude só vale se a página já tinha essa fonte.
     const limpo = resto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : ""));
     const marcadores = [...numeros].map((n) => ` [${n}]`).join("");
-    texto += limpo.replace(/\s*\|?\s*$/, (fim) => marcadores + fim);
+    // O marcador entra antes dos espaços e da barra que fecha a célula.
+    const semEspacos = limpo.trimEnd();
+    const base = semEspacos.endsWith("|") ? semEspacos.slice(0, -1).trimEnd() : semEspacos;
+    texto += base + marcadores + limpo.slice(base.length);
   }
   return { texto: texto.trim(), fontes };
 }
