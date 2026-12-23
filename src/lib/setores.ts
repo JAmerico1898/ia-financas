@@ -21,7 +21,7 @@ export const SETORES: Setor[] = [
   { id: "tecnologia", nome: "Tecnologia da informação", regulado: false, cvm: ["Comunicação e Informática"], sugeridas: { "019992": "Totvs", "024910": "LWSA", "020362": "Positivo", "020028": "Valid" } },
   { id: "telecom", nome: "Telecomunicações", regulado: true, cvm: ["Telecomunicações"], sugeridas: { "017671": "Telefônica Brasil (Vivo)", "027090": "TIM Brasil", "023531": "Claro", "027693": "Brisanet" } },
   { id: "vestuario", nome: "Têxtil, vestuário e calçados", regulado: false, cvm: ["Têxtil e Vestuário"], sugeridas: { "010456": "Alpargatas", "019615": "Grendene", "011762": "Vulcabras", "022349": "Azzas 2154" } },
-  { id: "transporte", nome: "Transporte e logística", regulado: true, cvm: ["Serviços Transporte e Logística"], sugeridas: { "018821": "Motiva", "019453": "EcoRodovias", "017450": "Rumo", "017949": "MRS Logística" } },
+  { id: "transporte", nome: "Transporte e logística", regulado: false, cvm: ["Serviços Transporte e Logística"], sugeridas: { "018821": "Motiva", "019453": "EcoRodovias", "017450": "Rumo", "017949": "MRS Logística" } },
   { id: "turismo", nome: "Turismo e lazer", regulado: false, cvm: ["Hospedagem e Turismo", "Brinquedos e Lazer"], sugeridas: { "023310": "CVC", "024260": "Smart Fit", "026204": "Bluefit", "009415": "São Paulo Turismo" } },
 ];
 

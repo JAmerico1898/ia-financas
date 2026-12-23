@@ -46,5 +46,6 @@ test("todo setor tem 3 empresas ou mais, com receita, e 4 sugestões que pertenc
 
 test("há setores regulados e não regulados", () => {
   expect(SETORES.find((s) => s.id === "energia")?.regulado).toBe(true);
+  expect(SETORES.find((s) => s.id === "transporte")?.regulado).toBe(false); // decisão do professor
   expect(SETORES.find((s) => s.id === "vestuario")?.regulado).toBe(false);
 });
