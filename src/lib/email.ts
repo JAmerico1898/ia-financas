@@ -11,7 +11,7 @@ export async function enviarCodigo(para: string, codigo: string) {
   }
   const { GMAIL_USUARIO: user, GMAIL_SENHA_DE_APP: pass } = process.env;
   if (!user || !pass) throw new Error("GMAIL_USUARIO ou GMAIL_SENHA_DE_APP não configurados");
-  await nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } }).sendMail({
+  await nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass: pass.replace(/\s/g, "") } }).sendMail({
     from: { name: "Oficina de IA para Finanças", address: user },
     to: para,
     subject: `${codigo} é o seu código da Oficina`,
