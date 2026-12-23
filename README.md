@@ -1,0 +1,17 @@
+# Oficina de IA para Finanças
+
+Aplicativo do curso de IA para Finanças.
+
+## Rodar no computador, sem serviços externos
+
+`BANCO_LOCAL=1` usa um banco na memória e grava os códigos de acesso em `.dados/emails.log`, em vez de enviar e-mail.
+
+## Testes
+
+- `npm test`: regras
+- `npm run tipos`: tipos
+- `npm run e2e`: percurso no Chrome
+
+## Variáveis de ambiente
+
+`DATABASE_URL`, `PROFESSOR_EMAIL`, `GMAIL_USUARIO`, `GMAIL_SENHA_DE_APP`. Nunca vão para o repositório. `npm run banco` cria as tabelas e o professor.
