@@ -9,6 +9,7 @@
     "test": "vitest run",
     "tipos": "next typegen && tsc --noEmit",
     "e2e": "playwright test",
+    "cvm": "node scripts/cvm.ts",
     "banco": "node --env-file=.env.producao scripts/banco.ts"
   },
   "dependencies": {
@@ -34,6 +35,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "fflate": "^0.8.4",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

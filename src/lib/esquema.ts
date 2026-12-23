@@ -28,4 +28,10 @@ CREATE TABLE IF NOT EXISTS sessoes (
   usuario_id uuid NOT NULL REFERENCES usuarios ON DELETE CASCADE,
   expira_em timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS coberturas (
+  usuario_id uuid PRIMARY KEY REFERENCES usuarios ON DELETE CASCADE,
+  setor text NOT NULL,
+  empresas text[] NOT NULL CHECK (cardinality(empresas) BETWEEN 3 AND 6),
+  criada_em timestamptz NOT NULL DEFAULT now()
+);
 `;
