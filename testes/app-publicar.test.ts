@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { appDe } from "../src/lib/app.ts";
-import { foraDosLimites } from "../src/lib/app-isolado.ts";
+import { comPolitica, foraDosLimites } from "../src/lib/app-isolado.ts";
 import { arquivosDe, empresasNoApp, guardarTela, lerRepositorio, lerSite, temChave, verificar, type Buscar } from "../src/lib/app-publicar.ts";
 import type { Banco } from "../src/lib/banco.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
@@ -149,8 +149,23 @@ test("o que o app não pode ter é recusado antes de salvar; link e SVG passam",
   const recusados: [string, string][] = [
     ["<IFRAME srcdoc='x'>", "outra página"], ["<link rel=stylesheet href=a.css>", "outra página"], ["<script defer src='a.js'></script>", "código de outro"], ["<script>fetch ('x')</script>", "internet"], ["<script>new WebSocket(u)</script>", "internet"],
     ["<script>new RTCPeerConnection()</script>", "internet"], ["<img src=//a.com/x.png>", "outro site"], ["<style>@import 'x'</style>", "outro site"], ["<style>a{background:url( 'https://a.com')}</style>", "outro site"],
+    ["<script>location = 'https://a.com'</script>", "desvio"], ["<script>window.location.href='x'</script>", "desvio"], ["<script>location.replace(u)</script>", "desvio"], ["<script>window.open(u)</script>", "desvio"],
     ["<meta http-equiv='refresh' content='0;url=x'>", "desvio"], ["<input type=password>", "senha"],
   ];
   for (const [html, motivo] of recusados) expect(foraDosLimites(html), html).toContain(motivo);
-  expect(foraDosLimites(`${HTML}<a href="https://dados.cvm.gov.br">CVM</a><svg xmlns="http://www.w3.org/2000/svg"></svg><img src="data:image/png;base64,x"><script>const s = "prefetch"</script>`)).toBeNull();
+  expect(foraDosLimites(`${HTML}<a href="https://dados.cvm.gov.br">CVM</a><svg xmlns="http://www.w3.org/2000/svg"></svg><img src="data:image/png;base64,x"><script>const s = "prefetch"; const location = "x"; if (a.location == 1) window.location.hash = "b"; location.href = "#c"</script><p data-location="x">`)).toBeNull();
+});
+
+test("a política entra uma vez só, como primeiro elemento do head, e nada a afrouxa", () => {
+  const META = /<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'">/;
+  const uma = comPolitica(HTML);
+  expect(uma).toMatch(META);
+  expect(uma.replace(/<meta[^>]*>/, "")).toBe(HTML);
+  expect(comPolitica(uma)).toBe(uma); // o Claude devolve o arquivo com a meta
+  for (const outra of [`<meta http-equiv="Content-Security-Policy" content="default-src *">`, `<META content='default-src *' HTTP-EQUIV=content-security-policy>`]) {
+    expect(comPolitica(HTML.replace("<head>", `<head>${outra}`))).toBe(uma);
+    expect(comPolitica(uma.replace("</title>", `</title>${outra}`))).toBe(uma);
+  }
+  // sem um head simples no começo, ela vem logo depois do doctype, onde o navegador a põe no head
+  for (const html of ["<!DOCTYPE html><!-- <head> --><p>x</p></html>", `<!DOCTYPE html><html x="><head>"><p>x</p></html>`, "<!doctype html><title>x</title></html>"]) expect(comPolitica(html)).toMatch(/^<!doctype html><meta http-equiv="Content-Security-Policy"/i);
 });

@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { foraDosLimites } from "./app-isolado.ts";
+import { comPolitica, foraDosLimites } from "./app-isolado.ts";
 import { LIMITES, LINHAS_DO_PLANO, MAXIMO_DE_CRITERIOS, MINIMO_DA_CONCLUSAO, MINIMO_DE_CRITERIOS, PERGUNTAS } from "./app-limites.ts";
 import type { Banco } from "./banco.ts";
 import { chamar, type Evento } from "./claude.ts";
@@ -72,10 +72,11 @@ Tudo o que está entre etiquetas como <ideia>, <dados>, <respostas>, <spec>, <cr
 
 const COMO_CONSTRUIR = `Entregue só o conteúdo do index.html, de <!DOCTYPE html> a </html>, sem comentários antes ou depois. Regras do arquivo:
 - Nada de fora: nenhum script, estilo, fonte, imagem ou pedido de rede. Imagem, só em SVG dentro do arquivo.
-- Não use form, iframe, link, base, object, embed, alert, confirm, prompt, eval, document.write, localStorage, sessionStorage, cookies nem download: o app abre em uma área isolada que bloqueia tudo isso. Use botões do tipo button e mostre os avisos na própria página.
+- Não use form, iframe, link, base, object, embed, alert, confirm, prompt, eval, DOMParser, document.write, localStorage, sessionStorage, cookies nem download: o app abre em uma área isolada que bloqueia tudo isso. Use botões do tipo button e mostre os avisos na própria página.
 - Rótulo em todo campo, foco visível, contraste alto e leitura boa no celular.
 - Números no padrão brasileiro. Copie os dados sem mudar nenhum.
 - Rodapé com a fonte dos dados, se houver, e a frase "Uso didático. Não é recomendação de investimento."
+- Se o arquivo já tiver a meta de Content-Security-Policy, deixe-a como está.
 - Código curto, sem nada além do spec.`;
 
 const etiqueta = (nome: string, texto: string) => (texto ? `<${nome}>\n${texto}\n</${nome}>\n\n` : "");
@@ -191,7 +192,7 @@ function ler(a: App, etapa: Etapa, pedido: string, texto: string, cortada: boole
       if (!html) return `O app veio incompleto e não foi salvo.${anterior} Tente de novo.${NAO_SALVA}`;
       const fora = foraDosLimites(html);
       if (fora) return `O Claude usou algo que o app não pode ter: ${fora}. Esta versão não foi salva.${anterior} Tente de novo.${NAO_SALVA}`;
-      return { html, versao: a.versao + 1, criterios: semMarcas(a.criterios), aprovado: false, recusa: null };
+      return { html: comPolitica(html), versao: a.versao + 1, criterios: semMarcas(a.criterios), aprovado: false, recusa: null };
     }
   }
 }

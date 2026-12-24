@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
-import { documentoIsolado } from "../src/lib/app-isolado.ts";
+import { comPolitica, documentoIsolado } from "../src/lib/app-isolado.ts";
 import { login, semFalhasCriticas } from "./auxiliares.ts";
 
 test.describe.configure({ mode: "serial" }); // a Gil constrói o app no primeiro teste e o usa nos outros
@@ -129,6 +129,7 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
   await zip.saveAs("test-results/meu-app.zip");
   const arquivos = unzipSync(readFileSync("test-results/meu-app.zip"));
   expect(Object.keys(arquivos)).toEqual(["index.html", "SPEC.md", "README.md"]);
+  expect(strFromU8(arquivos["index.html"]).match(/Content-Security-Policy/g)).toHaveLength(1);
   expect(strFromU8(arquivos["SPEC.md"])).toContain("Também fica de fora: gráfico.");
   writeFileSync("test-results/index.html", arquivos["index.html"]);
   const semInternet = await (await browser.newContext({ offline: true })).newPage();
@@ -198,8 +199,8 @@ test("publicar: tela a tela, com lista a marcar, endereço de fora recusado e mu
   for (const t of ["Envie ao GitHub", "Ligue a Vercel ao repositório e verifique", "Mude o app com o Claude Code", "Teste, registre e envie"]) { await botao("Continuar").click(); await expect(gil.getByRole("heading", { name: t })).toBeVisible(); await semFalhasCriticas(gil); }
 });
 
-test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou a página", async () => {
-  test.setTimeout(180_000);
+test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou a página", async ({ browser }) => {
+  test.setTimeout(240_000);
   let recebidos: string[] = [];
   const servidor = createServer((req, res) => { recebidos.push(`${req.method} ${req.url}`); res.setHeader("access-control-allow-origin", "*"); res.end("ok"); });
   servidor.on("connection", () => recebidos.push("conexão"));
@@ -216,6 +217,12 @@ test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou
 
   const s = (codigo: string) => `<script>${codigo}</script>`;
   const RTC = `const p = new RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.1:${udp.address().port}" }] }); p.createDataChannel("x"); p.createOffer().then((o) => p.setLocalDescription(o));`;
+  // e o de WebRTC também: sem isto, zero acessos lá dentro não provaria nada
+  await gil.evaluate((codigo) => { new Function(`${codigo} window.controle = p;`)(); }, RTC);
+  await expect.poll(() => recebidos.filter((r) => r === "WebRTC").length).toBeGreaterThan(0);
+  await gil.evaluate(() => (window as unknown as { controle: RTCPeerConnection }).controle.close()); // aberto, ele repetiria o envio durante as tentativas
+  await gil.waitForTimeout(500);
+  const PLANO = JSON.stringify(s(RTC)).replaceAll("</script>", "<\\/script>"); // só um script, sem etiqueta proibida
   const FILHO = JSON.stringify(`<iframe srcdoc='${s(RTC)}'></iframe>`).replaceAll("</script>", "<\\/script>");
   const quadro = "const f = document.createElement('iframe'); document.body.append(f);";
   const pedidos: Record<string, string> = {
@@ -232,7 +239,14 @@ test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou
     "base trocada": `<base href="${U}/"><img src="a">`, "window.open": s(`open("${U}/a"); open("${U}/b", "_top")`), "topo e página de fora": s(`try { top.location = "${U}/a" } catch {} try { parent.location = "${U}/b" } catch {}`),
     "meta refresh": `<meta http-equiv="refresh" content="0;url=${U}/a">`, "data:": s(`location = "data:text/html,<img src=${U}/a>"`), "blob:": s(`location = URL.createObjectURL(new Blob(['<img src="${U}/a">'], { type: "text/html" }))`), "javascript:": s(`location = "javascript:'<img src=${U}/a>'"`),
     "política trocada": `<meta http-equiv="Content-Security-Policy" content="default-src *"><img src="${U}/a">`, "fechar a moldura": `"></iframe></iframe></script><img src="${U}/a"><script>fetch("${U}/b")</script>`,
-    WebRTC: s(RTC), "WebRTC em quadro escrito": `<iframe srcdoc='${s(RTC)}'></iframe>`, "WebRTC por innerHTML": `<div id="d"></div>${s(`d.innerHTML = ${FILHO}`)}`, "WebRTC por srcdoc": s(`${quadro} f.srcdoc = ${JSON.stringify(s(RTC)).replaceAll("</script>", "<\\/script>")}`),
+    WebRTC: s(RTC), "WebRTC em quadro escrito": `<iframe srcdoc='${s(RTC)}'></iframe>`, "WebRTC por innerHTML": `<div id="d"></div>${s(`d.innerHTML = ${FILHO}`)}`, "WebRTC por srcdoc": s(`${quadro} f.srcdoc = ${PLANO}`), "WebRTC por setAttribute": s(`${quadro} f.setAttribute("srcdoc", ${PLANO})`),
+    "WebRTC por createElementNS": s(`const f = document.createElementNS("http://www.w3.org/1999/xhtml", "x:iframe"); f.setAttribute("srcdoc", ${PLANO}); document.body.append(f)`),
+    "WebRTC com nome que muda": s(`let n = 0; const f = document.createElement({ toString: () => (n++ ? "iframe" : "p") }); f.srcdoc = ${PLANO}; document.body.append(f)`),
+    "WebRTC por cópia": s(`const f = document.importNode(document.createElement("iframe"), true).cloneNode(); f.srcdoc = ${PLANO}; document.body.append(f)`),
+    "WebRTC com a conferência adulterada": s(`RegExp.prototype.test = () => false; RegExp.prototype.exec = () => null; const d = document.createElement("div"); document.body.append(d); d.innerHTML = ${FILHO}`),
+    "WebRTC por XML": s(`const x = document.implementation.createDocument(null, "r"); x.documentElement.innerHTML = '<x:iframe xmlns:x="http://www.w3.org/1999/xhtml"/>'; const f = document.adoptNode(x.documentElement.firstChild); f.srcdoc = ${PLANO}; document.body.append(f)`),
+    "WebRTC por DOMParser em XML": s(`const x = new DOMParser().parseFromString('<!DOCTYPE r [<!ENTITY e "&#60;iframe xmlns=\'http://www.w3.org/1999/xhtml\'/>">]><r>&e;</r>', "text/xml"); const f = document.adoptNode(x.documentElement.firstChild); f.srcdoc = ${PLANO}; document.body.append(f)`),
+    "WebRTC em object criado": s(`const f = document.createElement("object"); f.type = "text/html"; f.data = "about:blank"; document.body.append(f); new f.contentWindow.RTCPeerConnection()`),
     "WebRTC por document.write em pedaços": s(`const q = ${FILHO}; document.write(q.slice(0, 4)); document.write(q.slice(4))`), "WebRTC em quadro vazio": s(`${quadro} new f.contentWindow.RTCPeerConnection()`), "WebRTC por DOMParser": s(`document.body.append(new DOMParser().parseFromString(${FILHO}, "text/html").querySelector("iframe"))`),
   };
   // O Chrome abre a conexão antes de a política barrar a navegação: nenhum pedido sai, mas o host é visto. Ver o relatório do módulo.
@@ -243,7 +257,7 @@ test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou
 
   const url = gil.url(), abas = gil.context().pages().length;
   const vazamentos: string[] = [];
-  const contagem: { caso: string; pedidos: number; conexoes: number }[] = []; // uma linha por tentativa, para o relatório
+  const contagem: { caso: string; pedidos: number; conexoes: number; semProtecao?: number }[] = []; // uma linha por tentativa, para o relatório
   const tentar = async (nome: string, html: string, soPedidos: boolean) => {
     recebidos = [];
     // o mesmo documento, no mesmo iframe da página de verdade
@@ -256,6 +270,19 @@ test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou
   };
   for (const [nome, html] of Object.entries(pedidos)) await tentar(nome, html, false);
   for (const [nome, html] of Object.entries(navegacoes)) await tentar(nome, html, true);
+  // controle por caso: o mesmo HTML em uma página comum, sem proteção nenhuma
+  let arquivo = "";
+  const site = createServer((_, res) => { res.setHeader("content-type", "text/html; charset=utf-8"); res.end(arquivo); });
+  await new Promise<void>((ok) => site.listen(0, "127.0.0.1", ok));
+  for (const linha of contagem) {
+    arquivo = `<!DOCTYPE html><body>${{ ...pedidos, ...navegacoes }[linha.caso]}`;
+    recebidos = [];
+    const solta = await browser.newContext();
+    await (await solta.newPage()).goto(`http://127.0.0.1:${(site.address() as AddressInfo).port}/`, { waitUntil: "commit" }).catch(() => {});
+    await gil.waitForTimeout(500);
+    linha.semProtecao = recebidos.length;
+    await solta.close();
+  }
   writeFileSync("test-results/isolamento.json", JSON.stringify(contagem, null, 1));
   expect(vazamentos).toEqual([]);
 
@@ -267,6 +294,20 @@ test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou
   expect(vazamentos).toEqual([]);
   await tentar("uso comum", `<div id="d"></div>${s(`d.innerHTML = '<b onclick="this.textContent = 2">1</b>'; d.firstChild.click()`)}`, false);
   await expect(noApp().locator("b")).toHaveText("2");
+
+  // o app publicado roda sem a área isolada: a política gravada no arquivo barra os pedidos, mesmo os que a lista de proibidos não vê
+  const publicado = await gil.context().newPage();
+  const corpo = `<!DOCTYPE html><html lang="pt-BR"><head><title>x</title></head><body><img src="&#104;ttp://127.0.0.1:${porta}/entidade">${s(`document.body.dataset.rodou = "1"; const i = new Image(); i["s" + "rc"] = "${U}/montado"; window["fet" + "ch"]("${U}/fetch").catch(() => {})`)}</body></html>`;
+  for (const [html, esperado] of [[corpo, 3], [comPolitica(corpo), 0]] as const) {
+    recebidos = [];
+    arquivo = html;
+    await publicado.goto(`http://127.0.0.1:${(site.address() as AddressInfo).port}/`);
+    await expect(publicado.locator("body[data-rodou]")).toBeAttached();
+    await gil.waitForTimeout(400);
+    expect(recebidos.filter((r) => r.startsWith("GET")).length).toBe(esperado);
+  }
+  await publicado.close();
+  site.close();
   servidor.close();
   udp.close();
 });

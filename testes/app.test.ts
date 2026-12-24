@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { apagar, appDe, aprovarCriterios, concluir, custoMaximo, lerHtml, lerRecusa, lerSpec, marcar, pedir, progressoApp, salvarCriterios, salvarPlano, salvarSpec, SISTEMA, type Etapa } from "../src/lib/app.ts";
+import { comPolitica } from "../src/lib/app-isolado.ts";
 import type { Banco } from "../src/lib/banco.ts";
 import { coberturaDe, salvarCobertura, type Cobertura } from "../src/lib/cobertura.ts";
 import { mudarLimite, saldoDe } from "../src/lib/gasto.ts";
@@ -176,12 +177,12 @@ test("HTML cortado, incompleto ou fora dos limites não substitui a versão boa"
   for (const [html, parada, aviso] of ruins) {
     responder(html, parada);
     expect(await etapa("corrigir")).toMatchObject({ ok: false, aviso: expect.stringContaining(aviso) });
-    expect(await app()).toMatchObject({ versao: 1, html: HTML(1), gerando: false });
+    expect(await app()).toMatchObject({ versao: 1, html: comPolitica(HTML(1)), gerando: false });
   }
   expect((await app()).criterios[0].marca).toBe("falhou");
   sim.fila.push({ tipo: "cai-no-meio", texto: "<!DOCTYPE html>", entrada: 100, buscas: 0 });
   expect(await etapa("corrigir")).toMatchObject({ ok: false, aviso: expect.stringContaining("parou no meio") });
-  expect((await app()).html).toBe(HTML(1));
+  expect((await app()).html).toBe(comPolitica(HTML(1)));
 });
 
 test("o HTML é tirado de dentro da resposta", () => {
@@ -200,9 +201,10 @@ test("critério 19: a falha descrita vai ao Claude, e a correção devolve todos
   expect(await marcar(db, ana, await rev(), 1, "falhou", FALHA)).toBeNull();
   responder(HTML(2));
   expect(await etapa("corrigir")).toEqual({ ok: true });
+  expect(texto()).toContain("Content-Security-Policy");
   for (const t of ["Digitei 2", "Aparecer 3", "Apareceu 22", "versão 1"]) expect(texto()).toContain(t);
   const a = await app();
-  expect(a).toMatchObject({ versao: 2, html: HTML(2) });
+  expect(a).toMatchObject({ versao: 2, html: comPolitica(HTML(2)) });
   expect(a.criterios.map((c) => [c.marca, c.falha])).toEqual(Array(5).fill([null, null]));
 });
 
