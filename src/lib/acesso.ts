@@ -70,10 +70,11 @@ export async function entrar(db: Banco, email: string, codigo: string, navegador
   return abrirSessao(db, certo.usuario_id);
 }
 
-// Provisório, enquanto o envio de e-mail não funciona: a chave fixa vale para qualquer e-mail cadastrado.
+// Provisório, enquanto o envio de e-mail não funciona: a chave fixa abre só a conta do professor.
+// É longa e sorteada, por isso não há contagem de tentativas.
 export async function entrarComChave(db: Banco, email: string, chave: string, esperada: string | undefined): Promise<string | null> {
-  if (!esperada || sha256(chave.trim()) !== sha256(esperada)) return null;
-  const [usuario] = await db<{ id: string }>("SELECT id FROM usuarios WHERE email = $1", [normalizar(email)]);
+  if (!esperada || esperada.length < 16 || sha256(chave.trim()) !== sha256(esperada)) return null;
+  const [usuario] = await db<{ id: string }>("SELECT id FROM usuarios WHERE email = $1 AND papel = 'professor'", [normalizar(email)]);
   return usuario ? abrirSessao(db, usuario.id) : null;
 }
 

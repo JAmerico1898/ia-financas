@@ -144,16 +144,25 @@ test("o código do professor vale em qualquer navegador e não é cancelado por 
   expect(await entrar(db, "ana@exemplo.com", codigo, undefined)).not.toBeNull();
 });
 
-test("a chave provisória abre a sessão de quem está cadastrado, quantas vezes for preciso", async () => {
+const CHAVE = "chave-provisoria-de-teste";
+
+test("a chave provisória abre a sessão do professor, quantas vezes for preciso", async () => {
+  await db("UPDATE usuarios SET papel = 'professor' WHERE email = 'ana@exemplo.com'");
   for (let i = 0; i < 2; i++) {
-    const token = await entrarComChave(db, " Ana@Exemplo.com ", " chave-certa ", "chave-certa");
+    const token = await entrarComChave(db, " Ana@Exemplo.com ", ` ${CHAVE} `, CHAVE);
     expect((await usuarioDaSessao(db, token!))?.email).toBe("ana@exemplo.com");
   }
 });
 
-test("chave errada, e-mail não cadastrado ou chave não configurada não abrem sessão", async () => {
-  expect(await entrarComChave(db, "ana@exemplo.com", "errada", "chave-certa")).toBeNull();
-  expect(await entrarComChave(db, "intruso@exemplo.com", "chave-certa", "chave-certa")).toBeNull();
+test("a chave provisória não abre conta de aluno nem e-mail não cadastrado", async () => {
+  expect(await entrarComChave(db, "bia@exemplo.com", CHAVE, CHAVE)).toBeNull();
+  expect(await entrarComChave(db, "intruso@exemplo.com", CHAVE, CHAVE)).toBeNull();
+});
+
+test("chave errada, não configurada ou curta demais não abre sessão", async () => {
+  await db("UPDATE usuarios SET papel = 'professor' WHERE email = 'ana@exemplo.com'");
+  expect(await entrarComChave(db, "ana@exemplo.com", "errada", CHAVE)).toBeNull();
   expect(await entrarComChave(db, "ana@exemplo.com", "", undefined)).toBeNull();
   expect(await entrarComChave(db, "ana@exemplo.com", "", "")).toBeNull();
+  expect(await entrarComChave(db, "ana@exemplo.com", "curta", "curta")).toBeNull();
 });

@@ -43,7 +43,7 @@ Diárias, em um repositório privado à parte, com as instruções de restauraç
 
 ## Acesso provisório, sem e-mail
 
-Com `CHAVE_PROVISORIA` definida, a entrada pede o e-mail cadastrado e essa chave, e nenhum código é enviado. A chave vale para qualquer e-mail cadastrado, inclusive o do professor: não a entregue a alunos. Para eles, use "Gerar código" no painel. Para voltar ao código por e-mail, apague a variável e publique de novo. As sessões abertas continuam valendo.
+Com `CHAVE_PROVISORIA` definida, o professor entra com o e-mail dele e essa chave, de 16 caracteres ou mais, e nenhum código é enviado. A chave não abre contas de alunos; para eles, use "Gerar código" no painel. Para voltar ao código por e-mail, apague a variável, publique de novo e apague as sessões do professor na tabela `sessoes`: as já abertas valeriam por até 60 dias.
 
 ## Variáveis de ambiente
 
