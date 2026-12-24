@@ -13,10 +13,22 @@ export async function pedir(page: Page, email: string) {
   await page.getByLabel("Seu e-mail").fill(email);
   await page.getByRole("button", { name: "Receber código" }).click();
 }
+// O app aceita 5 pedidos de código por hora: a sessão aberta é reaproveitada enquanto vale.
+const sessoes = new Map<string, Awaited<ReturnType<ReturnType<Page["context"]>["cookies"]>>>();
+
 export async function login(page: Page, email: string) {
+  await page.goto("/entrar");
+  const quem = `${new URL(page.url()).origin} ${email}`;
+  const guardada = sessoes.get(quem);
+  if (guardada) {
+    await page.context().addCookies(guardada);
+    await page.goto("/");
+    if (!page.url().endsWith("/entrar")) return;
+  }
   await pedir(page, email);
   await expect(page.getByRole("status")).toContainText("Enviamos um código");
   await page.getByLabel("Código de 6 dígitos").fill(ultimoCodigo(email));
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Bem-vindo à Oficina" })).toBeVisible();
+  sessoes.set(quem, await page.context().cookies());
 }
