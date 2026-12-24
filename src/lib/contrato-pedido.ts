@@ -6,6 +6,7 @@ import { escaneado } from "./pdf.ts";
 
 export const MAXIMO_DE_PAGINAS = 100;
 export const MAXIMO_DE_LETRAS = 900_000; // cerca de 300 mil tokens, a estimativa da spec para 100 páginas
+const MAXIMO_POR_PAGINA = 30_000; // letras; uma página cheia tem cerca de 6 mil
 export const MAXIMO_DO_CAMPO = 2000;
 const MAXIMO_DE_SAIDA = 16_000; // tokens; a spec estima 10 mil
 
@@ -59,6 +60,9 @@ export const custoMaximo = (anexo: Anexo) => Math.ceil(reservaPara(pedidoDe(anex
 // O banco recusa o caractere nulo e meio par de caracteres; os dois aparecem em texto de PDF.
 export const limpar = (t: string) => t.replaceAll("\u0000", "").toWellFormed().normalize("NFC");
 
+// Só "\n" quebra linha e não sobram espaços repetidos: a busca da cláusula fica lenta sem isso.
+const emLinhas = (t: string) => t.replace(/[\r\n\u2028\u2029]+/g, "\n").replace(/[^\S\n]+/g, " ");
+
 // Confere tudo o que chega do navegador, inclusive a confirmação de que o documento é público.
 export function lerAnexo(corpo: unknown): { ok: true; anexo: Anexo } | { ok: false; aviso: string } {
   const recusar = (aviso: string) => ({ ok: false as const, aviso });
@@ -67,8 +71,10 @@ export function lerAnexo(corpo: unknown): { ok: true; anexo: Anexo } | { ok: fal
   if (typeof nome !== "string" || !Array.isArray(paginas) || !paginas.length) return recusar("Pedido inválido.");
   if (paginas.length > MAXIMO_DE_PAGINAS) return recusar(`O PDF tem ${paginas.length} páginas, e o limite é ${MAXIMO_DE_PAGINAS}. Salve um PDF só com o contrato, sem os anexos, e tente de novo.`);
   if (!paginas.every((p, i) => p?.numero === i + 1 && typeof p.texto === "string")) return recusar("Pedido inválido.");
-  const limpas = (paginas as PaginaDePdf[]).map((p) => ({ numero: p.numero, texto: limpar(p.texto) }));
+  const limpas = (paginas as PaginaDePdf[]).map((p) => ({ numero: p.numero, texto: emLinhas(limpar(p.texto)) }));
   if (limpas.reduce((n, p) => n + p.texto.length, 0) > MAXIMO_DE_LETRAS) return recusar("O texto deste PDF é longo demais. Salve um PDF só com o contrato, sem os anexos, e tente de novo.");
+  const longa = limpas.find((p) => p.texto.length > MAXIMO_POR_PAGINA);
+  if (longa) return recusar(`A página ${longa.numero} tem texto demais para uma página de contrato. Confira o arquivo.`);
   if (escaneado(limpas)) return recusar("Este PDF parece escaneado: as páginas são imagens, sem texto. Procure uma versão com texto.");
   return { ok: true, anexo: { nome: limpar(nome).replace(/\.pdf$/i, "").replace(/\s+/g, " ").trim().slice(0, 150) || "Contrato", paginas: limpas } };
 }

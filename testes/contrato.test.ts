@@ -352,3 +352,15 @@ test("texto do contrato não vira coluna, título nem link no Word", async () =>
   expect([...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("")).toContain("Pagar | cobrar **já** [x](https://ruim.com) # &lt;b&gt;");
   expect(xml.match(/<w:tr[ >]/g)).toHaveLength(4); // quadro e conferência, com uma linha cada
 });
+
+test("página montada para travar o app não trava: quebras de linha estranhas são normalizadas e a página tem limite", () => {
+  const anexo = (texto: string) => lerAnexo({ nome: "c.pdf", publico: true, paginas: [{ numero: 1, texto }] });
+  const lido = anexo(`Cláusula 5.2${"\r\u2028".repeat(10_000)}${"obrigação da concessionária ".repeat(20)}`);
+  if (!lido.ok) throw new Error(lido.aviso);
+  const { texto } = lido.anexo.paginas[0];
+  expect(texto).not.toMatch(/[\r\u2028\u2029]|\s{4}/);
+  const inicio = performance.now();
+  expect(numerosAusentes(texto, "Cláusula 7.1")).toEqual(["7.1"]);
+  expect(performance.now() - inicio).toBeLessThan(200);
+  expect(anexo("palavra ".repeat(10_000))).toMatchObject({ ok: false });
+});
