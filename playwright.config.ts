@@ -6,6 +6,7 @@ const env = { BANCO_LOCAL: "1", PROFESSOR_EMAIL: "professor@exemplo.com", ANTHRO
 export default defineConfig({
   testDir: "e2e",
   workers: 2,
+  expect: { timeout: 10_000 }, // a primeira tela de cada servidor demora mais
   use: { channel: "chrome", screenshot: "only-on-failure" },
   projects: [
     { name: "geral", testIgnore: /(wiki|protecao|provisorio)\.spec\.ts/, workers: 1, use: { baseURL: "http://localhost:3210" } },

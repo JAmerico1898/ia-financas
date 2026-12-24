@@ -1,7 +1,8 @@
 import { after } from "next/server";
-import { banco } from "@/lib/banco";
+import { banco, bancoLocal } from "@/lib/banco";
 import { clienteDoClaude } from "@/lib/claude";
 import { coberturaDe } from "@/lib/cobertura";
+import { marcarForaDoAr } from "@/lib/links";
 import { usuarioAtual } from "@/lib/sessao";
 import { gerar, type Gerada, type Modo } from "@/lib/wiki";
 
@@ -28,7 +29,7 @@ export async function POST(pedido: Request, { params }: { params: Promise<{ chav
   const trabalho = (async () => {
     let fim: Gerada;
     try {
-      fim = await gerar(db, clienteDoClaude(), usuario.id, cobertura, chave, { modo, pedido: texto }, enviar);
+      fim = await gerar(db, clienteDoClaude(), usuario.id, cobertura, chave, { modo, pedido: texto }, enviar, bancoLocal() ? undefined : (fontes, conferidas) => marcarForaDoAr(fontes, fetch, conferidas));
     } catch (erro) {
       console.error("Falha ao gerar a página:", erro instanceof Error ? erro.constructor.name : "erro desconhecido");
       fim = { ok: false, aviso: "O app não conseguiu salvar a página. Recarregue e confira antes de tentar de novo." };

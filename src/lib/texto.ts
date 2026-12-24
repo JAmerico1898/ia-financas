@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-export type Fonte = { url: string; titulo: string; trechos: string[]; acesso: string };
+export type Fonte = { url: string; titulo: string; trechos: string[]; acesso: string; foraDoAr?: boolean };
 
 export const leitor = unified().use(remarkParse).use(remarkGfm).freeze();
 
@@ -114,6 +114,8 @@ function conferirLinks(texto: string, numeroDe: (url: string) => number | false,
 const BLOCOS = new Set(["p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "td", "th", "blockquote", "pre", "hr", "h1", "h2", "h3", "h4", "h5", "h6"]);
 const SEM_FRASE = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "thead", "pre"]);
 const NUMERO = /(?<![\p{L}\d])\d/u;
+const SIGLA = /(?<![\p{L}\d])\p{Lu}{2,}-\d+(?![\d.,%])/gu; // URAE-1
+const ANO_BASE = /^\s*(?:ano|exercício|dados|números|valores) de (?:19|20)\d\d(?:,(?: em| critério)[^\d.;]*)?[.:]?\s*$/i; // rótulo, não afirmação
 const ENUMERACAO = /^\s*\d{1,2}[.)](?=\s|$)/;
 const DATA_OU_NORMA = /\d[\d.]*(?:\/[\d\p{L}]+)+|(?<!\d)(?:19|20)\d\d(?![\d.,%])/gu; // 03/mai, 118/2021, 2025
 const AVISADO = /\[(CVM|sem fonte|a preencher)\]/i;
@@ -171,7 +173,8 @@ export function marcarFontes({ fontes }: { fontes: number }) {
     const { texto, links } = achatar(nos);
     const ruins = dispensa === "tudo" ? [] : frases(texto).filter(([i, f]) => {
       const frase = texto.slice(i, f);
-      const semMarcador = frase.replace(ENUMERACAO, "").replace(/\[\d+\]/g, "");
+      const semMarcador = frase.replace(ENUMERACAO, "").replace(/\[\d+\]/g, "").replace(SIGLA, "");
+      if (ANO_BASE.test(semMarcador)) return false;
       if (/\?["”’)]*\s*$/.test(frase.slice(-10))) return false; // pergunta não afirma nada
       return NUMERO.test(dispensa === "datas" ? semMarcador.replace(DATA_OU_NORMA, "") : semMarcador) && !temMarcador(frase) && !links.some((l) => l >= i && l < f);
     });

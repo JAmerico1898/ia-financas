@@ -22,6 +22,7 @@ Toda chamada passa por `chamar`, em `src/lib/claude.ts`: reserva o custo máximo
 
 - `src/lib/paginas.ts`: as páginas, os prompts da aula e as regras que vão sempre junto.
 - `src/lib/texto.ts`: numera as fontes citadas pelo Claude e destaca frase com número e sem fonte.
+- `src/lib/links.ts`: ao salvar, marca a fonte nova cujo endereço não existe mais. Não roda com `BANCO_LOCAL=1`.
 - `src/lib/wiki.ts`: gerar, revisar, editar, voltar versão, concluir e aprovar.
 
 A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o aluno feche a página. As páginas ficam ligadas ao setor: trocar de setor não as apaga.
@@ -39,7 +40,7 @@ As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude
 
 ## Cópias do banco
 
-Diárias, em um repositório privado à parte, com as instruções de restauração.
+Feitas à mão, em momentos-chave, em um repositório privado à parte, com as instruções de restauração.
 
 ## Acesso provisório, sem e-mail
 

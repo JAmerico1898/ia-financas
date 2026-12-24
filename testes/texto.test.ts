@@ -192,6 +192,19 @@ test("título e lista numerada não são frase com número", () => {
   expect(destacados("## 1. Em 2025\n\n1. Primeiro item\n2. Segundo item")).toEqual([]);
 });
 
+test("sigla com número e rótulo do ano-base não são dado sem fonte", () => {
+  for (const t of ["Metas do Fator-U (URAE-1).", "Ano de 2025, critério contábil.", "Dados de 2025, em R$ milhões:", "**Exercício de 2025**"]) expect(destacados(t), t).toEqual([]);
+});
+
+test("afirmação com ano continua destacada", () => {
+  for (const t of ["A empresa foi privatizada em 2024.", "Dados de 2025 mostram queda.", "Ano de 2025, com alta de 5%.", "A URAE-1 tem 371 municípios."]) expect(destacados(t), t).toEqual([t]);
+});
+
+test("cada tabela tem um nome próprio para o leitor de tela", () => {
+  const tabela = "| A |\n|---|\n| b |";
+  expect([...tela(`${tabela}\n\nTexto.\n\n${tabela}`).matchAll(/aria-label="(Tabela[^"]*)"/g)].map((m) => m[1])).toEqual(["Tabela 1", "Tabela 2"]);
+});
+
 test("os marcadores levam à fonte e aos números", () => {
   expect(tela("Um [2]. Dois [CVM].")).toMatch(/href="#fonte-2".*href="\/numeros"/);
 });
