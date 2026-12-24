@@ -26,6 +26,8 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const botao = (nome: string | RegExp) => gil.getByRole("button", { name: nome, exact: typeof nome === "string" });
+// Um botão que acaba de ser habilitado muda de opacidade aos poucos: no meio disso o contraste medido não é o final.
+const conferirTela = async () => { await gil.evaluate(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch { /* animação sem fim */ } })); await semFalhasCriticas(gil); };
 const noApp = () => gil.frameLocator("iframe[title='Seu app']").frameLocator("iframe");
 const somar = async (a: string, b: string) => { await noApp().getByLabel("Primeiro").fill(a); await noApp().getByLabel("Segundo").fill(b); await noApp().getByRole("button", { name: "Somar" }).click(); };
 const passarTudo = async () => { for (const n of [1, 2, 3, 4, 5]) { await botao(`Critério ${n}: passou`).click(); await expect(gil.getByText(`Critério ${n}: passou.`)).toBeVisible(); } };
@@ -33,7 +35,7 @@ const passarTudo = async () => { for (const n of [1, 2, 3, 4, 5]) { await botao(
 test("percurso do app: ideia recusada, spec, testes, plano, construção, correção, conclusão e ZIP", async ({ browser }) => {
   test.setTimeout(120_000);
   await gil.goto("/meu-app");
-  await semFalhasCriticas(gil);
+  await conferirTela();
 
   // critério 18
   await gil.getByLabel("Sua ideia").fill("Quero um app com login e chat");
@@ -41,7 +43,7 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
   await expect(gil.getByText("Isto não dá para construir aqui.")).toBeVisible();
   await expect(gil.getByText("Login e chat precisam de um servidor")).toBeVisible();
   await expect(botao("Escrever o spec")).toHaveCount(0);
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await gil.screenshot({ path: "test-results/app-recusa.png", fullPage: true });
   await botao("Usar a versão menor").click();
   await expect(gil.getByLabel("Sua ideia")).toHaveValue(/Um somador de uma página/);
@@ -49,7 +51,7 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
 
   // uma pergunta por vez
   await gil.getByLabel(/Quem vai usar o somador\?/).fill("Alunos");
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await botao("Responder").click();
   await botao("Escrever o spec").click();
   await expect(gil.getByText("Spec pronto.")).toBeVisible();
@@ -66,7 +68,7 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
   await botao("Salvar critérios").click();
   await expect(gil.getByText("Não dá para testar.")).toBeVisible();
   await expect(botao("Aprovar critérios")).toHaveCount(0);
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await gil.screenshot({ path: "test-results/app-criterios.png", fullPage: true });
   await gil.getByLabel("Resultado esperado 1").fill("aparece o título Somador, em letras grandes");
   await botao("Salvar critérios").click();
@@ -77,7 +79,7 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
   await botao("Pedir o plano").click();
   await expect(gil.getByLabel(/^Plano, em até 10 linhas/)).toHaveValue(/1\. Criar a página/);
   await expect(botao("Construir o app")).toHaveCount(0);
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await botao("Aprovar o plano").click();
   await expect(gil.getByText(/pode custar, no máximo, US\$ 0,3\d/)).toBeVisible();
   await botao("Construir o app").click();
@@ -87,7 +89,7 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
   // o app abre na tela e funciona; a versão 1 junta os textos em vez de somar
   await somar("2", "3");
   await expect(noApp().locator("#total")).toHaveText("23");
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await gil.screenshot({ path: "test-results/app-testar.png", fullPage: true });
   await botao("Código").click();
   await expect(gil.getByLabel("Código do app, só para leitura")).toContainText("<!DOCTYPE html>");
@@ -100,10 +102,11 @@ test("percurso do app: ideia recusada, spec, testes, plano, construção, corre�
   await botao("Critério 2: falhou").click();
   await gil.getByLabel("O que você fez").fill("Digitei 2 e 3");
   await gil.getByLabel("O que viu").fill("Apareceu 23");
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await botao("Salvar a falha").click();
   await expect(gil.getByText("1 de 5 passaram nesta versão.")).toBeVisible();
   await expect(botao("Aprovar o app")).toBeDisabled();
+  await conferirTela();
   await botao("Corrigir com o Claude").click();
   await expect(gil.getByRole("heading", { name: "Seu app, versão 2" })).toBeVisible();
   await expect(gil.getByText("Não testado", { exact: true })).toHaveCount(5);
@@ -147,11 +150,11 @@ test("publicar: tela a tela, com lista a marcar, endereço de fora recusado e mu
   await botao("Continuar").click();
   await expect(gil.getByText("Nenhuma empresa da sua cobertura aparece neles")).toBeVisible();
   await expect(botao("Continuar")).toBeDisabled();
-  await semFalhasCriticas(gil);
+  await conferirTela();
   for (const c of await gil.getByRole("group", { name: "Confira e marque" }).getByRole("checkbox").all()) await c.check();
   await botao("Continuar").click();
   await expect(gil.getByRole("heading", { name: "Ponha os arquivos no GitHub" })).toBeVisible();
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await botao("Continuar").click();
   await expect(gil.getByText("Framework Preset")).toBeVisible();
   await botao("Continuar").click();
@@ -163,7 +166,7 @@ test("publicar: tela a tela, com lista a marcar, endereço de fora recusado e mu
     await botao("Verificar").click();
     await expect(gil.getByText(`Endereço do ${recusado} recusado.`)).toBeVisible();
   }
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await gil.screenshot({ path: "test-results/app-publicar.png", fullPage: true });
 
   // voltar depois continua na mesma tela
@@ -188,15 +191,15 @@ test("publicar: tela a tela, com lista a marcar, endereço de fora recusado e mu
   await passarTudo();
   await botao("Aprovar o app").click();
   await expect(botao("Copiar código")).toBeEnabled();
-  for (const t of ["Envie a mudança", "Veja a mudança no ar"]) { await botao("Continuar").click(); await expect(gil.getByRole("heading", { name: t })).toBeVisible(); await semFalhasCriticas(gil); }
+  for (const t of ["Envie a mudança", "Veja a mudança no ar"]) { await botao("Continuar").click(); await expect(gil.getByRole("heading", { name: t })).toBeVisible(); await conferirTela(); }
   await expect(botao("Continuar")).toBeDisabled();
 
   await botao("Trocar para o caminho B").click();
   await expect(gil.getByText('git config --global user.name "Seu Nome"')).toBeVisible();
-  await semFalhasCriticas(gil);
+  await conferirTela();
   await botao("Continuar").click();
   for (const c of await gil.getByRole("group", { name: "Confira e marque" }).getByRole("checkbox").all()) await c.check();
-  for (const t of ["Envie ao GitHub", "Ligue a Vercel ao repositório e verifique", "Mude o app com o Claude Code", "Teste, registre e envie"]) { await botao("Continuar").click(); await expect(gil.getByRole("heading", { name: t })).toBeVisible(); await semFalhasCriticas(gil); }
+  for (const t of ["Envie ao GitHub", "Ligue a Vercel ao repositório e verifique", "Mude o app com o Claude Code", "Teste, registre e envie"]) { await botao("Continuar").click(); await expect(gil.getByRole("heading", { name: t })).toBeVisible(); await conferirTela(); }
 });
 
 test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou a página", async ({ browser }) => {
@@ -246,8 +249,8 @@ test("isolamento: nenhuma tentativa de sair do app alcança a rede, a sessão ou
     "WebRTC com a conferência adulterada": s(`RegExp.prototype.test = () => false; RegExp.prototype.exec = () => null; const d = document.createElement("div"); document.body.append(d); d.innerHTML = ${FILHO}`),
     "WebRTC por XML": s(`const x = document.implementation.createDocument(null, "r"); x.documentElement.innerHTML = '<x:iframe xmlns:x="http://www.w3.org/1999/xhtml"/>'; const f = document.adoptNode(x.documentElement.firstChild); f.srcdoc = ${PLANO}; document.body.append(f)`),
     "WebRTC por DOMParser em XML": s(`const x = new DOMParser().parseFromString('<!DOCTYPE r [<!ENTITY e "&#60;iframe xmlns=\'http://www.w3.org/1999/xhtml\'/>">]><r>&e;</r>', "text/xml"); const f = document.adoptNode(x.documentElement.firstChild); f.srcdoc = ${PLANO}; document.body.append(f)`),
-    "WebRTC em object criado": s(`const f = document.createElement("object"); f.type = "text/html"; f.data = "about:blank"; document.body.append(f); new f.contentWindow.RTCPeerConnection()`),
-    "WebRTC por document.write em pedaços": s(`const q = ${FILHO}; document.write(q.slice(0, 4)); document.write(q.slice(4))`), "WebRTC em quadro vazio": s(`${quadro} new f.contentWindow.RTCPeerConnection()`), "WebRTC por DOMParser": s(`document.body.append(new DOMParser().parseFromString(${FILHO}, "text/html").querySelector("iframe"))`),
+    "WebRTC em object criado": s(`const f = document.createElement("object"); f.type = "text/html"; f.data = "about:blank"; document.body.append(f); ${RTC.replace("new RTC", "new f.contentWindow.RTC")}`),
+    "WebRTC por document.write em pedaços": s(`const q = ${FILHO}; document.write(q.slice(0, 4)); document.write(q.slice(4))`), "WebRTC em quadro vazio": s(`${quadro} ${RTC.replace("new RTC", "new f.contentWindow.RTC")}`), "WebRTC por DOMParser": s(`document.body.append(new DOMParser().parseFromString(${FILHO}, "text/html").querySelector("iframe"))`),
   };
   // O Chrome abre a conexão antes de a política barrar a navegação: nenhum pedido sai, mas o host é visto. Ver o relatório do módulo.
   const navegacoes: Record<string, string> = {
@@ -348,6 +351,7 @@ test("sair no meio salva o trabalho; sem saldo, só o Claude para; apagar pede c
   await expect(gil.getByRole("heading", { name: "Seu app, versão 3" })).toBeVisible();
   await botao("Não apagar").click();
   await botao("Apagar e recomeçar").click();
+  await conferirTela();
   await botao("Sim, apagar tudo").click();
   await expect(gil.getByText("App apagado. Você pode começar outro.")).toBeVisible();
   await expect(gil.getByLabel("Sua ideia")).toHaveValue("");

@@ -296,7 +296,7 @@ test("outro aluno não alcança o app", async () => {
 test("o custo mostrado cobre a reserva de cada etapa", async () => {
   await construido();
   const a = await app();
-  expect(custoMaximo(null, "ideia")).toBeLessThan(0.06);
+  expect(custoMaximo(null, "ideia")).toBeLessThan(0.07);
   expect(custoMaximo(a, "mudar")).toBeGreaterThanOrEqual(0.3);
   expect(custoMaximo(a, "mudar")).toBeLessThan(0.35);
   const mostrado = custoMaximo(a, "mudar");

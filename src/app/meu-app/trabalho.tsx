@@ -19,6 +19,7 @@ type Base = { custos: Record<Etapa, number>; saldo: number; parado: boolean; cha
 const grande = "h-11 px-6 text-base";
 const cartao = "mt-6 rounded-lg border bg-card p-6";
 const titulo = "font-heading text-xl font-semibold";
+const vermelho = "bg-error-container text-on-error-container hover:bg-error-container"; // o vermelho do tema perde contraste com o mouse em cima
 const CAIU = "A conexão caiu. O Claude pode ainda estar trabalhando: espere um pouco antes de pedir de novo.";
 const FEITO: Record<Etapa, string> = {
   ideia: "Ideia recebida.", responder: "Resposta recebida.", spec: "Spec pronto. Leia e corrija o que precisar.", conferir: "Critérios conferidos.", plano: "Plano pronto. Leia antes de aprovar.",
@@ -345,7 +346,7 @@ function Testes({ app, custos, saldo, parado, chamar, guardar }: Base & { app: A
             <p className="mt-1"><strong>Resultado esperado:</strong> {c.resultado}</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button type="button" variant={c.marca === "passou" ? "default" : "outline"} aria-pressed={c.marca === "passou"} aria-label={`Critério ${i + 1}: passou`} disabled={parado} onClick={() => { setFalhando(null); guardar(() => marcarCriterio(app.revisao, i, true, null), `Critério ${i + 1}: passou.`); }}>Passou</Button>
-              <Button type="button" variant={c.marca === "falhou" ? "destructive" : "outline"} aria-pressed={c.marca === "falhou"} aria-label={`Critério ${i + 1}: falhou`} disabled={parado} onClick={() => setFalhando(i)}>Falhou</Button>
+              <Button type="button" variant={c.marca === "falhou" ? "destructive" : "outline"} className={c.marca === "falhou" ? vermelho : ""} aria-pressed={c.marca === "falhou"} aria-label={`Critério ${i + 1}: falhou`} disabled={parado} onClick={() => setFalhando(i)}>Falhou</Button>
               <span className="text-sm font-medium">{c.marca === "passou" ? "Passou" : c.marca === "falhou" ? "Falhou" : "Não testado"}</span>
             </div>
             {falhando === i ? <DescreverFalha n={i + 1} criterio={c} parado={parado} cancelar={() => setFalhando(null)} salvar={(f) => { setFalhando(null); guardar(() => marcarCriterio(app.revisao, i, false, f), `Critério ${i + 1}: falhou. A descrição foi salva.`); }} />
@@ -414,7 +415,7 @@ function Recomecar({ parado, guardar }: Base) {
         <div role="group" aria-label="Confirmar">
           <p className="font-medium">Apagar o app, o spec, os testes e a conclusão? Não dá para desfazer, e o que você gastou não volta ao saldo.</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Button type="button" variant="destructive" disabled={parado} onClick={() => { setConfirmando(false); guardar(apagarApp, "App apagado. Você pode começar outro."); }}>Sim, apagar tudo</Button>
+            <Button type="button" variant="destructive" className={vermelho} disabled={parado} onClick={() => { setConfirmando(false); guardar(apagarApp, "App apagado. Você pode começar outro."); }}>Sim, apagar tudo</Button>
             <Button type="button" variant="outline" onClick={() => setConfirmando(false)}>Não apagar</Button>
           </div>
         </div>
