@@ -25,7 +25,7 @@ test.afterAll(() => page.close());
 
 test("percurso da skill: tarefa, correção, SKILL.md, teste, mudança, aprovação, ZIP e recomeço", async ({ browser }) => {
   test.setTimeout(120_000);
-  const gil = await aluno(page, browser, "gil@exemplo.com");
+  const gil = await aluno(page, browser, "gil.skill@exemplo.com");
   const alerta = gil.locator("main [role=alert]");
 
   // passo 1
@@ -119,7 +119,7 @@ test("percurso da skill: tarefa, correção, SKILL.md, teste, mudança, aprovaç
   await gil.getByRole("radio", { name: "Com a skill ficou melhor" }).check();
 
   // passo 6, sem saldo: aprovar e baixar continuam
-  await limite(page, "gil@exemplo.com", "0,01");
+  await limite(page, "gil.skill@exemplo.com", "0,01");
   await gil.getByLabel("Quando eu não confiaria nesta skill?").fill("Eu não confiaria nela para bancos, porque EBITDA não serve para eles.");
   await gil.getByRole("button", { name: "Aprovar a skill" }).click();
   await expect(gil.getByText("Skill aprovada.")).toBeVisible();
@@ -153,7 +153,7 @@ test("percurso da skill: tarefa, correção, SKILL.md, teste, mudança, aprovaç
 
 test("partir da ficha da wiki: ela entra como o trabalho feito; outro aluno não a vê", async ({ browser }) => {
   test.setTimeout(60_000);
-  const [hugo, iris] = [await aluno(page, browser, "hugo@exemplo.com"), await aluno(page, browser, "iris@exemplo.com")];
+  const [hugo, iris] = [await aluno(page, browser, "hugo.skill@exemplo.com"), await aluno(page, browser, "iris.skill@exemplo.com")];
   await hugo.goto("/cobertura");
   await hugo.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await hugo.getByRole("button", { name: "Salvar cobertura" }).click();

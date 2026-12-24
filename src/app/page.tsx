@@ -8,12 +8,20 @@ import { saldoDe } from "@/lib/gasto";
 import { concluida, guardarSaldo, progressoDe, type Etapa } from "@/lib/progresso";
 import { exigirUsuario } from "@/lib/sessao";
 
+const SOBRE: Record<string, string> = {
+  skill: "Transforme uma tarefa que você repete em instruções que o Claude segue, e teste em outro caso.",
+};
+
+const Situacao = ({ etapa: e }: { etapa: Etapa }) => (
+  <span className="text-sm text-muted-foreground tabular-nums">{concluida(e) ? "Concluída" : `${e.feitos} de ${e.total} ${e.id === "wiki" ? "páginas aprovadas" : "passos"}`}</span>
+);
+
 const Etapas = ({ etapas }: { etapas: Etapa[] }) => (
   <ol className="mt-4 divide-y border-y">
     {etapas.map((e) => (
       <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
         <Link href={e.endereco} className="font-medium text-primary underline-offset-4 hover:underline">{e.nome}</Link>
-        <span className="text-sm text-muted-foreground tabular-nums">{concluida(e) ? "Concluída" : `${e.feitos} de ${e.total} ${e.id === "wiki" ? "páginas aprovadas" : "passos"}`}</span>
+        <Situacao etapa={e} />
       </li>
     ))}
   </ol>
@@ -48,6 +56,16 @@ export default async function Inicio() {
             </>
           )}
         </section>
+        {etapas.filter((e) => e.trilha !== "cobertura").map((e) => (
+          <section key={e.id} className="mt-8 max-w-2xl rounded-lg border bg-card p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 className="font-heading text-xl font-semibold">{e.nome}</h2>
+              <Situacao etapa={e} />
+            </div>
+            <p className="mt-2 text-muted-foreground">{SOBRE[e.id]}</p>
+            <Link href={e.endereco} className={buttonVariants({ className: "mt-5 h-11 px-6 text-base" })}>{e.feitos ? "Continuar" : "Começar"}<span className="sr-only">: {e.nome}</span></Link>
+          </section>
+        ))}
         <CartaoDeSaldo saldo={saldo} guardar={guardarSaldo(saldo.disponivel, etapas)} />
       </main>
     </>

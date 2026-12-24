@@ -10,7 +10,7 @@ import { AcoesDoAluno, Cadastro, LimiteDoAluno } from "./formularios";
 
 const quando = (data: Date | null) => data?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) ?? "Ainda não entrou";
 
-const TRILHAS = [["cobertura", "Cobertura"]] as const;
+const TRILHAS = [["cobertura", "Cobertura"], ["skill", "Minha Skill"]] as const;
 const passos = (etapas: Etapa[], trilha: Etapa["trilha"]) => {
   const da = etapas.filter((e) => e.trilha === trilha);
   return `${da.reduce((n, e) => n + e.feitos, 0)} de ${da.reduce((n, e) => n + e.total, 0)}`;
@@ -44,7 +44,7 @@ export default async function Professor() {
               </ul>
             </>
           )}
-          <div className="mt-6 overflow-x-auto rounded-lg border bg-card">
+          <div tabIndex={0} role="region" aria-label="Alunos cadastrados" className="mt-6 overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted">
                 <tr><th className="p-3 font-medium">E-mail</th><th className="p-3 font-medium">Último acesso</th>{TRILHAS.map(([id, nome]) => <th key={id} className="p-3 font-medium">{nome}, passos</th>)}<th className="p-3 font-medium">Gasto</th><th className="p-3 font-medium">Limite, em US$</th><th className="p-3 text-right font-medium">Ações</th></tr>

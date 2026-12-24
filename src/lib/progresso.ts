@@ -5,6 +5,7 @@ import { progressoComparaveis } from "./comparaveis.ts";
 import { progressoContrato } from "./contrato.ts";
 import type { Trilha } from "./gasto.ts";
 import { paginasDe } from "./paginas.ts";
+import { progressoSkill } from "./skill.ts";
 import { estados } from "./wiki.ts";
 
 export type Etapa = { id: string; nome: string; trilha: Trilha; endereco: string; feitos: number; total: number };
@@ -22,6 +23,7 @@ const ETAPAS: (Omit<Etapa, "feitos" | "total"> & { medir: (db: Banco, usuarioId:
   { id: "comparaveis", nome: "Comparáveis", trilha: "cobertura", endereco: "/comparaveis", medir: progressoComparaveis },
   { id: "contrato", nome: "Contrato", trilha: "cobertura", endereco: "/contrato", medir: progressoContrato },
   { id: "chat", nome: "Use sua cobertura", trilha: "cobertura", endereco: "/chat", medir: progressoChat },
+  { id: "skill", nome: "Minha Skill", trilha: "skill", endereco: "/skill", medir: progressoSkill },
 ];
 
 export const progressoDe = (db: Banco, usuarioId: string): Promise<Etapa[]> =>
