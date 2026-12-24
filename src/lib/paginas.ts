@@ -11,9 +11,11 @@ const setor = (c: Cobertura) => `setor de ${c.setor.nome.toLowerCase()}`;
 const DO_SETOR: Pagina[] = [
   {
     chave: "visao", titulo: "Visão do setor", pergunta: "Quem são os participantes e onde cada um ganha dinheiro?",
-    prompt: (c) => `Pesquise e escreva a página "Visão do setor": um mapa do ${setor(c)} no Brasil, com ${c.setor.regulado
-      ? "os elos da cadeia, quem regula cada um e como cada elo é remunerado"
-      : "os elos da cadeia, quem são os principais participantes de cada um, como cada elo ganha dinheiro e o que define preço e margem"}. Uma tabela, com a fonte de cada linha.`,
+    prompt: (c) => `Pesquise e escreva a página "Visão do setor": um mapa do ${setor(c)} no Brasil, com quatro ou cinco elos da cadeia, a partir do elo em que estão ${nomes(c)}: ${c.setor.regulado
+      ? "quem regula cada um e como cada elo é remunerado"
+      : "quem são os principais participantes de cada um, como cada elo ganha dinheiro e o que define preço e margem"}. Uma tabela, com a fonte de cada linha. ${c.setor.regulado
+      ? "Pesquise nos documentos do regulador e das empresas. Só ponha na tabela o elo que tiver fonte para o regulador e para a remuneração."
+      : "Pesquise nos relatórios das empresas e das entidades do setor, que descrevem fornecedores, canais e concorrentes. Só ponha na tabela o elo que tiver fonte para os participantes e para a forma de ganhar dinheiro."} Diga em uma frase, no fim, que elos ficaram de fora.`,
   },
   {
     chave: "receita", titulo: "Como o negócio ganha dinheiro", pergunta: "De onde vem a receita, e o que a empresa controla?",
@@ -21,7 +23,9 @@ const DO_SETOR: Pagina[] = [
   },
   {
     chave: "regulacao", titulo: "Regulação e contratos", pergunta: "Que normas e contratos sustentam o setor, e o que está mudando?",
-    prompt: (c) => `Escreva a página "Regulação e contratos" do ${setor(c)}: as normas que sustentam o setor, o que está mudando agora e quatro perguntas que um advogado júnior deve saber responder sobre ${c.setor.regulado ? "o contrato de concessão ou a autorização" : "os contratos mais comuns do setor"}. Cite a norma e a fonte.`,
+    prompt: (c) => `Escreva a página "Regulação e contratos" do ${setor(c)}: as normas que sustentam o setor, o que está mudando agora e quatro perguntas que um advogado júnior deve saber responder sobre ${c.setor.regulado ? "o contrato de concessão ou a autorização" : "os contratos mais comuns do setor"}. Cite a norma e a fonte.${c.setor.regulado
+      ? ` Trate só das atividades de ${nomes(c)}. Responda cada pergunta em até três frases, com a norma. O que não achar, diga em uma frase no fim, sem tabela de pendências.`
+      : " São quatro buscas: duas para as normas e o que está mudando, duas para as leis dos contratos (por exemplo, locação, franquia, representação comercial ou fornecimento). Responda cada pergunta em até três frases, com a norma, e só faça pergunta que as fontes achadas respondam. O que não achar, diga em uma frase no fim, sem tabela de pendências."}`,
   },
   {
     chave: "drivers", titulo: "Drivers e macro", pergunta: "Que variáveis da economia mexem no resultado?",

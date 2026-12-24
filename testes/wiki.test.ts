@@ -47,6 +47,27 @@ test("Visão do setor usa a versão regulada ou a não regulada, conforme o seto
   expect(promptPadrao(calcados, "regulacao")).not.toContain("concessão");
 });
 
+test("setor não regulado: o mapa parte das empresas do aluno e só traz elo com fonte", async () => {
+  await salvarCobertura(db, ana, "varejo", ["022470", "008133", "025372"]);
+  const p = promptPadrao((await coberturaDe(db, ana))!, "visao");
+  expect(p).toContain("a partir do elo em que estão Magazine Luiza, Lojas Renner, Assaí (Sendas)");
+  expect(p).toContain("Só ponha na tabela o elo que tiver fonte");
+});
+
+test("setor não regulado: as quatro perguntas vêm com resposta, e parte das buscas vai para os contratos", async () => {
+  await salvarCobertura(db, ana, "varejo", ["022470", "008133", "025372"]);
+  const p = promptPadrao((await coberturaDe(db, ana))!, "regulacao");
+  expect(p).toContain("São quatro buscas: duas para as normas e o que está mudando, duas para as leis dos contratos");
+  expect(p).toContain("Responda cada pergunta");
+  expect(promptPadrao(cob, "regulacao")).not.toContain("São quatro buscas");
+});
+
+test("setor regulado: o mapa e as normas ficam nas atividades das empresas do aluno", () => {
+  expect(promptPadrao(cob, "visao")).toContain("a partir do elo em que estão Equatorial, Energisa, CPFL Energia");
+  expect(promptPadrao(cob, "visao")).toContain("Só ponha na tabela o elo que tiver fonte");
+  expect(promptPadrao(cob, "regulacao")).toContain("Trate só das atividades de Equatorial, Energisa, CPFL Energia");
+});
+
 test("nenhum prompt sai com colchete por preencher", () => {
   for (const p of paginasDe(cob)) expect(promptPadrao(cob, p.chave).replaceAll("[a preencher]", ""), p.chave).not.toMatch(/\[/);
 });
