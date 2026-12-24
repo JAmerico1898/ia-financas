@@ -41,6 +41,10 @@ As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude
 
 Diárias, em um repositório privado à parte, com as instruções de restauração.
 
+## Acesso provisório, sem e-mail
+
+Com `CHAVE_PROVISORIA` definida, a entrada pede o e-mail cadastrado e essa chave, e nenhum código é enviado. A chave vale para qualquer e-mail cadastrado, inclusive o do professor: não a entregue a alunos. Para eles, use "Gerar código" no painel. Para voltar ao código por e-mail, apague a variável e publique de novo. As sessões abertas continuam valendo.
+
 ## Variáveis de ambiente
 
 `DATABASE_URL`, `PROFESSOR_EMAIL`, `GMAIL_USUARIO`, `GMAIL_SENHA_DE_APP`, `ANTHROPIC_API_KEY`. Nunca vão para o repositório. `npm run banco` cria as tabelas e o professor no banco de `.env.producao`. Esse arquivo não pode se chamar `.env.local`: o Next.js o leria, e os testes atingiriam o banco real.

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
-import { entrar, gerarCodigo, pedirCodigo, sair, usuarioDaSessao } from "../src/lib/acesso.ts";
+import { entrar, entrarComChave, gerarCodigo, pedirCodigo, sair, usuarioDaSessao } from "../src/lib/acesso.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
 
 const NAV = "navegador-da-ana";
@@ -142,4 +142,18 @@ test("o código do professor vale em qualquer navegador e não é cancelado por 
   const codigo = await gerarCodigo(db, id, "professor");
   await pedirCodigo(db, "ana@exemplo.com", "estranho", enviar);
   expect(await entrar(db, "ana@exemplo.com", codigo, undefined)).not.toBeNull();
+});
+
+test("a chave provisória abre a sessão de quem está cadastrado, quantas vezes for preciso", async () => {
+  for (let i = 0; i < 2; i++) {
+    const token = await entrarComChave(db, " Ana@Exemplo.com ", " chave-certa ", "chave-certa");
+    expect((await usuarioDaSessao(db, token!))?.email).toBe("ana@exemplo.com");
+  }
+});
+
+test("chave errada, e-mail não cadastrado ou chave não configurada não abrem sessão", async () => {
+  expect(await entrarComChave(db, "ana@exemplo.com", "errada", "chave-certa")).toBeNull();
+  expect(await entrarComChave(db, "intruso@exemplo.com", "chave-certa", "chave-certa")).toBeNull();
+  expect(await entrarComChave(db, "ana@exemplo.com", "", undefined)).toBeNull();
+  expect(await entrarComChave(db, "ana@exemplo.com", "", "")).toBeNull();
 });

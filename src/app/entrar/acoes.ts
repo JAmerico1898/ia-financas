@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { entrar, normalizar, pedirCodigo } from "@/lib/acesso";
+import { entrar, entrarComChave, normalizar, pedirCodigo } from "@/lib/acesso";
 import { banco } from "@/lib/banco";
 import { enviarCodigo } from "@/lib/email";
 import { encerrarSessao, guardarSessao, identificarNavegador, navegadorAtual } from "@/lib/sessao";
@@ -22,6 +22,12 @@ export async function acessar(_: Estado, dados: FormData): Promise<Estado> {
   if (intencao === "tenho") return { etapa: "codigo", email };
 
   const db = await banco();
+  if (intencao === "chave") {
+    const token = await entrarComChave(db, email, String(dados.get("chave") ?? ""), process.env.CHAVE_PROVISORIA);
+    if (!token) return { etapa: "email", email, erro: "E-mail ou chave inválidos." };
+    await guardarSessao(token);
+    redirect("/");
+  }
   if (intencao === "pedir") {
     const pedido = await pedirCodigo(db, email, await identificarNavegador(), enviarCodigo);
     if (pedido === "enviado") return { etapa: "codigo", email, aviso: `Enviamos um código para ${email}. Se não aparecer, veja a pasta de spam.` };

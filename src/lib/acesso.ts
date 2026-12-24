@@ -67,9 +67,20 @@ export async function entrar(db: Banco, email: string, codigo: string, navegador
   if (!certo) return null;
   const usado = await db("UPDATE codigos SET encerrado = true WHERE id = $1 AND NOT encerrado RETURNING id", [certo.id]);
   if (!usado.length) return null;
+  return abrirSessao(db, certo.usuario_id);
+}
+
+// Provisório, enquanto o envio de e-mail não funciona: a chave fixa vale para qualquer e-mail cadastrado.
+export async function entrarComChave(db: Banco, email: string, chave: string, esperada: string | undefined): Promise<string | null> {
+  if (!esperada || sha256(chave.trim()) !== sha256(esperada)) return null;
+  const [usuario] = await db<{ id: string }>("SELECT id FROM usuarios WHERE email = $1", [normalizar(email)]);
+  return usuario ? abrirSessao(db, usuario.id) : null;
+}
+
+async function abrirSessao(db: Banco, usuarioId: string) {
   const token = randomBytes(32).toString("base64url");
-  await db("INSERT INTO sessoes (token_hash, usuario_id, expira_em) VALUES ($1, $2, now() + make_interval(days => $3))", [sha256(token), certo.usuario_id, DIAS_DE_SESSAO]);
-  await db("UPDATE usuarios SET ultimo_acesso = now() WHERE id = $1", [certo.usuario_id]);
+  await db("INSERT INTO sessoes (token_hash, usuario_id, expira_em) VALUES ($1, $2, now() + make_interval(days => $3))", [sha256(token), usuarioId, DIAS_DE_SESSAO]);
+  await db("UPDATE usuarios SET ultimo_acesso = now() WHERE id = $1", [usuarioId]);
   return token;
 }
 
