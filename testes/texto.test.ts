@@ -64,6 +64,26 @@ test("link escrito pelo Claude vira fonte se veio da busca; senão, fica só o t
   expect(r.fontes).toEqual([{ url: "https://a.com/x", titulo: "Título de https://a.com/x", trechos: [], acesso: HOJE }]);
 });
 
+test("nenhuma forma de link do Claude passa sem vir da busca", () => {
+  const mau = "https://inventado.com/p";
+  for (const t of [`5% ${mau}`, `5% <${mau}>`, `5% [x](${mau} "titulo")`, `5% [x](<${mau}>)`, `5% [x](${mau}_(a))`, `5% [x][r]\n\n[r]: ${mau}`, `5% [**x** [y]](${mau})`, `5% [${mau}](${mau})`, "5% www.inventado.com/p", `| A | B |\n|---|---|\n| x | 5% ${mau} |`]) {
+    const r = montar(blocos(resultados("https://a.com/x"), texto(`# V\n\n${t}`)), [], HOJE);
+    expect(tela(r.texto, r.fontes.length), t).not.toMatch(/href="http/);
+    expect(r.fontes, t).toEqual([]);
+  }
+});
+
+test("endereço solto que veio da busca vira fonte numerada", () => {
+  const r = montar(blocos(resultados("https://a.com/x"), texto("# V\n\nVendeu 5% (https://a.com/x).")), [], HOJE);
+  expect(r.texto).toMatch(/^# V\n\nVendeu 5% \( ?\[1\]\)\.$/);
+  expect(r.fontes).toHaveLength(1);
+});
+
+test("link parecido com o do aluno, mas diferente, não passa", () => {
+  const r = montar(blocos(texto("# V\n\n5% [x](https://aneel.gov.br/a)")), [], HOJE, "[ANEEL](https://aneel.gov.br/abc)");
+  expect(r.texto).toBe("# V\n\n5% x");
+});
+
 test("na revisão, o link que o aluno colou continua na página", () => {
   const antes = "Meu dado de 5% [ANEEL](https://aneel.gov.br/a).";
   expect(montar(blocos(texto(`# V\n\n${antes}`)), [], HOJE, antes).texto).toBe(`# V\n\n${antes}`);

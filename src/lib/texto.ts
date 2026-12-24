@@ -1,7 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Element, ElementContent, Root, RootContent, Text } from "hast";
+import type { Nodes } from "mdast";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
 
 export type Fonte = { url: string; titulo: string; trechos: string[]; acesso: string };
+
+const leitor = unified().use(remarkParse).use(remarkGfm);
 
 export const hoje = () => new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
@@ -45,17 +51,46 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
       numeros.add(registrar(c.url, c.title, c.cited_text));
     }
     // Número de fonte escrito pelo Claude só vale se a página já tinha essa fonte.
-    const limpo = resto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : ""))
-      // Link escrito pelo Claude só é fonte se o endereço veio da busca. Senão, fica o texto, que o destaque avisa.
-      .replace(/\[([^\[\]]{1,300})\]\(([^()\s]{1,2000})\)/g, (m, rotulo, url) => (
-        textoAnterior.includes(url) && /^https?:/i.test(url) ? m : achados.has(url) ? `${rotulo} [${registrar(url, achados.get(url))}]` : rotulo));
+    const limpo = resto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : ""));
     const marcadores = [...numeros].map((n) => ` [${n}]`).join("");
     // O marcador entra antes dos espaços e da barra que fecha a célula.
     const semEspacos = limpo.trimEnd();
     const base = semEspacos.endsWith("|") ? semEspacos.slice(0, -1).trimEnd() : semEspacos;
     texto += base + marcadores + limpo.slice(base.length);
   }
-  return { texto: texto.trim(), fontes };
+  return { texto: conferirLinks(texto.trim(), (url) => achados.has(url) && registrar(url, achados.get(url)), new Set(linksDe(textoAnterior).map((l) => l.url))), fontes };
+}
+
+type Link = { url: string; inicio: number; fim: number; rotulo: string; definicao: boolean };
+
+// Os links do texto, em qualquer forma, lidos pelo mesmo leitor de Markdown da tela.
+function linksDe(texto: string): Link[] {
+  const links: Link[] = [];
+  const andar = (n: Nodes) => {
+    if (n.type === "link" || n.type === "definition") {
+      const filhos = n.type === "link" ? n.children : [];
+      const rotulo = filhos.length ? texto.slice(filhos[0].position!.start.offset, filhos.at(-1)!.position!.end.offset) : "";
+      links.push({ url: n.url, inicio: n.position!.start.offset!, fim: n.position!.end.offset!, rotulo, definicao: n.type === "definition" });
+    } else if ("children" in n) n.children.forEach(andar);
+  };
+  andar(leitor.parse(texto));
+  return links;
+}
+
+// Link escrito pelo Claude só é fonte se o endereço veio da busca. O do aluno, que já estava na página, fica.
+function conferirLinks(texto: string, numeroDe: (url: string) => number | false, doAluno: Set<string>): string {
+  // Trocar um link pode revelar outro, que estava dentro do rótulo: repete até não sobrar nenhum.
+  for (let volta = 0; volta < 5; volta++) {
+    const trocar = linksDe(texto).filter((l) => !doAluno.has(l.url) && !l.url.startsWith("mailto:"));
+    if (!trocar.length) return texto;
+    for (const l of trocar.reverse()) {
+      const rotulo = /https?:|www\./i.test(l.rotulo) ? "" : l.rotulo;
+      const n = !l.definicao && numeroDe(l.url);
+      const novo = l.definicao ? "" : n ? `${rotulo}${rotulo && " "}[${n}]` : rotulo || "[sem fonte]";
+      texto = texto.slice(0, l.inicio) + novo + texto.slice(l.fim);
+    }
+  }
+  return texto.replace(/https?:\/\/|www\./gi, "");
 }
 
 // ---- Destaque da frase com número e sem fonte, na árvore do Markdown já convertida em HTML ----
