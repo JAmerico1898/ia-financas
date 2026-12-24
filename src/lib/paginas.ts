@@ -41,7 +41,18 @@ export const paginasDe = (c: Cobertura): Pagina[] => [
   })),
 ];
 
-export const acharPagina = (c: Cobertura, chave: string) => paginasDe(c).find((p) => p.chave === chave);
+// O dossiê é uma página à parte: usa a mesma geração e as mesmas versões, mas não conta para completar a wiki.
+export const dossiesDe = (c: Cobertura): Pagina[] => c.empresas.map((e) => ({
+  chave: `dossie-${e.codigo}`, titulo: `Dossiê: ${e.nome}`, pergunta: "Até duas páginas para ler antes de uma entrevista ou reunião.",
+  prompt: () => `Escreva o dossiê da empresa ${e.nome}, com até duas páginas (no máximo 450 palavras, fora a tabela), para quem terá uma entrevista ou reunião amanhã. Escolha o que mais importa e deixe o resto de fora. Use estas seções, nesta ordem, com título de segundo nível e sem numerar os títulos:
+- Como a empresa ganha dinheiro
+- Números e pares: uma tabela com receita líquida, EBITDA, margem EBITDA, lucro líquido, dívida líquida e dívida líquida sobre EBITDA, pela CVM, da empresa e dos pares (${c.empresas.filter((x) => x !== e).map((x) => x.nome).join(", ")}) e até três frases sobre o que chama atenção
+- Regulação
+- Riscos: os três principais
+- Cinco perguntas prováveis em uma entrevista ou reunião, cada uma com uma linha sobre como responder`,
+}));
+
+export const acharPagina = (c: Cobertura, chave: string) => [...paginasDe(c), ...dossiesDe(c)].find((p) => p.chave === chave);
 export const promptPadrao = (c: Cobertura, chave: string) => acharPagina(c, chave)!.prompt(c);
 
 // Vão sempre junto do prompt. O aluno vê, mas não muda. Base: instruções do projeto do encontro 1 (1.2).

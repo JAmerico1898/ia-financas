@@ -29,6 +29,7 @@ export default async function Inicio() {
               <p className="mt-2 text-sm text-muted-foreground">Wiki: {aprovadas} de {paginas.length} páginas aprovadas.</p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href="/wiki" className={buttonVariants({ className: "h-11 px-6 text-base" })}>Abrir a wiki</Link>
+                <Link href="/dossie" className={buttonVariants({ variant: "secondary", className: "h-11 px-6 text-base" })}>Dossiê de empresa</Link>
                 <Link href="/numeros" className={buttonVariants({ variant: "outline", className: "h-11 px-6 text-base" })}>Ver os números</Link>
                 <Link href="/cobertura" className={buttonVariants({ variant: "outline", className: "h-11 px-6 text-base" })}>Mudar setor ou empresas</Link>
               </div>

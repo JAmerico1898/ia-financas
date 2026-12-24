@@ -73,6 +73,41 @@ test("nenhuma forma de link do Claude passa sem vir da busca", () => {
   }
 });
 
+test("e-mail ou endereço colado a outro texto não derruba a montagem", () => {
+  for (const t of ["Contato: ri@empresa.com.br, 5%", "**ri@empresa.com** 5%", "a_www.inventado.com 5%", "x ri@a.com https://inventado.com/p 5%", "[a@b.com](https://inventado.com/p) 5%"]) {
+    const r = montar(blocos(texto(`# V\n\n${t}`)), [], HOJE, "ri@empresa.com www.b.com");
+    expect(tela(r.texto, 0), t).not.toMatch(/href="http/);
+  }
+});
+
+test("retirar ou pôr um marcador não forma um link novo", () => {
+  const casos = [
+    [texto("# V\n\n5% htt[99]ps://inventado.com")],
+    [texto("# V\n\n5% [x][99](https://inventado.com) [y] [98](//inventado.com)")],
+    [texto("# V\n\n"), texto("Real", cita("https://a.com")), texto("(//inventado.com) 5%")],
+    [texto("# V\n\n5% [1]\n\n"), texto("", cita("https://a.com")), texto(": //inventado.com")],
+  ];
+  for (const c of casos) {
+    const r = montar(blocos(...c), [], HOJE);
+    expect(tela(r.texto, 1), r.texto).not.toMatch(/href="(?!#fonte-)/);
+  }
+  expect(montar(blocos(texto("# V\n\n"), texto("Receita", cita("https://a.com")), texto(": 5%")), [], HOJE).texto).toContain("Receita [1]: 5%");
+});
+
+test("links aninhados em muitas camadas não passam", () => {
+  let t = "https://inventado.com/fim";
+  for (let i = 0; i < 40; i++) t = `[${t} x](https://inventado.com/${i})`;
+  for (const v of [t, "[".repeat(30) + "x" + "](https://inventado.com)".repeat(30)]) expect(tela(montar(blocos(texto(`# V\n\n5% ${v}`)), [], HOJE).texto, 0)).not.toMatch(/href="http/);
+});
+
+test("o Claude não consegue forjar o número de uma fonte", () => {
+  for (const t of ["5% [[1](https://inventado.com)].", "5% [[9]1].", "5% \\[1\\].", "5% &#91;1&#93;.", "5% \uE0001\uE001."]) {
+    const r = montar(blocos(texto("# V\n\n"), texto("Real", cita("https://a.com")), texto(`. ${t}`)), [], HOJE);
+    expect(destacados(r.texto, 1), t).toHaveLength(1);
+    expect(r.texto, t).toContain("Real [1].");
+  }
+});
+
 test("endereço solto que veio da busca vira fonte numerada", () => {
   const r = montar(blocos(resultados("https://a.com/x"), texto("# V\n\nVendeu 5% (https://a.com/x).")), [], HOJE);
   expect(r.texto).toMatch(/^# V\n\nVendeu 5% \( ?\[1\]\)\.$/);
@@ -99,6 +134,10 @@ test("em linha com fonte, data e nome de norma não são destacados; valor sem f
   expect(destacados(t("| Etiqueta | Portaria Inmetro 118/2021 | Detalha [1] |"))).toEqual([]);
   expect(destacados(t("| Meta | 7% em 2025 | -6,79% [6] |"))).toEqual(["7% em 2025"]);
   expect(destacados(t("| Etiqueta | Portaria 118/2021 | Detalha |"))).toEqual(["Portaria 118/2021"]);
+});
+
+test("pergunta não é afirmação: não é destacada, mas a resposta é", () => {
+  expect(destacados("**Por que o lucro de 2025 caiu?** Caiu 5%.")).toEqual(["Caiu 5%."]);
 });
 
 test("sequência longa de espaços não trava o servidor", () => {

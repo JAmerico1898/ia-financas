@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Cabecalho } from "@/components/cabecalho";
 import { EtiquetaDeEstado } from "@/components/estado";
+import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
 import { paginasDe } from "@/lib/paginas";
@@ -23,6 +24,7 @@ export default async function Wiki() {
         <p className="text-sm text-muted-foreground"><Link href="/" className="underline underline-offset-4">Início</Link> · {cobertura.setor.nome}</p>
         <h1 className="mt-1 font-heading text-3xl font-bold text-primary">Wiki do setor</h1>
         <p className="mt-2 max-w-prose text-muted-foreground">Em cada página, o Claude pesquisa e escreve; você revisa, escreve sua conclusão e aprova. Pode seguir qualquer ordem.</p>
+        {paginas.some((p) => situacao[p.chave]) && <a href="/wiki/word" className={buttonVariants({ variant: "outline", className: "mt-5" })}>Baixar a wiki em Word</a>}
         <p role="status" className="mt-6 font-medium">{aprovadas === paginas.length ? "Etapa completa: todas as páginas estão aprovadas." : `${aprovadas} de ${paginas.length} páginas aprovadas`}</p>
         <ul className="mt-3 divide-y rounded-lg border bg-card">
           {paginas.map((p) => (

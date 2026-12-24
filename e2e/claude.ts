@@ -5,6 +5,7 @@ const uso = { input_tokens: 6, cache_creation_input_tokens: 36_000, output_token
 await claudeSimulado(3211, (pedido) => {
   const texto = (pedido.messages as { content: string }[])[0].content;
   if (texto.includes("FALHE")) return { tipo: "erro", status: 400 };
+  if (texto.startsWith("Escreva o dossiê")) return { tipo: "completa", texto: "", demora: 500, uso, blocos: [{ busca: true }, { texto: "# Equatorial: dossiê\n\n## Como a empresa ganha dinheiro\n\nPela tarifa.\n\n## Números e pares\n\n| Indicador | Equatorial |\n|---|---|\n| Receita | 52.073,8 [CVM] |\n\n## Riscos\n\n" }, { texto: "Juros altos em 2026", citacoes: [{ url: "https://www.bcb.gov.br", title: "BCB", cited_text: "Juros." }] }, { texto: "." }] };
   if (!pedido.tools) return { tipo: "completa", texto: "# Visão do setor\n\nA distribuição subiu 5% em 2025 [1].", uso: { input_tokens: 8000, output_tokens: 1000 } };
   const blocos: Bloco[] = [
     { texto: "Vou pesquisar." }, { busca: true },

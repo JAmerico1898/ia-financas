@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Banco } from "./banco.ts";
 import { chamar, type Evento } from "./claude.ts";
 import type { Cobertura } from "./cobertura.ts";
+import { compactar, marcarNaoRevisado, materialDo, type Material } from "./dossie.ts";
 import { reservaPara } from "./gasto.ts";
 import { acharPagina, sistema } from "./paginas.ts";
 import { hoje, montar, type Fonte } from "./texto.ts";
@@ -41,20 +42,27 @@ export const versoesDe = (db: Banco, usuarioId: string, setor: string, chave: st
 
 // ---- Claude ----
 
-function mensagem(modo: Modo, pedido: string, p: Pick<Pagina, "texto" | "fontes"> | null): Anthropic.MessageParam[] {
+const listar = (fontes: Fonte[]) => `<fontes>\n${fontes.map((f, i) => `[${i + 1}] ${f.titulo} (${f.url})\n${f.trechos.join("\n")}`).join("\n\n")}\n</fontes>`;
+
+function mensagem(modo: Modo, pedido: string, p: Pick<Pagina, "texto" | "fontes"> | null, material: Material | null): Anthropic.MessageParam[] {
+  if (material && modo === "gerar") {
+    const base = material.textos.length
+      ? `<paginas_aprovadas>\n${material.textos.join("\n\n")}\n</paginas_aprovadas>\n\n${listar(material.fontes)}\n\nUse primeiro as páginas aprovadas acima e pesquise só o que faltar. Os marcadores [1], [2] apontam para as fontes acima: ao usar uma afirmação, copie o marcador dela, e não crie números novos.`
+      : "Não há páginas aprovadas: pesquise na web.";
+    return [{ role: "user", content: `${pedido}\n\n${base} Termine com "(não revisado)" o título de cada seção escrita, no todo ou em parte, com material que não veio das páginas aprovadas nem da CVM.` }];
+  }
   if (modo === "gerar" || !p) return [{ role: "user", content: pedido }];
-  const fontes = p.fontes.map((f, i) => `[${i + 1}] ${f.titulo} (${f.url})\n${f.trechos.join("\n")}`).join("\n\n");
   const regra = modo === "revisar"
     ? "Faça só a mudança pedida, sem pesquisar, usando apenas o texto e as fontes acima. Se a mudança exigir um fato que não está neles, escreva [sem fonte]."
     : "Pesquise de novo na web e atualize a página com o que achar, conforme o pedido.";
-  return [{ role: "user", content: `<pagina>\n${p.texto}\n</pagina>\n\n<fontes>\n${fontes}\n</fontes>\n\nMUDANÇA PEDIDA\n${pedido}\n\n${regra} Devolva a página inteira. Os marcadores [1], [2] apontam para as fontes acima: mantenha cada um junto da afirmação que ele sustenta e não crie números novos.` }];
+  return [{ role: "user", content: `<pagina>\n${p.texto}\n</pagina>\n\n${listar(p.fontes)}\n\nMUDANÇA PEDIDA\n${pedido}\n\n${regra} Devolva a página inteira. Os marcadores [1], [2] apontam para as fontes acima: mantenha cada um junto da afirmação que ele sustenta e não crie números novos.` }];
 }
 
-const chamada = (c: Cobertura, modo: Modo, pedido: string, p: Pick<Pagina, "texto" | "fontes"> | null) =>
-  ({ system: sistema(c), messages: mensagem(modo, pedido, p), buscas: modo === "revisar" ? 0 : BUSCAS });
+const chamada = (c: Cobertura, modo: Modo, pedido: string, p: Pick<Pagina, "texto" | "fontes"> | null, material: Material | null) =>
+  ({ system: sistema(c), messages: mensagem(modo, pedido, p, material), buscas: modo === "revisar" ? 0 : BUSCAS });
 
 // O máximo que a chamada pode reservar, com o maior pedido que cabe no campo, arredondado para cima.
-export const custoMaximo = (c: Cobertura, p: Pagina | null, modo: Modo) => Math.ceil(reservaPara(chamada(c, modo, "\n".repeat(MAXIMO_DO_PEDIDO), p)) * 100) / 100;
+export const custoMaximo = (c: Cobertura, p: Pagina | null, modo: Modo, material: Material | null = null) => Math.ceil(reservaPara(chamada(c, modo, "\n".repeat(MAXIMO_DO_PEDIDO), p, material)) * 100) / 100;
 
 export type Gerada = { ok: true; aviso?: string } | { ok: false; aviso: string };
 
@@ -75,9 +83,12 @@ export async function gerar(db: Banco, cliente: Anthropic, usuarioId: string, c:
   if (!travada) return { ok: false, aviso: "Esta página já está sendo escrita. Espere terminar." };
   try {
     const atual = modo === "gerar" ? null : await paginaDe(db, usuarioId, setor, chave);
-    const r = await chamar(db, cliente, { usuarioId, trilha: "cobertura", etapa: `wiki:${chave}:${modo}`, ...chamada(c, modo, pedido.trim(), atual) }, undefined, aoChegar);
+    const material = await materialDo(db, usuarioId, c, chave);
+    const anteriores = atual?.fontes ?? material?.fontes ?? [];
+    const r = await chamar(db, cliente, { usuarioId, trilha: "cobertura", etapa: `wiki:${chave}:${modo}`, ...chamada(c, modo, pedido.trim(), atual, material) }, undefined, aoChegar);
     if (!r.ok) return { ok: false, aviso: r.aviso };
-    const { texto, fontes } = montar(r.content, atual?.fontes ?? [], hoje(), atual?.texto);
+    let { texto, fontes } = montar(r.content, anteriores, hoje(), atual?.texto ?? material?.textos.join("\n\n"));
+    if (material) ({ texto, fontes } = compactar(marcarNaoRevisado(texto, fontes, material), fontes));
     if (!texto || r.parada === "refusal") return { ok: false, aviso: "O Claude não escreveu a página. Mude o pedido e tente de novo. A chamada foi descontada do saldo." };
     await db(
       `WITH p AS (UPDATE paginas SET versao = (SELECT coalesce(max(numero), 0) + 1 FROM versoes WHERE ${ESTA}), estado = 'revisao' WHERE ${ESTA} RETURNING versao)

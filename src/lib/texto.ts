@@ -7,7 +7,7 @@ import { unified } from "unified";
 
 export type Fonte = { url: string; titulo: string; trechos: string[]; acesso: string };
 
-const leitor = unified().use(remarkParse).use(remarkGfm);
+export const leitor = unified().use(remarkParse).use(remarkGfm).freeze();
 
 export const hoje = () => new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
@@ -50,27 +50,40 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
       if (c.type !== "web_search_result_location" || !/^https?:\/\//i.test(c.url)) continue;
       numeros.add(registrar(c.url, c.title, c.cited_text));
     }
-    // Número de fonte escrito pelo Claude só vale se a página já tinha essa fonte.
-    const limpo = resto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : ""));
-    const marcadores = [...numeros].map((n) => ` [${n}]`).join("");
+    // Colchete escapado viraria "[1]" na tela sem passar pela conferência.
+    const limpo = resto.replace(/[\uE000\uE001]/g, "").replace(/\\(?=[[\]])/g, "").replace(/&(?:#0*9[13]|#x0*5[bd]|[lr]brack|[lr]sqb);/gi, "");
+    const marcadores = [...numeros].map((n) => ` ${selo(n)}`).join("");
     // O marcador entra antes dos espaços e da barra que fecha a célula.
     const semEspacos = limpo.trimEnd();
     const base = semEspacos.endsWith("|") ? semEspacos.slice(0, -1).trimEnd() : semEspacos;
     texto += base + marcadores + limpo.slice(base.length);
   }
-  return { texto: conferirLinks(texto.trim(), (url) => achados.has(url) && registrar(url, achados.get(url)), new Set(linksDe(textoAnterior).map((l) => l.url))), fontes };
+  const doAluno = new Set(linksDe(textoAnterior).map((l) => l.url));
+  const numeroDe = (url: string) => achados.has(url) && registrar(url, achados.get(url));
+  // Número de fonte escrito pelo Claude só vale se a página já tinha essa fonte. Retirar um pode formar outro, ou um link: repete os dois.
+  for (let antes = ""; antes !== texto;) {
+    antes = texto;
+    texto = conferirLinks(texto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : "")), numeroDe, doAluno);
+  }
+  // O espaço impede que "[1]" seguido de "(" ou, no começo da linha, de ":" vire link.
+  texto = texto.replace(/\uE001(?=\()/g, "\uE001 ").replace(/^([^\p{L}\n]*\uE001)(?=:)/gmu, "$1 ");
+  return { texto: texto.replace(/\uE000(\d+)\uE001/g, "[$1]").trim(), fontes };
 }
 
-type Link = { url: string; inicio: number; fim: number; rotulo: string; definicao: boolean };
+// Marcador posto pelo app, em caracteres que o Claude não consegue usar; vira "[1]" só no fim.
+const selo = (n: number) => `\uE000${n}\uE001`;
+
+type Link = { url: string; inicio?: number; fim?: number; rotulo: string; definicao: boolean }; // sem posição: endereço achado dentro de outro texto
 
 // Os links do texto, em qualquer forma, lidos pelo mesmo leitor de Markdown da tela.
 function linksDe(texto: string): Link[] {
   const links: Link[] = [];
+  const trecho = (inicio?: number, fim?: number) => (inicio === undefined || fim === undefined ? "" : texto.slice(inicio, fim));
   const andar = (n: Nodes) => {
     if (n.type === "link" || n.type === "definition") {
       const filhos = n.type === "link" ? n.children : [];
-      const rotulo = filhos.length ? texto.slice(filhos[0].position!.start.offset, filhos.at(-1)!.position!.end.offset) : "";
-      links.push({ url: n.url, inicio: n.position!.start.offset!, fim: n.position!.end.offset!, rotulo, definicao: n.type === "definition" });
+      const rotulo = filhos.length ? trecho(filhos[0].position?.start.offset, filhos.at(-1)!.position?.end.offset) : "";
+      links.push({ url: n.url, inicio: n.position?.start.offset, fim: n.position?.end.offset, rotulo, definicao: n.type === "definition" });
     } else if ("children" in n) n.children.forEach(andar);
   };
   andar(leitor.parse(texto));
@@ -80,17 +93,20 @@ function linksDe(texto: string): Link[] {
 // Link escrito pelo Claude só é fonte se o endereço veio da busca. O do aluno, que já estava na página, fica.
 function conferirLinks(texto: string, numeroDe: (url: string) => number | false, doAluno: Set<string>): string {
   // Trocar um link pode revelar outro, que estava dentro do rótulo: repete até não sobrar nenhum.
-  for (let volta = 0; volta < 5; volta++) {
-    const trocar = linksDe(texto).filter((l) => !doAluno.has(l.url) && !l.url.startsWith("mailto:"));
-    if (!trocar.length) return texto;
+  for (let volta = 0; volta < 10; volta++) {
+    const proibidos = linksDe(texto).filter((l) => !doAluno.has(l.url) && !l.url.startsWith("mailto:"));
+    if (!proibidos.length) return texto;
+    const trocar = proibidos.filter((l) => l.inicio !== undefined && l.fim !== undefined);
+    if (!trocar.length) break;
     for (const l of trocar.reverse()) {
       const rotulo = /https?:|www\./i.test(l.rotulo) ? "" : l.rotulo;
       const n = !l.definicao && numeroDe(l.url);
-      const novo = l.definicao ? "" : n ? `${rotulo}${rotulo && " "}[${n}]` : rotulo || "[sem fonte]";
+      const novo = l.definicao ? "" : n ? `${rotulo}${rotulo && " "}${selo(n)}` : rotulo || "[sem fonte]";
       texto = texto.slice(0, l.inicio) + novo + texto.slice(l.fim);
     }
   }
-  return texto.replace(/https?:\/\/|www\./gi, "");
+  // O que resistiu deixa de ser link: nenhum endereço continua inteiro.
+  return texto.replace(/:\/\//g, ": //").replace(/www\./gi, "www ").replace(/\](?=[(:])/g, "] ");
 }
 
 // ---- Destaque da frase com número e sem fonte, na árvore do Markdown já convertida em HTML ----
@@ -156,6 +172,7 @@ export function marcarFontes({ fontes }: { fontes: number }) {
     const ruins = dispensa === "tudo" ? [] : frases(texto).filter(([i, f]) => {
       const frase = texto.slice(i, f);
       const semMarcador = frase.replace(ENUMERACAO, "").replace(/\[\d+\]/g, "");
+      if (/\?["”’)]*\s*$/.test(frase.slice(-10))) return false; // pergunta não afirma nada
       return NUMERO.test(dispensa === "datas" ? semMarcador.replace(DATA_OU_NORMA, "") : semMarcador) && !temMarcador(frase) && !links.some((l) => l >= i && l < f);
     });
     let posicao = 0;

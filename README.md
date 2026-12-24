@@ -26,6 +26,13 @@ Toda chamada passa por `chamar`, em `src/lib/claude.ts`: reserva o custo máximo
 
 A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o aluno feche a página. As páginas ficam ligadas ao setor: trocar de setor não as apaga.
 
+## Dossiê e Word
+
+- `src/lib/dossie.ts`: junta as páginas aprovadas para o dossiê, marca "(não revisado)" a seção com fonte, trecho ou número que não está nelas e monta o que vai para o Word. O dossiê é gerado e versionado como uma página da wiki, com chave `dossie-<código>`.
+- `src/lib/word.ts`: converte o Markdown em Word, com os mesmos avisos "sem fonte" da tela e as fontes no fim.
+
+As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude. Baixar não gasta saldo.
+
 ## Dados da CVM
 
 `npm run cvm` baixa as demonstrações de 2025 e grava `src/dados/empresas.json`. Se algo não conferir, mantém o arquivo anterior. Rode `npm test` antes de publicar.
