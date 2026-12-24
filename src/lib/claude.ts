@@ -26,12 +26,12 @@ const usoDe = (g: Anthropic.Usage): Uso => ({
 });
 
 // A API só informa o uso no fim. Se a resposta cai antes, ele é estimado pelo que chegou:
-// 9 mil tokens por busca, como no protótipo, e 3 caracteres por token de texto.
+// 9 mil tokens por busca, como no protótipo, e 2 caracteres por token de texto.
 function usoParcial(m: Anthropic.Message): Uso {
   const buscas = m.content.filter((b) => b.type === "web_search_tool_result" && Array.isArray(b.content)).length;
   const letras = m.content.reduce((n, b) => n + (b.type === "text" ? b.text.length : 0), 0);
   const uso = usoDe(m.usage);
-  return { ...uso, escrita: uso.escrita + buscas * 9000, saida: Math.max(uso.saida, Math.ceil(letras / 3)), buscas };
+  return { ...uso, escrita: uso.escrita + buscas * 9000, saida: Math.max(uso.saida, Math.ceil(letras / 2)), buscas };
 }
 
 const somar = (a: Uso, b: Uso): Uso => ({
