@@ -42,12 +42,12 @@ test("percurso dos comparáveis: tabela, release, conferência um por um e Excel
   await page.request.get("/", { headers: { cookie: "sessao=nenhuma" } }); // abre o banco na memória, que demora na primeira vez
   await login(page, "professor@exemplo.com");
   await page.goto("/professor");
-  await page.getByLabel(/E-mails dos alunos/).fill("gabi@exemplo.com, hugo@exemplo.com");
+  await page.getByLabel(/E-mails dos alunos/).fill("gabi.comparaveis@exemplo.com, hugo.comparaveis@exemplo.com");
   await page.getByRole("button", { name: "Cadastrar" }).click();
-  await expect(page.locator("tr", { hasText: "gabi@exemplo.com" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: "gabi.comparaveis@exemplo.com" })).toBeVisible();
 
   const gabi = await (await browser.newContext()).newPage();
-  await cobrir(gabi, "gabi@exemplo.com");
+  await cobrir(gabi, "gabi.comparaveis@exemplo.com");
   const linha = gabi.locator("tbody tr", { hasText: "Equatorial" });
   await expect(linha).toContainText("52.073,8");
   await expect(linha).toContainText("10.891,7");
@@ -126,7 +126,7 @@ test("percurso dos comparáveis: tabela, release, conferência um por um e Excel
 
   // critério 14: outro aluno não vê nada da Gabi
   const hugo = await (await browser.newContext()).newPage();
-  await cobrir(hugo, "hugo@exemplo.com");
+  await cobrir(hugo, "hugo.comparaveis@exemplo.com");
   await expect(hugo.getByText("release-4t25.pdf")).toHaveCount(0);
   await expect(hugo.locator("tbody tr", { hasText: "Equatorial" })).not.toContainText("12.190,0");
 });

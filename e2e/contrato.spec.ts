@@ -12,12 +12,12 @@ test("percurso do contrato: anexar, montar, conferir cinco linhas, corrigir, exc
   test.setTimeout(90_000);
   await login(page, "professor@exemplo.com");
   await page.goto("/professor");
-  await page.getByLabel(/E-mails dos alunos/).fill("ciro@exemplo.com, cleo@exemplo.com");
+  await page.getByLabel(/E-mails dos alunos/).fill("ciro.contrato@exemplo.com, cleo.contrato@exemplo.com");
   await page.getByRole("button", { name: "Cadastrar" }).click();
-  await expect(page.locator("tr", { hasText: "ciro@exemplo.com" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: "ciro.contrato@exemplo.com" })).toBeVisible();
 
   const ciro = await (await browser.newContext()).newPage();
-  await login(ciro, "ciro@exemplo.com");
+  await login(ciro, "ciro.contrato@exemplo.com");
   await ciro.goto("/contrato");
   await semFalhasCriticas(ciro);
   expect((await ciro.request.get("/contrato/word")).status()).toBe(404); // ainda sem quadro
@@ -121,7 +121,7 @@ test("percurso do contrato: anexar, montar, conferir cinco linhas, corrigir, exc
 
   // critério 14: outro aluno não vê nada do Ciro
   const cleo = await (await browser.newContext()).newPage();
-  await login(cleo, "cleo@exemplo.com");
+  await login(cleo, "cleo.contrato@exemplo.com");
   await cleo.goto("/contrato");
   await expect(cleo.getByRole("heading", { name: "Anexe o contrato" })).toBeVisible();
   await expect(cleo.getByText("prazo corrigido")).toHaveCount(0);
@@ -142,9 +142,9 @@ test("percurso do contrato: anexar, montar, conferir cinco linhas, corrigir, exc
 
   // critério 12: sem saldo, recusa; baixar continua
   await page.reload();
-  await page.getByLabel("Limite de ciro@exemplo.com, em US$").fill("0,01");
-  await page.getByRole("button", { name: "Salvar limite de ciro@exemplo.com" }).click();
-  await expect(page.locator("tr", { hasText: "ciro@exemplo.com" }).getByRole("status")).toContainText("Limite salvo");
+  await page.getByLabel("Limite de ciro.contrato@exemplo.com, em US$").fill("0,01");
+  await page.getByRole("button", { name: "Salvar limite de ciro.contrato@exemplo.com" }).click();
+  await expect(page.locator("tr", { hasText: "ciro.contrato@exemplo.com" }).getByRole("status")).toContainText("Limite salvo");
   await montar.click();
   await expect(alerta(ciro)).toContainText("Ela não foi feita");
   await baixar();

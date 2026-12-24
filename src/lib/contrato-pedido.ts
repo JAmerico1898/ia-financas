@@ -5,7 +5,7 @@ import { reservaPara } from "./gasto.ts";
 import { escaneado } from "./pdf.ts";
 
 export const MAXIMO_DE_PAGINAS = 100;
-export const MAXIMO_DE_LETRAS = 900_000; // cerca de 300 mil tokens, a estimativa da spec para 100 páginas
+export const MAXIMO_DE_LETRAS = 600_000; // cerca de 300 mil tokens, a estimativa da spec para 100 páginas
 const MAXIMO_POR_PAGINA = 30_000; // letras; uma página cheia tem cerca de 6 mil
 export const MAXIMO_DO_CAMPO = 2000;
 const MAXIMO_DE_SAIDA = 16_000; // tokens; a spec estima 10 mil

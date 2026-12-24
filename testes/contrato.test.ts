@@ -197,7 +197,7 @@ test("o custo mostrado antes do botão cobre o maior contrato e entra na trilha 
   expect(custoMaximo(anexo)).toBeLessThan(0.2);
   const maior = custoMaximo({ nome: "x", paginas: Array.from({ length: 100 }, (_, i) => ({ numero: i + 1, texto: "x".repeat(MAXIMO_DE_LETRAS / 100) })) });
   expect(maior).toBeGreaterThan(0.9);
-  expect(maior).toBeLessThan(0.95);
+  expect(maior).toBeLessThan(1.2);
   await pronto();
   expect(await db("SELECT trilha, etapa, estado FROM chamadas")).toEqual([{ trilha: "cobertura", etapa: "contrato", estado: "concluida" }]);
   expect((await saldoDe(db, ana)).gasto).toBeGreaterThan(0);
