@@ -34,6 +34,10 @@ A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o
 
 As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude. Baixar não gasta saldo.
 
+## Navegação
+
+São três trilhas independentes. `src/lib/trilhas.ts` guarda a ordem das telas de cada uma; dela saem os cards do início, a barra do cabeçalho (só com os passos da trilha aberta) e os botões "Anterior" e "Próxima" (`continuidade.tsx`). Tela nova entra ali.
+
 ## Os outros módulos
 
 Cada um tem as suas tabelas em `src/lib/esquemas/`, a sua tela em `src/app/` e uma função de progresso, reunidas em `src/lib/progresso.ts` para a tela inicial e o painel do professor.

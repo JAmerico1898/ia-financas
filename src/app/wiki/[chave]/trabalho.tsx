@@ -1,16 +1,18 @@
 "use client";
 
+import { cn } from "cn";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Texto } from "@/components/texto";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { dolares } from "@/lib/formato";
 import type { Modo, Pagina, Versao } from "@/lib/wiki";
 import { salvarConclusao, salvarTexto, voltarVersao } from "./acoes";
 
 type Props = {
-  chave: string; dossie: boolean; pagina: Pagina | null; promptDaAula: string; regras: string; custos: Record<Modo, number>; saldo: number;
+  chave: string; proxima: { nome: string; endereco: string } | null; dossie: boolean; pagina: Pagina | null; promptDaAula: string; regras: string; custos: Record<Modo, number>; saldo: number;
   versoes: { numero: number; origem: Versao["origem"]; quando: string }[];
 };
 const ORIGEM = { gerar: "gerada pelo Claude", revisar: "mudança pedida, sem pesquisar", pesquisar: "pesquisada de novo", editar: "editada por você" };
@@ -18,7 +20,7 @@ const MINIMO = 40, MAXIMO = 4000;
 const grande = "h-11 px-6 text-base";
 const cartao = "mt-8 rounded-lg border bg-card p-6";
 
-export function Trabalho({ chave, dossie, pagina, promptDaAula, regras, custos, saldo, versoes }: Props) {
+export function Trabalho({ chave, proxima, dossie, pagina, promptDaAula, regras, custos, saldo, versoes }: Props) {
   const router = useRouter();
   const [prompt, setPrompt] = useState(pagina?.prompt ?? promptDaAula);
   const [mudanca, setMudanca] = useState("");
@@ -168,7 +170,12 @@ export function Trabalho({ chave, dossie, pagina, promptDaAula, regras, custos, 
                   <Button type="button" className={grande} disabled={parado || letras < MINIMO || (pagina!.estado === "aprovada" && conclusaoSalva)} onClick={() => guardar(() => salvarConclusao(chave, versao, conclusao, true), "Página aprovada.")}>Aprovar página</Button>
                   <Button type="button" variant="outline" className={grande} disabled={parado || conclusaoSalva} onClick={() => guardar(() => salvarConclusao(chave, versao, conclusao, false), "Conclusão salva. A página ainda não está aprovada.")}>Salvar sem aprovar</Button>
                 </div>
-                {pagina!.estado === "aprovada" && <p className="mt-3 text-sm text-muted-foreground">Página aprovada. Se você mudar o texto ou a conclusão, ela volta para revisão.</p>}
+                {pagina!.estado === "aprovada" && (
+                  <div className="mt-5 rounded-lg bg-primary-fixed p-4 text-on-primary-fixed">
+                    <p className="text-sm">Página aprovada. Se você mudar o texto ou a conclusão, ela volta para revisão.</p>
+                    {proxima && <Link href={proxima.endereco} className={cn(buttonVariants(), "mt-3 h-auto min-h-11 max-w-full px-6 py-2 text-base whitespace-normal")}>Continuar: {proxima.nome}</Link>}
+                  </div>
+                )}
               </section>}
 
               <details className={cartao}>

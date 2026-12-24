@@ -15,7 +15,7 @@ test("percurso do chat: só responde com a wiki, com link, aviso e histórico do
   await expect(caio).toHaveURL(/\/cobertura$/);
   await caio.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await caio.getByRole("button", { name: "Salvar cobertura" }).click();
-  await expect(caio.getByRole("link", { name: "Abrir a wiki" })).toBeVisible();
+  await expect(caio.getByRole("heading", { name: "Wiki do setor" })).toBeVisible();
 
   // sem nenhuma página, não há o que perguntar
   await caio.goto("/chat");
@@ -96,7 +96,7 @@ test("percurso do chat: só responde com a wiki, com link, aviso e histórico do
   await cris.goto("/cobertura");
   await cris.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await cris.getByRole("button", { name: "Salvar cobertura" }).click();
-  await expect(cris.getByRole("link", { name: "Abrir a wiki" })).toBeVisible();
+  await expect(cris.getByRole("heading", { name: "Wiki do setor" })).toBeVisible();
   await cris.goto("/chat");
   await expect(cris.getByText("Sua wiki ainda não tem páginas neste setor.")).toBeVisible();
   await expect(cris.getByRole("article")).toHaveCount(0);

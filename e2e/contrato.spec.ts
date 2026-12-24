@@ -52,7 +52,7 @@ test("percurso do contrato: anexar, montar, conferir cinco linhas, corrigir, exc
   await expect(quadro.locator("tr", { hasText: "Ceder os bens" })).toContainText("12.4 não aparece como cláusula na página 5");
 
   // critério 10: cinco linhas, com o trecho original ao lado
-  const linhas = ciro.locator("ol > li");
+  const linhas = ciro.locator("main ol > li");
   await expect(linhas).toHaveCount(5);
   await expect(ciro.getByText("0 de 5 conferem.")).toBeVisible();
   for (const l of await linhas.all()) {

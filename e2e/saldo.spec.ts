@@ -32,9 +32,12 @@ test("professor muda o limite; sem saldo, o aluno é avisado e continua lendo", 
   await aluno.goto("/cobertura");
   await aluno.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await aluno.getByRole("button", { name: "Salvar cobertura" }).click();
+  await expect(aluno).toHaveURL(/\/wiki$/);
+  await aluno.goto("/");
   await expect(aluno.getByText("O saldo acabou")).toBeVisible();
   await semFalhasCriticas(aluno);
   await aluno.screenshot({ path: "test-results/saldo-celular.png", fullPage: true });
-  await aluno.getByRole("link", { name: "Ver os números" }).click();
+  await aluno.getByRole("link", { name: "Continuar: Meu Segundo Cérebro" }).click();
+  await aluno.getByRole("navigation").getByRole("link", { name: "Números" }).click();
   await expect(aluno.getByRole("heading", { name: "Números", exact: true })).toBeVisible();
 });

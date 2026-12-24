@@ -1,22 +1,24 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Cabecalho } from "@/components/cabecalho";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
 import { LINHAS, observacoesDe } from "@/lib/numeros";
 import { exigirUsuario } from "@/lib/sessao";
+import { trilhaDe } from "@/lib/trilhas";
 
 export default async function Numeros() {
   const usuario = await exigirUsuario();
-  const cobertura = await coberturaDe(await banco(), usuario.id);
+  const db = await banco();
+  const cobertura = await coberturaDe(db, usuario.id);
   if (!cobertura) redirect("/cobertura");
+  const trilha = await trilhaDe(db, usuario.id, "cobertura");
   const { empresas, setor } = cobertura;
   const observacoes = observacoesDe(empresas);
   return (
     <>
-      <Cabecalho usuario={usuario} />
+      <Cabecalho usuario={usuario} trilha={trilha} aqui="/numeros" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        <p className="text-sm text-muted-foreground"><Link href="/" className="underline underline-offset-4">Início</Link> · {setor.nome}</p>
+        <p className="text-sm text-muted-foreground">{setor.nome}</p>
         <h1 className="mt-1 font-heading text-3xl font-bold text-primary">Números</h1>
         <p className="mt-2 max-w-prose text-muted-foreground">Demonstrações anuais de 2025 entregues à CVM, em R$ milhões. Esta página não usa o Claude.</p>
         <div className="mt-6 overflow-x-auto rounded-lg border bg-card" tabIndex={0} role="region" aria-label="Tabela de números">

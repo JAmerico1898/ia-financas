@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Cabecalho } from "@/components/cabecalho";
+import { Continuidade } from "@/components/continuidade";
 import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
@@ -10,6 +10,7 @@ import { milhoes } from "@/lib/formato";
 import { saldoDe } from "@/lib/gasto";
 import { observacoesDe } from "@/lib/numeros";
 import { exigirUsuario } from "@/lib/sessao";
+import { trilhaDe } from "@/lib/trilhas";
 import { Release } from "./release";
 
 const mostrar = (c: Celula | null, formato: Formato) => {
@@ -25,15 +26,15 @@ export default async function Comparaveis() {
   const cobertura = await coberturaDe(db, usuario.id);
   if (!cobertura) redirect("/cobertura");
   const { empresas, setor } = cobertura;
-  const [releases, saldo, exportado] = await Promise.all([releasesDe(db, usuario.id, cobertura), saldoDe(db, usuario.id), exportadoEm(db, usuario.id, cobertura)]);
+  const [releases, saldo, exportado, trilha] = await Promise.all([releasesDe(db, usuario.id, cobertura), saldoDe(db, usuario.id), exportadoEm(db, usuario.id, cobertura), trilhaDe(db, usuario.id, "cobertura")]);
   const tabela = tabelaDe(cobertura, brutosDe(cobertura, releases));
   const pendentes = pendentesDe(releases);
   const observacoes = observacoesDe(empresas);
   return (
     <>
-      <Cabecalho usuario={usuario} />
+      <Cabecalho usuario={usuario} trilha={trilha} aqui="/comparaveis" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        <p className="text-sm text-muted-foreground"><Link href="/" className="underline underline-offset-4">Início</Link> · {setor.nome}</p>
+        <p className="text-sm text-muted-foreground">{setor.nome}</p>
         <h1 className="mt-1 font-heading text-3xl font-bold text-primary">Comparáveis</h1>
         <p className="mt-2 max-w-prose text-muted-foreground">Compare as empresas pelos números da CVM e pelos que elas informam no release. Confira cada número lido pelo Claude e leve tudo em Excel.</p>
 
@@ -80,6 +81,7 @@ export default async function Comparaveis() {
           <p className="mt-2 max-w-prose text-sm text-muted-foreground">Seis abas: Leia-me, Dados brutos, Comparáveis, Definições, Conferência e Prompts. A aba Comparáveis só tem fórmulas: mude um número em Dados brutos e ela recalcula.</p>
           <a href="/comparaveis/excel" className={buttonVariants({ className: "mt-4 h-11 px-6 text-base" })}>Baixar Excel</a>
         </section>
+        <Continuidade trilha={trilha} aqui="/comparaveis" />
       </main>
     </>
   );

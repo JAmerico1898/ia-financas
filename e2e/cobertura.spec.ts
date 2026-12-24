@@ -34,7 +34,7 @@ test("escolhe setor e empresas e vê os números das seis elétricas", async ({ 
   await expect(page.getByText(/Energia elétrica:/)).toBeVisible();
 
   // critério 4
-  await page.getByRole("link", { name: "Ver os números" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Números" }).click();
   await expect(page.getByRole("heading", { name: "Números", exact: true })).toBeVisible();
   const nomes = await page.locator("thead th").allInnerTexts();
   const receitas = await page.locator("tbody tr", { hasText: "Receita líquida" }).locator("td").allInnerTexts();
@@ -52,7 +52,7 @@ test("setor pequeno e exercício diferente trazem aviso", async ({ page }) => {
   await expect(page.getByText(/Este setor tem só \d+ companhias/)).toBeVisible();
   await page.getByLabel("1. Setor").selectOption({ label: "Agronegócio" });
   await page.getByRole("button", { name: "Salvar cobertura" }).click();
-  await page.getByRole("link", { name: "Ver os números" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Números" }).click();
   await expect(page.getByText("São Martinho: O exercício terminou em 31/03/2025, e não em dezembro.")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/numeros-celular.png" });

@@ -5,6 +5,7 @@ import { expect, type Page } from "@playwright/test";
 const ultimoCodigo = (email: string) => readFileSync(".dados/emails.log", "utf8").trim().split("\n").filter((l) => l.startsWith(`${email} `)).at(-1)!.split(" ")[1];
 export const semFalhasCriticas = async (page: Page) => {
   await expect(page).toHaveTitle(/./); // o Next pode enviar o título depois do corpo
+  await page.evaluate(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch {} })); // botão a meio da transição falha no contraste
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
 };

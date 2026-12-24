@@ -15,11 +15,11 @@ test("percurso da wiki: gerar, editar, pedir mudança, pesquisar, voltar, conclu
   await expect(duda).toHaveURL(/\/cobertura$/);
   await duda.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await duda.getByRole("button", { name: "Salvar cobertura" }).click();
-  await duda.getByRole("link", { name: "Abrir a wiki" }).click();
+  await expect(duda).toHaveURL(/\/wiki$/);
   await expect(duda.getByText("0 de 9 páginas aprovadas")).toBeVisible();
   await semFalhasCriticas(duda);
   await duda.screenshot({ path: "test-results/wiki-indice.png", fullPage: true });
-  await duda.getByRole("link", { name: "Visão do setor" }).click();
+  await duda.getByRole("link", { name: "Visão do setor", exact: true }).click();
 
   // prompt e custo à vista antes de gerar
   await expect(duda.getByRole("textbox", { name: "Prompt", exact: true })).toHaveValue(/setor de energia elétrica no Brasil.*quem regula cada um/);
@@ -85,7 +85,8 @@ test("percurso da wiki: gerar, editar, pedir mudança, pesquisar, voltar, conclu
   await expect(duda.getByRole("heading", { name: "1. Revise o texto" })).toBeVisible({ timeout: 15_000 });
 
   await duda.goto("/");
-  await expect(duda.getByText("0 de 9 páginas aprovadas")).toBeVisible();
+  await expect(duda.getByText("1 de 13 passos feitos")).toBeVisible();
+  await expect(duda.getByText("A seguir: Visão do setor")).toBeVisible();
   await duda.screenshot({ path: "test-results/inicio.png", fullPage: true });
   await duda.setViewportSize({ width: 390, height: 800 });
   await duda.goto("/wiki/visao");
@@ -99,7 +100,7 @@ test("percurso da wiki: gerar, editar, pedir mudança, pesquisar, voltar, conclu
   await expect(edu).toHaveURL(/\/cobertura$/);
   await edu.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await edu.getByRole("button", { name: "Salvar cobertura" }).click();
-  await edu.getByRole("link", { name: "Abrir a wiki" }).click();
+  await expect(edu).toHaveURL(/\/wiki$/);
   await edu.goto("/wiki/visao");
   await expect(edu.getByRole("button", { name: "Gerar página" })).toBeVisible();
   await expect(edu.getByText("Frase minha.")).toHaveCount(0);
@@ -132,7 +133,7 @@ test("dossiê: sai marcado sem páginas aprovadas, e tudo é baixado em Word mes
   await fabi.goto("/cobertura");
   await fabi.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await fabi.getByRole("button", { name: "Salvar cobertura" }).click();
-  await fabi.getByRole("link", { name: "Dossiê de empresa" }).click();
+  await fabi.getByRole("link", { name: "Dossiê" }).click();
   await expect(fabi.getByText("Ainda não gerado")).toHaveCount(4);
   await semFalhasCriticas(fabi);
   await fabi.getByRole("link", { name: "Equatorial" }).click();

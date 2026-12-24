@@ -157,7 +157,7 @@ test("partir da ficha da wiki: ela entra como o trabalho feito; outro aluno não
   await hugo.goto("/cobertura");
   await hugo.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await hugo.getByRole("button", { name: "Salvar cobertura" }).click();
-  await expect(hugo.getByRole("link", { name: "Abrir a wiki" })).toBeVisible();
+  await expect(hugo.getByRole("heading", { name: "Wiki do setor" })).toBeVisible();
   await hugo.goto("/wiki/empresa-020010");
   await hugo.getByRole("button", { name: "Gerar página" }).click();
   await expect(hugo.getByText("Texto pronto. Agora revise.")).toBeVisible();
