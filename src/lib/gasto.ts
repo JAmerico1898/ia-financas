@@ -17,6 +17,9 @@ const precoDe = (modelo: Modelo, tokensDoPedido: number) => (modelo === "claude-
 // Reserva por busca: o preço dela mais 32 mil tokens de resultados. O medido foi de cerca de 9 mil.
 const RESERVA_POR_BUSCA = SONNET.busca + 32_000 * SONNET.escrita;
 
+// Medido na API: 2,3 em português corrido e 1,7 na página de ITR com mais números.
+const BYTES_POR_TOKEN = 1.5;
+
 // O raciocínio já está na saída.
 export function custoDe(u: Uso, modelo: Modelo = "claude-sonnet-5-6") {
   const preco = precoDe(modelo, u.entrada + u.escrita + u.leitura);
@@ -24,7 +27,7 @@ export function custoDe(u: Uso, modelo: Modelo = "claude-sonnet-5-6") {
 }
 
 export function reservaPara(p: { system: string; messages: Anthropic.MessageParam[]; buscas?: number; modelo?: Modelo; maximoDeSaida?: number }) {
-  const tokens = (p.system.length + JSON.stringify(p.messages).length) / 3;
+  const tokens = Buffer.byteLength(p.system + JSON.stringify(p.messages)) / BYTES_POR_TOKEN;
   const preco = precoDe(p.modelo ?? "claude-sonnet-5-6", tokens);
   return tokens * preco.escrita + (p.maximoDeSaida ?? MAXIMO_DE_SAIDA) * preco.saida + (p.buscas ?? 0) * RESERVA_POR_BUSCA;
 }
