@@ -8,8 +8,8 @@ export default defineConfig({
   workers: 2,
   use: { channel: "chrome", screenshot: "only-on-failure" },
   projects: [
-    { name: "geral", testIgnore: "wiki.spec.ts", workers: 1, use: { baseURL: "http://localhost:3210" } },
-    { name: "wiki", testMatch: "wiki.spec.ts", workers: 1, use: { baseURL: "http://localhost:3212" } },
+    { name: "geral", testIgnore: /(wiki|protecao)\.spec\.ts/, workers: 1, use: { baseURL: "http://localhost:3210" } },
+    { name: "wiki", testMatch: /(wiki|protecao)\.spec\.ts/, workers: 1, use: { baseURL: "http://localhost:3212" } },
   ],
   webServer: [
     { command: "node e2e/claude.ts", url: "http://127.0.0.1:3211/pronto" },

@@ -37,6 +37,10 @@ As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude
 
 `npm run cvm` baixa as demonstrações de 2025 e grava `src/dados/empresas.json`. Se algo não conferir, mantém o arquivo anterior. Rode `npm test` antes de publicar.
 
+## Cópias do banco
+
+Diárias, em um repositório privado à parte, com as instruções de restauração.
+
 ## Variáveis de ambiente
 
 `DATABASE_URL`, `PROFESSOR_EMAIL`, `GMAIL_USUARIO`, `GMAIL_SENHA_DE_APP`, `ANTHROPIC_API_KEY`. Nunca vão para o repositório. `npm run banco` cria as tabelas e o professor no banco de `.env.producao`. Esse arquivo não pode se chamar `.env.local`: o Next.js o leria, e os testes atingiriam o banco real.
