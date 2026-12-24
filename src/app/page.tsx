@@ -10,6 +10,7 @@ import { exigirUsuario } from "@/lib/sessao";
 
 const SOBRE: Record<string, string> = {
   skill: "Transforme uma tarefa que você repete em instruções que o Claude segue, e teste em outro caso.",
+  app: "Descreva um app simples, aprove o plano, teste o que o Claude construiu e, se quiser, publique.",
 };
 
 const Situacao = ({ etapa: e }: { etapa: Etapa }) => (

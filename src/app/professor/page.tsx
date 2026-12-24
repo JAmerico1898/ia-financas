@@ -3,14 +3,14 @@ import { percentual } from "@/components/saldo";
 import { banco } from "@/lib/banco";
 import { dolares } from "@/lib/formato";
 import { gastoTotal, situacao } from "@/lib/gasto";
-import { progressoDe, resumoDaTurma, type Etapa } from "@/lib/progresso";
+import { progressoDe, quemPublicou, resumoDaTurma, type Etapa } from "@/lib/progresso";
 import { exigirProfessor } from "@/lib/sessao";
 import { listarAlunos } from "@/lib/turma";
 import { AcoesDoAluno, Cadastro, LimiteDoAluno } from "./formularios";
 
 const quando = (data: Date | null) => data?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) ?? "Ainda não entrou";
 
-const TRILHAS = [["cobertura", "Cobertura"], ["skill", "Minha Skill"]] as const;
+const TRILHAS = [["cobertura", "Cobertura"], ["skill", "Minha Skill"], ["app", "Meu App"]] as const;
 const passos = (etapas: Etapa[], trilha: Etapa["trilha"]) => {
   const da = etapas.filter((e) => e.trilha === trilha);
   return `${da.reduce((n, e) => n + e.feitos, 0)} de ${da.reduce((n, e) => n + e.total, 0)}`;
@@ -21,7 +21,7 @@ export default async function Professor() {
   const db = await banco();
   const total = await gastoTotal(db);
   const alunos = await listarAlunos(db);
-  const progresso = await Promise.all(alunos.map((a) => progressoDe(db, a.id)));
+  const [publicaram, progresso] = await Promise.all([quemPublicou(db), Promise.all(alunos.map((a) => progressoDe(db, a.id)))]);
   return (
     <>
       <Cabecalho usuario={usuario} />
@@ -41,6 +41,7 @@ export default async function Professor() {
               <h3 className="mt-6 font-heading font-semibold">Quantos concluíram cada etapa</h3>
               <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
                 {resumoDaTurma(progresso).map((e) => <li key={e.id}>{e.nome}: <span className="font-medium tabular-nums">{e.concluiram} de {alunos.length}</span></li>)}
+                <li>Publicaram o app: <span className="font-medium tabular-nums">{alunos.filter((a) => publicaram.has(a.id)).length} de {alunos.length}</span></li>
               </ul>
             </>
           )}
@@ -54,7 +55,7 @@ export default async function Professor() {
                   <tr key={a.id} className="border-t">
                     <td className="p-3">{a.email}</td>
                     <td className="p-3">{quando(a.ultimo_acesso)}</td>
-                    {TRILHAS.map(([id]) => <td key={id} className="p-3 whitespace-nowrap tabular-nums">{passos(progresso[i], id)}</td>)}
+                    {TRILHAS.map(([id]) => <td key={id} className="p-3 whitespace-nowrap tabular-nums">{passos(progresso[i], id)}{id === "app" && publicaram.has(a.id) && <span className="block text-muted-foreground">publicou</span>}</td>)}
                     <td className={`p-3 whitespace-nowrap tabular-nums ${situacao(a) === "normal" ? "" : "font-semibold text-error"}`}>{dolares(a.gasto)} ({percentual(a)}%)</td>
                     <td className="p-3"><LimiteDoAluno id={a.id} email={a.email} limite={a.limite.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} /></td>
                     <td className="p-3"><AcoesDoAluno id={a.id} email={a.email} /></td>

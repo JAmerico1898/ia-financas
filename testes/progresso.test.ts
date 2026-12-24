@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
 import { salvarCobertura } from "../src/lib/cobertura.ts";
-import { guardarSaldo, progressoDe, resumoDaTurma } from "../src/lib/progresso.ts";
+import { guardarSaldo, progressoDe, quemPublicou, resumoDaTurma } from "../src/lib/progresso.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
 
@@ -42,4 +42,10 @@ test("avisa para guardar saldo só abaixo de US$ 3, com saldo, e enquanto faltam
   expect(guardarSaldo(3, [e("skill", 0)])).toBe(false);
   expect(guardarSaldo(0, [e("skill", 0)])).toBe(false);
   expect(guardarSaldo(1, [e("cobertura", 1), e("skill", 6), e("app", 6)])).toBe(false);
+});
+
+test("quem publicou aparece só como sim ou não, sem o endereço", async () => {
+  await db("INSERT INTO apps (usuario_id, site, publicado_em) VALUES ($1, 'https://x.vercel.app', now())", [ana]);
+  await db("INSERT INTO apps (usuario_id) VALUES ($1)", [bia]);
+  expect(await quemPublicou(db)).toEqual(new Set([ana]));
 });

@@ -1,3 +1,4 @@
+import { progressoApp } from "./app.ts";
 import type { Banco } from "./banco.ts";
 import { progressoChat } from "./chat.ts";
 import { coberturaDe } from "./cobertura.ts";
@@ -24,6 +25,7 @@ const ETAPAS: (Omit<Etapa, "feitos" | "total"> & { medir: (db: Banco, usuarioId:
   { id: "contrato", nome: "Contrato", trilha: "cobertura", endereco: "/contrato", medir: progressoContrato },
   { id: "chat", nome: "Use sua cobertura", trilha: "cobertura", endereco: "/chat", medir: progressoChat },
   { id: "skill", nome: "Minha Skill", trilha: "skill", endereco: "/skill", medir: progressoSkill },
+  { id: "app", nome: "Meu App", trilha: "app", endereco: "/meu-app", medir: progressoApp },
 ];
 
 export const progressoDe = (db: Banco, usuarioId: string): Promise<Etapa[]> =>
@@ -36,6 +38,9 @@ export function resumoDaTurma(alunos: Etapa[][]) {
     id, nome, trilha, concluiram: alunos.filter((a) => concluida(a[i])).length,
   }));
 }
+
+// O painel mostra se publicou, nunca o endereço.
+export const quemPublicou = async (db: Banco) => new Set((await db<{ id: string }>("SELECT usuario_id AS id FROM apps WHERE publicado_em IS NOT NULL")).map((a) => a.id));
 
 // A Cobertura é a trilha mais cara e vem antes das outras duas.
 export const guardarSaldo = (disponivel: number, etapas: Pick<Etapa, "trilha" | "feitos" | "total">[]) =>
