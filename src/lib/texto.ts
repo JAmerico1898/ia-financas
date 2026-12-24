@@ -6,8 +6,8 @@ export type Fonte = { url: string; titulo: string; trechos: string[]; acesso: st
 export const hoje = () => new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 // Transforma a resposta em Markdown com as fontes numeradas: "frase [1]".
-// "anteriores" são as fontes que a página já tinha; os números delas não mudam.
-export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], data: string): { texto: string; fontes: Fonte[] } {
+// "anteriores" são as fontes que a página já tinha; os números delas não mudam. "textoAnterior" protege os links colados pelo aluno.
+export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], data: string, textoAnterior = ""): { texto: string; fontes: Fonte[] } {
   const fontes = anteriores.map((f) => ({ ...f, trechos: [...f.trechos] }));
   const partes: { texto: string; citacoes: Anthropic.TextCitation[] }[] = [];
   let ultimaBusca = 0, quebra = false;
@@ -25,6 +25,15 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
   const titulo = [...inteiro.matchAll(/^# .+/gm)].at(-1)?.index;
   let pular = titulo ?? partes.slice(0, ultimaBusca).reduce((n, p) => n + p.texto.length, 0);
 
+  const achados = new Map(content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? b.content.map((r) => [r.url, r.title] as const) : [])));
+  const registrar = (url: string, titulo: string | null | undefined, trecho?: string) => {
+    let i = fontes.findIndex((f) => f.url === url);
+    if (i < 0) i = fontes.push({ url, titulo: titulo || url, trechos: [], acesso: data }) - 1;
+    if (trecho && !fontes[i].trechos.includes(trecho)) fontes[i].trechos.push(trecho);
+    fontes[i].acesso = data;
+    return i + 1;
+  };
+
   let texto = "";
   for (const p of partes) {
     const resto = p.texto.slice(pular);
@@ -33,14 +42,13 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
     const numeros = new Set<number>();
     for (const c of p.citacoes) {
       if (c.type !== "web_search_result_location" || !/^https?:\/\//i.test(c.url)) continue;
-      let i = fontes.findIndex((f) => f.url === c.url);
-      if (i < 0) i = fontes.push({ url: c.url, titulo: c.title || c.url, trechos: [], acesso: data }) - 1;
-      if (!fontes[i].trechos.includes(c.cited_text)) fontes[i].trechos.push(c.cited_text);
-      fontes[i].acesso = data;
-      numeros.add(i + 1);
+      numeros.add(registrar(c.url, c.title, c.cited_text));
     }
     // Número de fonte escrito pelo Claude só vale se a página já tinha essa fonte.
-    const limpo = resto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : ""));
+    const limpo = resto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : ""))
+      // Link escrito pelo Claude só é fonte se o endereço veio da busca. Senão, fica o texto, que o destaque avisa.
+      .replace(/\[([^\[\]]{1,300})\]\(([^()\s]{1,2000})\)/g, (m, rotulo, url) => (
+        textoAnterior.includes(url) && /^https?:/i.test(url) ? m : achados.has(url) ? `${rotulo} [${registrar(url, achados.get(url))}]` : rotulo));
     const marcadores = [...numeros].map((n) => ` [${n}]`).join("");
     // O marcador entra antes dos espaços e da barra que fecha a célula.
     const semEspacos = limpo.trimEnd();
@@ -55,6 +63,8 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
 const BLOCOS = new Set(["p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "td", "th", "blockquote", "pre", "hr", "h1", "h2", "h3", "h4", "h5", "h6"]);
 const SEM_FRASE = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "thead", "pre"]);
 const NUMERO = /(?<![\p{L}\d])\d/u;
+const ENUMERACAO = /^\s*\d{1,2}[.)](?=\s|$)/;
+const DATA_OU_NORMA = /\d[\d.]*(?:\/[\d\p{L}]+)+|(?<!\d)(?:19|20)\d\d(?![\d.,%])/gu; // 03/mai, 118/2021, 2025
 const AVISADO = /\[(CVM|sem fonte|a preencher)\]/i;
 const ABREVIACAO = /(?:^|[\s(])(?:arts?|incs?|n|nº|pp?|págs?|caps?|sra?|dra?|cia|ltda|s\.a|av|fig|ex|aprox|mín|máx|vs|obs)$/i;
 
@@ -89,6 +99,8 @@ function frases(texto: string): [number, number][] {
   return cortes;
 }
 
+type Dispensa = "nada" | "datas" | "tudo";
+
 export function marcarFontes({ fontes }: { fontes: number }) {
   const temMarcador = (t: string) => AVISADO.test(t) || [...t.matchAll(/\[(\d+)\]/g)].some((m) => +m[1] >= 1 && +m[1] <= fontes);
   const temFonte = (nos: ElementContent[]) => { const { texto, links } = achatar(nos); return links.length > 0 || temMarcador(texto); };
@@ -104,11 +116,12 @@ export function marcarFontes({ fontes }: { fontes: number }) {
     });
   };
 
-  function trecho(nos: ElementContent[], dispensado: boolean): ElementContent[] {
+  function trecho(nos: ElementContent[], dispensa: Dispensa): ElementContent[] {
     const { texto, links } = achatar(nos);
-    const ruins = dispensado ? [] : frases(texto).filter(([i, f]) => {
+    const ruins = dispensa === "tudo" ? [] : frases(texto).filter(([i, f]) => {
       const frase = texto.slice(i, f);
-      return NUMERO.test(frase.replace(/\[\d+\]/g, "")) && !temMarcador(frase) && !links.some((l) => l >= i && l < f);
+      const semMarcador = frase.replace(ENUMERACAO, "").replace(/\[\d+\]/g, "");
+      return NUMERO.test(dispensa === "datas" ? semMarcador.replace(DATA_OU_NORMA, "") : semMarcador) && !temMarcador(frase) && !links.some((l) => l >= i && l < f);
     });
     let posicao = 0;
     const refazer = (n: ElementContent, emLink: boolean): ElementContent[] => {
@@ -131,16 +144,16 @@ export function marcarFontes({ fontes }: { fontes: number }) {
     return nos.flatMap((n) => refazer(n, false));
   }
 
-  function visitar(pai: Element | Root, dispensado = false) {
+  function visitar(pai: Element | Root, dispensa: Dispensa = "nada") {
     const novos: ElementContent[] = [];
     let corrido: ElementContent[] = [];
-    const fechar = () => { novos.push(...trecho(corrido, dispensado)); corrido = []; };
+    const fechar = () => { novos.push(...trecho(corrido, dispensa)); corrido = []; };
     for (const n of pai.children as ElementContent[]) {
       if (!ehBloco(n)) { corrido.push(n); continue; }
       fechar();
       const e = n as Element;
       if (e.tagName === "table") tabela(e);
-      else if (e.tagName !== "pre") visitar(e, SEM_FRASE.has(e.tagName));
+      else if (e.tagName !== "pre") visitar(e, SEM_FRASE.has(e.tagName) ? "tudo" : "nada");
       novos.push(e);
     }
     fechar();
@@ -148,15 +161,15 @@ export function marcarFontes({ fontes }: { fontes: number }) {
   }
 
   // Cada célula com número precisa de fonte. Vale também a coluna "Fonte" da linha.
-  // A primeira célula é o rótulo: basta que a linha tenha alguma fonte.
+  // Se a linha tem alguma fonte, o rótulo (primeira célula), as datas e os nomes de norma ficam cobertos por ela.
   function tabela(t: Element) {
     const linhas = (e: Element): Element[] => e.children.filter(ehElemento).flatMap((c) => (c.tagName === "tr" ? [c] : linhas(c)));
     const [cabecalho, ...corpo] = linhas(t).map((l) => l.children.filter(ehElemento));
     const colunaFonte = cabecalho?.findIndex((c) => /^\s*fontes?\b/i.test(achatar(c.children).texto)) ?? -1;
-    cabecalho?.forEach((c) => visitar(c, true));
+    cabecalho?.forEach((c) => visitar(c, "tudo"));
     for (const celulas of corpo) {
       const citadas = celulas.map((c) => temFonte(c.children));
-      celulas.forEach((c, i) => visitar(c, Boolean(citadas[colunaFonte]) || (i === 0 && citadas.includes(true))));
+      celulas.forEach((c, i) => visitar(c, citadas[colunaFonte] || (i === 0 && citadas.includes(true)) ? "tudo" : citadas.includes(true) ? "datas" : "nada"));
     }
   }
   return (raiz: Root) => visitar(raiz);

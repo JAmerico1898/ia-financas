@@ -25,7 +25,7 @@ const componentes: Components = {
 export function Texto({ texto, fontes }: { texto: string; fontes?: number }) {
   return (
     <div className="max-w-none break-words">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={fontes === undefined ? [] : [[marcarFontes, { fontes }]]} disallowedElements={["img"]} components={componentes}>{texto}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={fontes === undefined ? [] : [[marcarFontes, { fontes }]]} disallowedElements={["img"]} skipHtml components={componentes}>{texto}</ReactMarkdown>
     </div>
   );
 }

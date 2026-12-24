@@ -51,6 +51,10 @@ test("nenhum prompt sai com colchete por preencher", () => {
   for (const p of paginasDe(cob)) expect(promptPadrao(cob, p.chave).replaceAll("[a preencher]", ""), p.chave).not.toMatch(/\[/);
 });
 
+test("as regras dizem a data de hoje", () => {
+  expect(sistema(cob)).toContain(`Hoje é ${new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`);
+});
+
 test("as regras levam setor, empresas, citação e os números da CVM com os avisos", async () => {
   const s = sistema(cob);
   expect(s).toContain("Equatorial, Energisa, CPFL Energia");

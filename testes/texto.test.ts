@@ -56,6 +56,31 @@ test("endereço que não é http não vira fonte", () => {
   expect(montar(blocos(texto("# V\n\n"), texto("Um", cita("javascript:alert(1)"))), [], HOJE)).toEqual({ texto: "# V\n\nUm", fontes: [] });
 });
 
+const resultados = (...urls: string[]) => ({ type: "web_search_tool_result", content: urls.map((url) => ({ type: "web_search_result", url, title: `Título de ${url}` })) });
+
+test("link escrito pelo Claude vira fonte se veio da busca; senão, fica só o texto", () => {
+  const r = montar(blocos(resultados("https://a.com/x"), texto("# V\n\nVendeu [R$ 4 bi](https://a.com/x) e [R$ 5 bi](https://inventado.com). Ver [abaixo](#parte).")), [], HOJE);
+  expect(r.texto).toBe("# V\n\nVendeu R$ 4 bi [1] e R$ 5 bi. Ver abaixo.");
+  expect(r.fontes).toEqual([{ url: "https://a.com/x", titulo: "Título de https://a.com/x", trechos: [], acesso: HOJE }]);
+});
+
+test("na revisão, o link que o aluno colou continua na página", () => {
+  const antes = "Meu dado de 5% [ANEEL](https://aneel.gov.br/a).";
+  expect(montar(blocos(texto(`# V\n\n${antes}`)), [], HOJE, antes).texto).toBe(`# V\n\n${antes}`);
+});
+
+test("numeração em negrito não é frase com número", () => {
+  expect(destacados("**1.** Primeira consequência.\n\n**2)** Segunda.")).toEqual([]);
+});
+
+test("em linha com fonte, data e nome de norma não são destacados; valor sem fonte é", () => {
+  const t = (linha: string) => `| Item | Quando | Efeito |\n|---|---|---|\n${linha}`;
+  expect(destacados(t("| Alagoas | 03/mai | -6,79% [6] |"))).toEqual([]);
+  expect(destacados(t("| Etiqueta | Portaria Inmetro 118/2021 | Detalha [1] |"))).toEqual([]);
+  expect(destacados(t("| Meta | 7% em 2025 | -6,79% [6] |"))).toEqual(["7% em 2025"]);
+  expect(destacados(t("| Etiqueta | Portaria 118/2021 | Detalha |"))).toEqual(["Portaria 118/2021"]);
+});
+
 test("sequência longa de espaços não trava o servidor", () => {
   const vazio = " ".repeat(20_000);
   const inicio = performance.now();
@@ -115,6 +140,7 @@ test("os marcadores levam à fonte e aos números", () => {
 test("HTML, imagem e link perigoso no texto não chegam à tela", () => {
   const html = tela('<script>alert(1)</script> <img src=x onerror=alert(1)> ![x](https://rastreio.com/a.png) [clique](javascript:alert(1))');
   expect(html).not.toMatch(/<script|<img|href="javascript/);
+  expect(tela('## <a id="x"></a>Exemplo')).not.toContain("&lt;a");
 });
 
 // As páginas reais do protótipo: nenhum número escapa sem fonte e sem aviso.

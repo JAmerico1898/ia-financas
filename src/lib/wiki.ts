@@ -77,7 +77,7 @@ export async function gerar(db: Banco, cliente: Anthropic, usuarioId: string, c:
     const atual = modo === "gerar" ? null : await paginaDe(db, usuarioId, setor, chave);
     const r = await chamar(db, cliente, { usuarioId, trilha: "cobertura", etapa: `wiki:${chave}:${modo}`, ...chamada(c, modo, pedido.trim(), atual) }, undefined, aoChegar);
     if (!r.ok) return { ok: false, aviso: r.aviso };
-    const { texto, fontes } = montar(r.content, atual?.fontes ?? [], hoje());
+    const { texto, fontes } = montar(r.content, atual?.fontes ?? [], hoje(), atual?.texto);
     if (!texto || r.parada === "refusal") return { ok: false, aviso: "O Claude não escreveu a página. Mude o pedido e tente de novo. A chamada foi descontada do saldo." };
     await db(
       `WITH p AS (UPDATE paginas SET versao = (SELECT coalesce(max(numero), 0) + 1 FROM versoes WHERE ${ESTA}), estado = 'revisao' WHERE ${ESTA} RETURNING versao)

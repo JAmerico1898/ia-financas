@@ -207,7 +207,7 @@ function Fontes({ pagina }: { pagina: Pagina }) {
           <li key={f.n} id={`fonte-${f.n}`} value={f.n} className="scroll-mt-6 rounded-sm break-words target:bg-primary-fixed">
             [{f.n}] <a href={f.url} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{f.titulo}</a>
             <span className="text-muted-foreground"> · {new URL(f.url).hostname} · acesso em {f.acesso}</span>
-            <details className="text-muted-foreground"><summary className="cursor-pointer">Trecho que sustenta a frase</summary>{f.trechos.map((t) => <blockquote key={t} className="mt-1 border-l-2 pl-3">{t}</blockquote>)}</details>
+            {f.trechos.length > 0 && <details className="text-muted-foreground"><summary className="cursor-pointer">Trecho que sustenta a frase</summary>{f.trechos.map((t) => <blockquote key={t} className="mt-1 border-l-2 pl-3">{t}</blockquote>)}</details>}
           </li>
         ))}
       </ol>
