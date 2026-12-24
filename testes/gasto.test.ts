@@ -37,6 +37,19 @@ test("a reserva cresce com o tamanho do pedido e é menor sem busca", () => {
   expect(longo).toBeGreaterThan(curto + 0.2);
 });
 
+test("o Haiku custa 5 vezes mais quando o pedido passa de 100 mil tokens", () => {
+  expect(custoDe({ ...uso, entrada: 100_000, saida: 1000 }, "claude-haiku-5-5")).toBeCloseTo(0.0105, 9);
+  expect(custoDe({ ...uso, entrada: 90_000, leitura: 20_000, saida: 1000 }, "claude-haiku-5-5")).toBeCloseTo(0.0485, 9);
+  const pedido = (n: number) => reservaPara({ system: "", messages: [{ role: "user", content: "x".repeat(n) }], modelo: "claude-haiku-5-5", maximoDeSaida: 1000 });
+  expect(pedido(290_000)).toBeLessThan(0.013);
+  expect(pedido(310_000)).toBeGreaterThan(0.06);
+});
+
+test("a reserva acompanha o teto de saída da chamada", () => {
+  const com = (maximoDeSaida: number) => reservaPara({ system: "", messages: [], maximoDeSaida });
+  expect(com(30_000) - com(8000)).toBeCloseTo(0.22, 9);
+});
+
 test("aluno novo tem US$ 10", async () => {
   expect(await saldoDe(db, ana)).toEqual({ limite: 10, gasto: 0, reservado: 0, disponivel: 10 });
 });

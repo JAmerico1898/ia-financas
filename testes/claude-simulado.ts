@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import Anthropic from "@anthropic-ai/sdk";
 
 type Uso = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; buscas?: number; raciocinio?: number };
-export type Bloco = { busca: true } | { texto: string; citacoes?: { url: string; title: string; cited_text: string }[] };
+export type Bloco = { busca: true } | { texto: string; citacoes?: ({ url: string; title: string; cited_text: string } | { bloco: number; cited_text: string })[] };
 export type Resposta =
   | { tipo: "completa"; texto: string; blocos?: Bloco[]; uso: Uso; parada?: string; demora?: number }
   | { tipo: "cai-no-meio"; texto: string; entrada: number; buscas: number }
@@ -28,7 +28,7 @@ const escrever = (res: ServerResponse, i: number, texto: string) => {
 const escreverBloco = (res: ServerResponse, i: number, b: Bloco) => {
   if ("busca" in b) return busca(res, i);
   escrever(res, i, b.texto);
-  for (const c of b.citacoes ?? []) enviar(res, { type: "content_block_delta", index: i, delta: { type: "citations_delta", citation: { type: "web_search_result_location", encrypted_index: "x", ...c } } });
+  for (const c of b.citacoes ?? []) enviar(res, { type: "content_block_delta", index: i, delta: { type: "citations_delta", citation: "bloco" in c ? { type: "content_block_location", document_index: 0, document_title: null, start_block_index: c.bloco, end_block_index: c.bloco + 1, cited_text: c.cited_text } : { type: "web_search_result_location", encrypted_index: "x", ...c } } });
   enviar(res, { type: "content_block_stop", index: i });
 };
 

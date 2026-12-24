@@ -37,6 +37,13 @@ test("o pedido leva os tetos de saída e de buscas, com busca direta", async () 
   expect(sim.pedidos[0]).toMatchObject({ model: "claude-sonnet-5-6", max_tokens: 8000, tools: [{ name: "web_search", max_uses: 4, allowed_callers: ["direct"] }] });
 });
 
+test("modelo e teto de saída próprios da chamada, com o preço do modelo", async () => {
+  sim.fila.push({ tipo: "completa", texto: "ok", uso: { input_tokens: 10_000, output_tokens: 1000 } });
+  const r = await chamar(db, sim.cliente, { ...pagina(), buscas: 0, modelo: "claude-haiku-5-5", maximoDeSaida: 2000 });
+  expect(sim.pedidos[0]).toMatchObject({ model: "claude-haiku-5-5", max_tokens: 2000 });
+  expect(r.ok && r.custo).toBeCloseTo(0.0015, 9);
+});
+
 test("critério 12: com US$ 0,01 a chamada não sai e o app diz por quê", async () => {
   await mudarLimite(db, ana, 0.01);
   const r = await chamar(db, sim.cliente, pagina());

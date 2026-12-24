@@ -1,13 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Banco } from "./banco.ts";
 import { dolares } from "./formato.ts";
-import { custoDe, encerrar, MAXIMO_DE_SAIDA, reservaPara, reservar, saldoDe, type Trilha, type Uso } from "./gasto.ts";
+import { custoDe, encerrar, MAXIMO_DE_SAIDA, reservaPara, reservar, saldoDe, type Modelo, type Trilha, type Uso } from "./gasto.ts";
 
-export const MODELO = "claude-sonnet-5-6";
+export const MODELO: Modelo = "claude-sonnet-5-6"; // o padrão; o chat usa o Haiku
 const VOLTAS = 3; // a API pode pausar uma resposta longa e pedir que o app continue
 const PRAZO = 270_000; // ms; antes dos 300 segundos da Vercel, para haver tempo de registrar o gasto
 
-export type Pedido = { usuarioId: string; trilha: Trilha; etapa: string; system: string; messages: Anthropic.MessageParam[]; buscas?: number };
+export type Pedido = { usuarioId: string; trilha: Trilha; etapa: string; system: string; messages: Anthropic.MessageParam[]; buscas?: number; modelo?: Modelo; maximoDeSaida?: number };
 export type Evento = { busca: true } | { texto: string }; // o que a tela mostra enquanto a resposta chega
 export type Resultado =
   | { ok: true; content: Anthropic.ContentBlock[]; parada: Anthropic.StopReason | null; custo: number }
@@ -40,6 +40,7 @@ const somar = (a: Uso, b: Uso): Uso => ({
 });
 
 export async function chamar(db: Banco, cliente: Anthropic, p: Pedido, prazo = PRAZO, aoChegar: (e: Evento) => void = () => {}): Promise<Resultado> {
+  const modelo = p.modelo ?? MODELO;
   const reserva = reservaPara(p);
   const chamada = await reservar(db, p.usuarioId, { trilha: p.trilha, etapa: p.etapa, reserva });
   if (!chamada) {
@@ -55,8 +56,8 @@ export async function chamar(db: Banco, cliente: Anthropic, p: Pedido, prazo = P
     const signal = AbortSignal.timeout(prazo);
     for (let volta = 0; volta < VOLTAS; volta++) {
       const stream = cliente.messages.stream({
-        model: MODELO,
-        max_tokens: MAXIMO_DE_SAIDA,
+        model: modelo,
+        max_tokens: p.maximoDeSaida ?? MAXIMO_DE_SAIDA,
         output_config: { effort: "medium" },
         system: p.system,
         messages,
@@ -75,18 +76,18 @@ export async function chamar(db: Banco, cliente: Anthropic, p: Pedido, prazo = P
       uso = somar(uso, usoDe(r.usage));
       content.push(...r.content);
       parada = r.stop_reason;
-      if (parada !== "pause_turn" || custoDe(uso) > reserva / 2) break;
+      if (parada !== "pause_turn" || custoDe(uso, modelo) > reserva / 2) break;
       messages.push({ role: "assistant", content: r.content });
     }
   } catch (erro) {
     if (chegou) uso = somar(uso, usoParcial(chegou));
-    const custo = Math.min(custoDe(uso), reserva);
+    const custo = Math.min(custoDe(uso, modelo), reserva);
     await encerrar(db, chamada, custo ? "interrompida" : "falhou", uso, custo);
     // Só o tipo e o código: a mensagem da API pode repetir trechos do pedido.
     console.error("Falha na chamada ao Claude:", erro instanceof Error ? erro.constructor.name : "erro desconhecido", erro instanceof Anthropic.APIError ? erro.status ?? "" : "");
     return { ok: false, motivo: "falha", aviso: custo ? `O Claude parou no meio da resposta. O trecho gerado custou cerca de ${dolares(custo)}; o resto da reserva voltou ao seu saldo. Tente de novo.` : "O Claude não respondeu. Nada foi descontado do seu saldo. Tente de novo em alguns minutos." };
   }
-  const custo = custoDe(uso);
+  const custo = custoDe(uso, modelo);
   await encerrar(db, chamada, "concluida", uso, custo);
   return { ok: true, content, parada, custo };
 }

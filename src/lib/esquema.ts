@@ -1,3 +1,9 @@
+import { COMPARAVEIS } from "./esquemas/comparaveis.ts";
+import { CONTRATO } from "./esquemas/contrato.ts";
+import { CHAT } from "./esquemas/chat.ts";
+import { SKILL } from "./esquemas/skill.ts";
+import { APP } from "./esquemas/app.ts";
+
 export const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS usuarios (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -81,4 +87,4 @@ CREATE TABLE IF NOT EXISTS versoes (
   PRIMARY KEY (usuario_id, setor, chave, numero),
   FOREIGN KEY (usuario_id, setor, chave) REFERENCES paginas ON DELETE CASCADE
 );
-`;
+${COMPARAVEIS}${CONTRATO}${CHAT}${SKILL}${APP}`;

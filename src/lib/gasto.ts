@@ -8,17 +8,25 @@ export type Saldo = { limite: number; gasto: number; reservado: number; disponiv
 export const MAXIMO_DE_SAIDA = 8000; // tokens; a maior resposta do protótipo teve 5,1 mil
 const MINUTOS_DA_RESERVA = 10; // uma função da Vercel dura no máximo 5
 const LIMITE_MAXIMO = 200;
-// Claude Sonnet 5.6, US$ por token. A escrita e a leitura são do cache; a busca é por unidade.
-const PRECO = { entrada: 2e-6, escrita: 2.5e-6, leitura: 0.1e-6, saida: 10e-6, busca: 0.01 };
+// US$ por token. A escrita e a leitura são do cache; a busca é por unidade.
+const SONNET = { entrada: 2e-6, escrita: 2.5e-6, leitura: 0.1e-6, saida: 10e-6, busca: 0.01 };
+const HAIKU = { entrada: 0.1e-6, escrita: 0.125e-6, leitura: 0.01e-6, saida: 0.5e-6, busca: 0.01 };
+const HAIKU_LONGO = { entrada: 0.5e-6, escrita: 0.625e-6, leitura: 0.05e-6, saida: 2.5e-6, busca: 0.01 }; // pedido com mais de 100 mil tokens
+export type Modelo = "claude-sonnet-5-6" | "claude-haiku-5-5";
+const precoDe = (modelo: Modelo, tokensDoPedido: number) => (modelo === "claude-sonnet-5-6" ? SONNET : tokensDoPedido > 100_000 ? HAIKU_LONGO : HAIKU);
 // Reserva por busca: o preço dela mais 32 mil tokens de resultados. O medido foi de cerca de 9 mil.
-const RESERVA_POR_BUSCA = PRECO.busca + 32_000 * PRECO.escrita;
+const RESERVA_POR_BUSCA = SONNET.busca + 32_000 * SONNET.escrita;
 
 // O raciocínio já está na saída.
-export const custoDe = (u: Uso) => u.entrada * PRECO.entrada + u.escrita * PRECO.escrita + u.leitura * PRECO.leitura + u.saida * PRECO.saida + u.buscas * PRECO.busca;
+export function custoDe(u: Uso, modelo: Modelo = "claude-sonnet-5-6") {
+  const preco = precoDe(modelo, u.entrada + u.escrita + u.leitura);
+  return u.entrada * preco.entrada + u.escrita * preco.escrita + u.leitura * preco.leitura + u.saida * preco.saida + u.buscas * preco.busca;
+}
 
-export function reservaPara(p: { system: string; messages: Anthropic.MessageParam[]; buscas?: number }) {
+export function reservaPara(p: { system: string; messages: Anthropic.MessageParam[]; buscas?: number; modelo?: Modelo; maximoDeSaida?: number }) {
   const tokens = (p.system.length + JSON.stringify(p.messages).length) / 3;
-  return tokens * PRECO.escrita + MAXIMO_DE_SAIDA * PRECO.saida + (p.buscas ?? 0) * RESERVA_POR_BUSCA;
+  const preco = precoDe(p.modelo ?? "claude-sonnet-5-6", tokens);
+  return tokens * preco.escrita + (p.maximoDeSaida ?? MAXIMO_DE_SAIDA) * preco.saida + (p.buscas ?? 0) * RESERVA_POR_BUSCA;
 }
 
 // Reserva de chamada que nunca terminou, porque o servidor caiu: volta ao saldo.
