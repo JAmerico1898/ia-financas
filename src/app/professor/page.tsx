@@ -3,17 +3,25 @@ import { percentual } from "@/components/saldo";
 import { banco } from "@/lib/banco";
 import { dolares } from "@/lib/formato";
 import { gastoTotal, situacao } from "@/lib/gasto";
+import { progressoDe, resumoDaTurma, type Etapa } from "@/lib/progresso";
 import { exigirProfessor } from "@/lib/sessao";
 import { listarAlunos } from "@/lib/turma";
 import { AcoesDoAluno, Cadastro, LimiteDoAluno } from "./formularios";
 
 const quando = (data: Date | null) => data?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) ?? "Ainda não entrou";
 
+const TRILHAS = [["cobertura", "Cobertura"]] as const;
+const passos = (etapas: Etapa[], trilha: Etapa["trilha"]) => {
+  const da = etapas.filter((e) => e.trilha === trilha);
+  return `${da.reduce((n, e) => n + e.feitos, 0)} de ${da.reduce((n, e) => n + e.total, 0)}`;
+};
+
 export default async function Professor() {
   const usuario = await exigirProfessor();
   const db = await banco();
   const total = await gastoTotal(db);
   const alunos = await listarAlunos(db);
+  const progresso = await Promise.all(alunos.map((a) => progressoDe(db, a.id)));
   return (
     <>
       <Cabecalho usuario={usuario} />
@@ -28,22 +36,31 @@ export default async function Professor() {
           <h2 className="font-heading text-xl font-semibold">Alunos cadastrados: {alunos.length}</h2>
           <p className="mt-2">Gasto total do app: {dolares(total.gasto)}</p>
           <p className="text-sm text-muted-foreground">Inclui o seu uso e o de alunos removidos. Compare com o Console da Anthropic.{total.perdidas > 0 && ` Chamadas sem custo registrado, por queda do servidor: ${total.perdidas}.`}</p>
-          <div className="mt-3 overflow-x-auto rounded-lg border bg-card">
+          {alunos.length > 0 && (
+            <>
+              <h3 className="mt-6 font-heading font-semibold">Quantos concluíram cada etapa</h3>
+              <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                {resumoDaTurma(progresso).map((e) => <li key={e.id}>{e.nome}: <span className="font-medium tabular-nums">{e.concluiram} de {alunos.length}</span></li>)}
+              </ul>
+            </>
+          )}
+          <div className="mt-6 overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted">
-                <tr><th className="p-3 font-medium">E-mail</th><th className="p-3 font-medium">Último acesso</th><th className="p-3 font-medium">Gasto</th><th className="p-3 font-medium">Limite, em US$</th><th className="p-3 text-right font-medium">Ações</th></tr>
+                <tr><th className="p-3 font-medium">E-mail</th><th className="p-3 font-medium">Último acesso</th>{TRILHAS.map(([id, nome]) => <th key={id} className="p-3 font-medium">{nome}, passos</th>)}<th className="p-3 font-medium">Gasto</th><th className="p-3 font-medium">Limite, em US$</th><th className="p-3 text-right font-medium">Ações</th></tr>
               </thead>
               <tbody>
-                {alunos.map((a) => (
+                {alunos.map((a, i) => (
                   <tr key={a.id} className="border-t">
                     <td className="p-3">{a.email}</td>
                     <td className="p-3">{quando(a.ultimo_acesso)}</td>
+                    {TRILHAS.map(([id]) => <td key={id} className="p-3 whitespace-nowrap tabular-nums">{passos(progresso[i], id)}</td>)}
                     <td className={`p-3 whitespace-nowrap tabular-nums ${situacao(a) === "normal" ? "" : "font-semibold text-error"}`}>{dolares(a.gasto)} ({percentual(a)}%)</td>
                     <td className="p-3"><LimiteDoAluno id={a.id} email={a.email} limite={a.limite.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} /></td>
                     <td className="p-3"><AcoesDoAluno id={a.id} email={a.email} /></td>
                   </tr>
                 ))}
-                {!alunos.length && <tr><td colSpan={5} className="p-3 text-muted-foreground">Nenhum aluno cadastrado.</td></tr>}
+                {!alunos.length && <tr><td colSpan={5 + TRILHAS.length} className="p-3 text-muted-foreground">Nenhum aluno cadastrado.</td></tr>}
               </tbody>
             </table>
           </div>

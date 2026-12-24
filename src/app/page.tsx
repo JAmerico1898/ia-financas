@@ -5,17 +5,24 @@ import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
 import { coberturaDe } from "@/lib/cobertura";
 import { saldoDe } from "@/lib/gasto";
-import { paginasDe } from "@/lib/paginas";
+import { concluida, guardarSaldo, progressoDe, type Etapa } from "@/lib/progresso";
 import { exigirUsuario } from "@/lib/sessao";
-import { estados } from "@/lib/wiki";
+
+const Etapas = ({ etapas }: { etapas: Etapa[] }) => (
+  <ol className="mt-4 divide-y border-y">
+    {etapas.map((e) => (
+      <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+        <Link href={e.endereco} className="font-medium text-primary underline-offset-4 hover:underline">{e.nome}</Link>
+        <span className="text-sm text-muted-foreground tabular-nums">{concluida(e) ? "Concluída" : `${e.feitos} de ${e.total} ${e.id === "wiki" ? "páginas aprovadas" : "passos"}`}</span>
+      </li>
+    ))}
+  </ol>
+);
 
 export default async function Inicio() {
   const usuario = await exigirUsuario();
   const db = await banco();
-  const [cobertura, saldo] = await Promise.all([coberturaDe(db, usuario.id), saldoDe(db, usuario.id)]);
-  const paginas = cobertura ? paginasDe(cobertura) : [];
-  const situacao = cobertura ? await estados(db, usuario.id, cobertura.setor.id) : {};
-  const aprovadas = paginas.filter((p) => situacao[p.chave] === "aprovada").length;
+  const [cobertura, saldo, etapas] = await Promise.all([coberturaDe(db, usuario.id), saldoDe(db, usuario.id), progressoDe(db, usuario.id)]);
   return (
     <>
       <Cabecalho usuario={usuario} />
@@ -26,7 +33,7 @@ export default async function Inicio() {
           {cobertura ? (
             <>
               <p className="mt-2"><span className="font-medium">{cobertura.setor.nome}:</span> {cobertura.empresas.map((e) => e.nome).join(", ")}.</p>
-              <p className="mt-2 text-sm text-muted-foreground">Wiki: {aprovadas} de {paginas.length} páginas aprovadas.</p>
+              <Etapas etapas={etapas.filter((e) => e.trilha === "cobertura")} />
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href="/wiki" className={buttonVariants({ className: "h-11 px-6 text-base" })}>Abrir a wiki</Link>
                 <Link href="/dossie" className={buttonVariants({ variant: "secondary", className: "h-11 px-6 text-base" })}>Dossiê de empresa</Link>
@@ -41,7 +48,7 @@ export default async function Inicio() {
             </>
           )}
         </section>
-        <CartaoDeSaldo saldo={saldo} />
+        <CartaoDeSaldo saldo={saldo} guardar={guardarSaldo(saldo.disponivel, etapas)} />
       </main>
     </>
   );
