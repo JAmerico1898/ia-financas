@@ -66,7 +66,7 @@ export const custoMaximo = (c: Cobertura, p: Pagina | null, modo: Modo, material
 
 export type Gerada = { ok: true; aviso?: string } | { ok: false; aviso: string };
 
-export async function gerar(db: Banco, cliente: Anthropic, usuarioId: string, c: Cobertura, chave: string, { modo, pedido }: { modo: Modo; pedido: string }, aoChegar?: (e: Evento) => void): Promise<Gerada> {
+export async function gerar(db: Banco, cliente: Anthropic, usuarioId: string, c: Cobertura, chave: string, { modo, pedido }: { modo: Modo; pedido: string }, aoChegar?: (e: Evento) => void, conferirLinks = async (fontes: Fonte[], _conferidas: Fonte[]) => fontes): Promise<Gerada> {
   const setor = c.setor.id, qual = [usuarioId, setor, chave];
   if (!acharPagina(c, chave)) return { ok: false, aviso: "Esta página não faz parte da sua cobertura." };
   if (!pedido.trim()) return { ok: false, aviso: modo === "gerar" ? "Escreva o prompt." : "Escreva o que mudar." };
@@ -90,6 +90,7 @@ export async function gerar(db: Banco, cliente: Anthropic, usuarioId: string, c:
     let { texto, fontes } = montar(r.content, anteriores, hoje(), atual?.texto ?? material?.textos.join("\n\n"));
     if (material) ({ texto, fontes } = compactar(marcarNaoRevisado(texto, fontes, material), fontes));
     if (!texto || r.parada === "refusal") return { ok: false, aviso: "O Claude não escreveu a página. Mude o pedido e tente de novo. A chamada foi descontada do saldo." };
+    fontes = await conferirLinks(fontes, anteriores);
     await db(
       `WITH p AS (UPDATE paginas SET versao = (SELECT coalesce(max(numero), 0) + 1 FROM versoes WHERE ${ESTA}), estado = 'revisao' WHERE ${ESTA} RETURNING versao)
        INSERT INTO versoes (usuario_id, setor, chave, numero, origem, texto, fontes) SELECT $1, $2, $3, versao, $4, $5, $6::jsonb FROM p`,

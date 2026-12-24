@@ -287,3 +287,12 @@ test("remover a aluna apaga as páginas e mantém só o gasto", async () => {
   expect(await db("SELECT 1 FROM versoes")).toEqual([]);
   expect(await db("SELECT 1 FROM chamadas")).toHaveLength(1);
 });
+
+test("os links são conferidos antes de salvar, e só os novos", async () => {
+  await gerada();
+  responder({ texto: "# Visão do setor\n\nCresceu 5% [1]. " }, { texto: "Caiu 3%", citacoes: [cita("https://b.com")] }, { texto: "." });
+  let conferidas: string[] = [];
+  await gerar(db, sim.cliente, ana, cob, "visao", { modo: "pesquisar", pedido: "Atualize" }, undefined, async (fontes, antes) => { conferidas = antes.map((f) => f.url); return fontes.map((f) => (f.url === "https://b.com" ? { ...f, foraDoAr: true } : f)); });
+  expect(conferidas).toEqual(["https://a.com"]);
+  expect((await pagina())!.fontes.map((f) => [f.url, f.foraDoAr])).toEqual([["https://a.com", undefined], ["https://b.com", true]]);
+});
