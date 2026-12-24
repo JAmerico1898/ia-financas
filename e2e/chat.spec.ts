@@ -5,12 +5,12 @@ test("percurso do chat: só responde com a wiki, com link, aviso e histórico do
   test.setTimeout(90_000);
   await login(page, "professor@exemplo.com");
   await page.goto("/professor");
-  await page.getByLabel(/E-mails dos alunos/).fill("caio@exemplo.com, cris@exemplo.com");
+  await page.getByLabel(/E-mails dos alunos/).fill("caio.chat@exemplo.com, cris.chat@exemplo.com");
   await page.getByRole("button", { name: "Cadastrar" }).click();
-  await expect(page.locator("tr", { hasText: "caio@exemplo.com" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: "caio.chat@exemplo.com" })).toBeVisible();
 
   const caio = await (await browser.newContext()).newPage();
-  await login(caio, "caio@exemplo.com");
+  await login(caio, "caio.chat@exemplo.com");
   await caio.goto("/chat");
   await expect(caio).toHaveURL(/\/cobertura$/);
   await caio.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
@@ -92,7 +92,7 @@ test("percurso do chat: só responde com a wiki, com link, aviso e histórico do
 
   // critério 14: outro aluno, no mesmo setor, não vê a conversa
   const cris = await (await browser.newContext()).newPage();
-  await login(cris, "cris@exemplo.com");
+  await login(cris, "cris.chat@exemplo.com");
   await cris.goto("/cobertura");
   await cris.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await cris.getByRole("button", { name: "Salvar cobertura" }).click();
@@ -104,9 +104,9 @@ test("percurso do chat: só responde com a wiki, com link, aviso e histórico do
   expect((await cris.request.post("/chat/perguntar", { data: { pergunta: 5 } })).status()).toBe(400);
 
   // critério 12: sem saldo, recusa; a conversa continua legível
-  await page.getByLabel("Limite de caio@exemplo.com, em US$").fill("0");
-  await page.getByRole("button", { name: "Salvar limite de caio@exemplo.com" }).click();
-  await expect(page.locator("tr", { hasText: "caio@exemplo.com" }).getByRole("status")).toContainText("Limite salvo");
+  await page.getByLabel("Limite de caio.chat@exemplo.com, em US$").fill("0");
+  await page.getByRole("button", { name: "Salvar limite de caio.chat@exemplo.com" }).click();
+  await expect(page.locator("tr", { hasText: "caio.chat@exemplo.com" }).getByRole("status")).toContainText("Limite salvo");
   await perguntar("E agora?");
   await expect(caio.locator("main [role=alert]")).toContainText("Ela não foi feita");
   await expect(respostas).toHaveCount(6);

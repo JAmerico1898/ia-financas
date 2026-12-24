@@ -8,7 +8,7 @@ test("professor muda o limite; sem saldo, o aluno é avisado e continua lendo", 
   await page.getByRole("button", { name: "Cadastrar" }).click();
   const linha = page.locator("tr", { hasText: "caio@exemplo.com" });
   await expect(linha).toContainText("US$ 0,00 (0%)");
-  await expect(page.getByText("Gasto total do app: US$ 0,00")).toBeVisible();
+  await expect(page.getByText(/Gasto total do app: US\$ \d+,\d\d/)).toBeVisible();
 
   const limite = page.getByLabel("Limite de caio@exemplo.com, em US$");
   await expect(limite).toHaveValue("10,00");

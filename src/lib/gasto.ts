@@ -27,7 +27,7 @@ export function custoDe(u: Uso, modelo: Modelo = "claude-sonnet-5-6") {
 }
 
 export function reservaPara(p: { system: string; messages: Anthropic.MessageParam[]; buscas?: number; modelo?: Modelo; maximoDeSaida?: number }) {
-  const tokens = Buffer.byteLength(p.system + JSON.stringify(p.messages)) / BYTES_POR_TOKEN;
+  const tokens = new TextEncoder().encode(p.system + JSON.stringify(p.messages)).length / BYTES_POR_TOKEN;
   const preco = precoDe(p.modelo ?? "claude-sonnet-5-6", tokens);
   return tokens * preco.escrita + (p.maximoDeSaida ?? MAXIMO_DE_SAIDA) * preco.saida + (p.buscas ?? 0) * RESERVA_POR_BUSCA;
 }
