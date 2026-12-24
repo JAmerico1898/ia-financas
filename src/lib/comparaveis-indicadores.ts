@@ -1,0 +1,41 @@
+// O que se procura no release: cinco indicadores de toda empresa e até dois do setor.
+// A unidade é a da planilha; a que está no documento é convertida para ela.
+export type Indicador = { id: string; nome: string; unidade: string; pedido: string; definicao: string; cuidado: string };
+
+const DE_TODAS: Indicador[] = [
+  { id: "receita", nome: "Receita líquida informada", unidade: "R$ milhões", pedido: "receita líquida do exercício, no critério que a empresa destaca", definicao: "Receita líquida do exercício, como a empresa informa no release", cuidado: "Pode vir ajustada, por exemplo sem receita de construção" },
+  { id: "ebitda", nome: "EBITDA informado", unidade: "R$ milhões", pedido: "EBITDA ajustado ou recorrente do exercício; se a empresa não informar nenhum dos dois, o EBITDA contábil", definicao: "EBITDA do exercício, como a empresa informa no release, de preferência o ajustado", cuidado: "Cada empresa ajusta de um jeito: veja o critério na aba Dados brutos" },
+  { id: "divida", nome: "Dívida líquida informada", unidade: "R$ milhões", pedido: "dívida líquida consolidada no fim do exercício; se for caixa líquido, escreva o número com sinal de menos", definicao: "Dívida líquida no fim do exercício, no critério da empresa", cuidado: "Pode incluir derivativos e créditos, ou seguir o contrato com os credores (covenant)" },
+  { id: "alavancagem", nome: "Dívida líquida ÷ EBITDA informada", unidade: "x", pedido: "índice dívida líquida sobre EBITDA no fim do exercício", definicao: "O índice que a empresa divulga", cuidado: "Costuma seguir o critério dos covenants, e não o contábil" },
+  { id: "investimentos", nome: "Investimentos", unidade: "R$ milhões", pedido: "investimentos (capex) do exercício", definicao: "Investimentos (capex) do exercício, como a empresa informa", cuidado: "Algumas empresas somam aquisições ou separam “capex” de “investimentos”" },
+];
+
+const ind = (id: string, nome: string, unidade: string, definicao: string, cuidado: string): Indicador =>
+  ({ id, nome, unidade, pedido: `${nome}: ${definicao.charAt(0).toLowerCase()}${definicao.slice(1)}`, definicao, cuidado });
+const EXTERNO = "Parte da receita que vem de fora do Brasil";
+
+const DO_SETOR: Record<string, Indicador[]> = {
+  agro: [ind("agro-area", "Área plantada", "mil ha", "Área plantada na safra do exercício", "Culturas diferentes não se comparam por área")],
+  alimentos: [ind("alimentos-volume", "Volume de vendas", "mil t", "Toneladas vendidas no exercício", "Produtos de preço muito diferente têm o mesmo peso"), ind("alimentos-externo", "Receita no mercado externo", "%", EXTERNO, "Algumas empresas contam só exportação; outras, também as operações no exterior")],
+  varejo: [ind("varejo-sss", "Vendas nas mesmas lojas", "%", "Crescimento das vendas das lojas abertas há um ano ou mais", "O prazo para a loja entrar na conta varia, e a inflação está incluída"), ind("varejo-lojas", "Número de lojas", "lojas", "Lojas em operação no fim do exercício", "Confira se inclui franquias")],
+  construcao: [ind("construcao-lancamentos", "Lançamentos", "R$ milhões", "Valor geral de vendas (VGV) lançado no exercício", "Confira se é o valor total ou só a parte da empresa"), ind("construcao-vendas", "Vendas líquidas contratadas", "R$ milhões", "Vendas do exercício menos distratos", "Não é receita: a receita entra conforme a obra avança")],
+  educacao: [ind("educacao-alunos", "Alunos matriculados", "mil", "Alunos no fim do exercício", "Presencial e a distância têm mensalidades muito diferentes"), ind("educacao-evasao", "Evasão", "%", "Parte dos alunos que deixou o curso", "O período medido varia: semestre ou ano")],
+  energia: [ind("energia-dec", "DEC", "horas", "Horas sem energia por consumidor, no ano", "No grupo, a média esconde diferença grande entre distribuidoras"), ind("energia-fec", "FEC", "interrupções", "Número de interrupções por consumidor, no ano", "No grupo, a média esconde diferença grande entre distribuidoras")],
+  farmaceutico: [ind("farmaceutico-pd", "Pesquisa e desenvolvimento sobre receita", "%", "Gasto com pesquisa e desenvolvimento dividido pela receita líquida", "Confira se inclui a parte registrada como ativo")],
+  maquinas: [ind("maquinas-externo", "Receita no mercado externo", "%", EXTERNO, "Algumas empresas contam só exportação; outras, também as operações no exterior"), ind("maquinas-carteira", "Carteira de pedidos", "R$ milhões", "Pedidos contratados e ainda não entregues, no fim do exercício", "O prazo de entrega varia entre as empresas")],
+  metalurgia: [ind("metalurgia-volume", "Volume de vendas de aço", "mil t", "Toneladas de aço vendidas no exercício", "Aços longos, planos e especiais têm preços diferentes"), ind("metalurgia-uso", "Utilização da capacidade", "%", "Produção dividida pela capacidade instalada", "Confira se é de aço bruto ou de laminados")],
+  mineracao: [ind("mineracao-producao", "Volume de produção", "mil t", "Toneladas produzidas no exercício", "Minérios diferentes não se comparam por peso"), ind("mineracao-vendas", "Volume de vendas", "mil t", "Toneladas vendidas no exercício", "Minérios diferentes não se comparam por peso")],
+  papel: [ind("papel-volume", "Volume de vendas", "mil t", "Toneladas de celulose, papel e embalagens vendidas no exercício", "Celulose e papel têm preços diferentes"), ind("papel-custo", "Custo caixa da celulose", "R$/t", "Custo caixa de produção por tonelada de celulose", "Confira se inclui as paradas de manutenção")],
+  petroleo: [ind("petroleo-producao", "Produção média diária", "mil boe", "Barris de óleo equivalente por dia, na média do exercício", "Confira se é só a parte da empresa nos campos"), ind("petroleo-custo", "Custo de extração", "US$/boe", "Custo de extração por barril de óleo equivalente", "Confira se inclui afretamento e participações governamentais")],
+  quimica: [ind("quimica-uso", "Utilização da capacidade", "%", "Produção dividida pela capacidade instalada", "A empresa pode informar por planta ou por produto"), ind("quimica-volume", "Volume de vendas", "mil t", "Toneladas vendidas no exercício", "Produtos diferentes não se comparam por peso")],
+  saneamento: [ind("saneamento-perdas", "Perdas na distribuição", "%", "Parte da água distribuída que não é faturada ou medida", "Há mais de uma fórmula: por volume ou por ligação"), ind("saneamento-esgoto", "Cobertura de coleta de esgoto", "%", "Parte da população ou dos imóveis atendida com coleta", "Coleta não é o mesmo que tratamento")],
+  saude: [ind("saude-ocupacao", "Taxa de ocupação", "%", "Leitos ocupados divididos pelos leitos operacionais, na média do exercício", "Não se aplica a laboratórios"), ind("saude-leitos", "Leitos operacionais", "leitos", "Leitos em uso no fim do exercício", "Não se aplica a laboratórios")],
+  tecnologia: [ind("tecnologia-recorrente", "Receita recorrente sobre receita", "%", "Parte da receita que vem de assinaturas e contratos contínuos", "Cada empresa define o que é recorrente")],
+  telecom: [ind("telecom-acessos", "Acessos totais", "milhões", "Linhas e contratos ativos no fim do exercício", "Confira se soma celular, banda larga e máquinas"), ind("telecom-arpu", "Receita média por usuário móvel", "R$", "Receita mensal média por linha de celular (ARPU)", "Pré-pago e pós-pago têm valores diferentes")],
+  vestuario: [ind("vestuario-volume", "Volume de vendas", "milhões", "Pares ou peças vendidos no exercício", "Pares e peças não se comparam"), ind("vestuario-externo", "Receita no mercado externo", "%", EXTERNO, "Algumas empresas contam só exportação; outras, também as operações no exterior")],
+  transporte: [ind("transporte-tku", "Volume transportado", "bilhões de TKU", "Toneladas por quilômetro útil, no exercício", "Só para ferrovias"), ind("transporte-vep", "Tráfego em rodovias", "milhões de veículos equivalentes", "Veículos equivalentes pagantes no exercício", "Só para concessões de rodovias")],
+  turismo: [ind("turismo-unidades", "Número de unidades", "unidades", "Lojas, hotéis ou academias em operação no fim do exercício", "Confira se inclui franquias"), ind("turismo-clientes", "Clientes ativos", "mil", "Clientes ativos no fim do exercício", "Cada empresa define cliente ativo")],
+};
+
+export const indicadoresDe = (setor: string): Indicador[] => [...DE_TODAS, ...(DO_SETOR[setor] ?? [])];
+export const comUnidade = (i: Indicador) => `${i.nome} (${i.unidade})`;
