@@ -5,8 +5,8 @@ const env = { BANCO_LOCAL: "1", PROFESSOR_EMAIL: "professor@exemplo.com", ANTHRO
 // Cada projeto tem o seu servidor, com banco na memória próprio, e roda um teste por vez.
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/preparar.ts",
   workers: 2,
-  expect: { timeout: 10_000 }, // a primeira tela de cada servidor demora mais
   use: { channel: "chrome", screenshot: "only-on-failure" },
   projects: [
     { name: "geral", testIgnore: /(wiki|protecao|provisorio)\.spec\.ts/, workers: 1, use: { baseURL: "http://localhost:3210" } },

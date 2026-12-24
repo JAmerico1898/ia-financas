@@ -10,7 +10,7 @@ Aplicativo do curso de IA para Finanças.
 
 - `npm test`: regras
 - `npm run tipos`: tipos
-- `npm run e2e`: percurso no Chrome, com um servidor para a wiki e outro para o resto
+- `npm run e2e`: percurso no Chrome, em três servidores: wiki, acesso provisório e o resto. Cada arquivo usa alunos próprios
 
 Os testes usam um Claude simulado (`testes/claude-simulado.ts`), sem custo. `testes/simultaneo.test.ts` sobe um Postgres temporário no computador.
 
@@ -33,6 +33,18 @@ A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o
 - `src/lib/word.ts`: converte o Markdown em Word, com os mesmos avisos "sem fonte" da tela e as fontes no fim.
 
 As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude. Baixar não gasta saldo.
+
+## Os outros módulos
+
+Cada um tem as suas tabelas em `src/lib/esquemas/`, a sua tela em `src/app/` e uma função de progresso, reunidas em `src/lib/progresso.ts` para a tela inicial e o painel do professor.
+
+- **Comparáveis** (`comparaveis*.ts`): lê o release em PDF, confere cada número no texto e monta o Excel só com fórmulas. Os indicadores de cada setor estão em `comparaveis-indicadores.ts`.
+- **Contrato** (`contrato*.ts`): monta o quadro de obrigações. Linha sem número de cláusula não entra, e o aluno confere cinco sorteadas.
+- **Use sua cobertura** (`chat.ts`): responde só com a wiki do aluno, usando o Haiku. Resposta sem página citada é descartada.
+- **Minha Skill** (`skill*.ts`): escreve o `SKILL.md`, testa em outro caso, com e sem a skill, e entrega o ZIP.
+- **Meu App** (`app*.ts`): do spec ao `index.html`. `app-isolado.ts` abre o app do aluno sem rede nem acesso à sessão; `app-publicar.ts` confere o GitHub e a Vercel.
+
+O PDF é lido no navegador (`pdf.ts`); só o texto das páginas vai ao servidor.
 
 ## Dados da CVM
 
