@@ -88,4 +88,4 @@ CREATE TABLE IF NOT EXISTS versoes (
   PRIMARY KEY (usuario_id, setor, chave, numero),
   FOREIGN KEY (usuario_id, setor, chave) REFERENCES paginas ON DELETE CASCADE
 );
-${COMPARAVEIS}${CONTRATO}${CHAT}${SKILL}${APP}${CEREBRO}`;
+${COMPARAVEIS}${CONTRATO}${SKILL}${APP}${CEREBRO}${CHAT}`;

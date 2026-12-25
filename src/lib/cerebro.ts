@@ -34,9 +34,9 @@ export async function criarCerebro(db: Banco, usuarioId: string, p: { modelo: Mo
   return criado ? null : "Você já tem um cérebro. Baixe e apague antes de começar outro.";
 }
 
-// O gasto fica: ele está em "chamadas", que não depende do cérebro.
+// A conversa vai junto. O gasto fica: ele está em "chamadas", que não depende do cérebro.
 export async function apagarCerebro(db: Banco, usuarioId: string): Promise<string | null> {
-  const [apagado] = await db("DELETE FROM cerebros WHERE usuario_id = $1 RETURNING id", [usuarioId]);
+  const [apagado] = await db("WITH c AS (DELETE FROM cerebros WHERE usuario_id = $1 RETURNING id), q AS (DELETE FROM chat_perguntas USING c WHERE usuario_id = $1 AND setor = c.id::text) SELECT id FROM c", [usuarioId]);
   return apagado ? null : SEM_CEREBRO;
 }
 

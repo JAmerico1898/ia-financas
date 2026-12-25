@@ -23,7 +23,7 @@ const ETAPAS: (Omit<Etapa, "feitos" | "total"> & { medir: (db: Banco, usuarioId:
   { id: "wiki", nome: "Wiki", trilha: "cobertura", endereco: "/wiki", medir: progressoWiki },
   { id: "comparaveis", nome: "Comparáveis", trilha: "cobertura", endereco: "/comparaveis", medir: progressoComparaveis },
   { id: "contrato", nome: "Contrato", trilha: "cobertura", endereco: "/contrato", medir: progressoContrato },
-  { id: "chat", nome: "Use sua cobertura", trilha: "cobertura", endereco: "/chat", medir: progressoChat },
+  { id: "chat", nome: "Perguntar", trilha: "cobertura", endereco: "/chat", medir: progressoChat },
   { id: "skill", nome: "Minha Skill", trilha: "skill", endereco: "/skill", medir: progressoSkill },
   { id: "app", nome: "Meu App", trilha: "app", endereco: "/meu-app", medir: progressoApp },
 ];

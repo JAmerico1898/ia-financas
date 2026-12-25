@@ -56,17 +56,17 @@ test("três trilhas independentes, e a wiki segue de uma página à outra sem vo
 
   // até o fim da trilha só com "Próxima"
   const visitadas: string[] = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 9; i++) {
     await nina.getByRole("link", { name: /^Próxima: / }).click();
     await nina.waitForURL((u) => !visitadas.includes(u.pathname) && u.pathname !== "/wiki/receita");
     visitadas.push(new URL(nina.url()).pathname);
   }
-  expect(visitadas.slice(-3)).toEqual(["/comparaveis", "/contrato", "/chat"]);
+  expect(visitadas.slice(-2)).toEqual(["/comparaveis", "/contrato"]);
   await expect(nina.getByRole("link", { name: "Falta fazer: Como o negócio ganha dinheiro" })).toBeVisible();
 
   // o card retoma do ponto certo
   await nina.goto("/");
-  await expect(nina.getByText("2 de 13 passos feitos")).toBeVisible();
+  await expect(nina.getByText("2 de 12 passos feitos")).toBeVisible();
   await nina.getByRole("link", { name: "Continuar: Meu Segundo Cérebro" }).click();
   await expect(nina).toHaveURL(/\/wiki\/receita$/);
 

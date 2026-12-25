@@ -26,10 +26,9 @@ test("de uma página da wiki se vai direto à seguinte, e da última aos compar�
   await cobrir();
   const t = await trilhaDe(db, ana, "cobertura");
   expect(vizinhas(t, "/wiki/visao")).toMatchObject({ anterior: { endereco: "/cobertura" }, proxima: { nome: "Como o negócio ganha dinheiro", endereco: "/wiki/receita" } });
-  expect(vizinhas(t, t.telas.at(-4)!.endereco).proxima?.endereco).toBe("/comparaveis");
+  expect(vizinhas(t, t.telas.at(-3)!.endereco).proxima?.endereco).toBe("/comparaveis");
   expect(vizinhas(t, "/comparaveis").proxima?.endereco).toBe("/contrato");
-  expect(vizinhas(t, "/contrato").proxima?.endereco).toBe("/chat");
-  expect(vizinhas(t, "/chat").proxima).toBeUndefined();
+  expect(vizinhas(t, "/contrato").proxima).toBeUndefined(); // o chat agora lê o cérebro
   expect(vizinhas(t, "/numeros")).toEqual({});
 });
 
@@ -37,7 +36,7 @@ test("continuar abre a primeira tela que falta", async () => {
   await cobrir();
   await aprovar("visao");
   const t = await trilhaDe(db, ana, "cobertura");
-  expect(t).toMatchObject({ feitos: 2, total: 12 });
+  expect(t).toMatchObject({ feitos: 2, total: 11 });
   expect(pendente(t)?.endereco).toBe("/wiki/receita");
 });
 
@@ -62,5 +61,6 @@ test("a barra do cérebro tem os sete passos, e continuar leva ao primeiro que f
   expect(vizinhas(depois, "/cerebro/fontes").anterior?.endereco).toBe("/cerebro/assunto");
   expect(vizinhas(depois, "/cerebro/estrutura").proxima?.endereco).toBe("/cerebro/paginas");
   expect(vizinhas(depois, "/cerebro/paginas").proxima?.endereco).toBe("/cerebro/nova-fonte");
-  expect(vizinhas(depois, "/cerebro/nova-fonte").proxima?.endereco).toBe("/cerebro/levar");
+  expect(vizinhas(depois, "/cerebro/nova-fonte").proxima?.endereco).toBe("/chat");
+  expect(vizinhas(depois, "/chat").proxima?.endereco).toBe("/cerebro/levar");
 });

@@ -2,7 +2,6 @@
 import { progressoApp } from "./app.ts";
 import type { Banco } from "./banco.ts";
 import { passosDoCerebro } from "./cerebro.ts";
-import { progressoChat } from "./chat.ts";
 import { coberturaDe } from "./cobertura.ts";
 import { progressoComparaveis } from "./comparaveis.ts";
 import { progressoContrato } from "./contrato.ts";
@@ -27,15 +26,14 @@ const PASSOS = {
 };
 
 async function cobertura(db: Banco, usuarioId: string): Promise<Pick<Andamento, "telas" | "passos" | "consultas">> {
-  const [c, ...etapas] = await Promise.all([coberturaDe(db, usuarioId), progressoComparaveis(db, usuarioId), progressoContrato(db, usuarioId), progressoChat(db, usuarioId)]);
-  const [comparaveis, contrato, chat] = etapas.map((e) => e.total > 0 && e.feitos === e.total);
+  const [c, ...etapas] = await Promise.all([coberturaDe(db, usuarioId), progressoComparaveis(db, usuarioId), progressoContrato(db, usuarioId)]);
+  const [comparaveis, contrato] = etapas.map((e) => e.total > 0 && e.feitos === e.total);
   const situacao = c ? await estados(db, usuarioId, c.setor.id) : {};
   const wiki: Tela[] = c ? paginasDe(c).map((p) => ({ nome: p.titulo, endereco: `/wiki/${p.chave}`, feita: situacao[p.chave] === "aprovada" })) : [{ nome: "Wiki", endereco: "/wiki", feita: false }];
   const setor = { nome: "Setor e empresas", endereco: "/cobertura", feita: Boolean(c) };
   const depois = [
     { nome: "Comparáveis", endereco: "/comparaveis", feita: comparaveis },
     { nome: "Contrato", endereco: "/contrato", feita: contrato },
-    { nome: "Use sua cobertura", endereco: "/chat", feita: chat },
   ];
   return {
     consultas: c ? [{ nome: "Números", endereco: "/numeros" }, { nome: "Dossiê", endereco: "/dossie" }] : [],
@@ -54,21 +52,21 @@ export async function trilhaDe(db: Banco, usuarioId: string, id: Trilha): Promis
   return { id, nome, telas: [{ nome, endereco, feita: feitos === total }], passos: PASSOS[id].map((p, i) => ({ nome: p, feito: i < feitos })), feitos, total };
 }
 
-// Os sete passos do cérebro. Sem endereço, a tela do passo ainda não existe.
-const PASSOS_DO_CEREBRO: { nome: string; endereco?: string }[] = [
+// Os sete passos do cérebro.
+const PASSOS_DO_CEREBRO: { nome: string; endereco: string }[] = [
   { nome: "Assunto", endereco: "/cerebro/assunto" },
   { nome: "Fontes", endereco: "/cerebro/fontes" },
   { nome: "Estrutura", endereco: "/cerebro/estrutura" },
   { nome: "Páginas", endereco: "/cerebro/paginas" },
   { nome: "Nova fonte", endereco: "/cerebro/nova-fonte" },
-  { nome: "Perguntar e revisar" },
+  { nome: "Perguntar e revisar", endereco: "/chat" },
   { nome: "Levar", endereco: "/cerebro/levar" },
 ];
 
 export async function trilhaDoCerebro(db: Banco, usuarioId: string): Promise<Andamento> {
   const feitos = await passosDoCerebro(db, usuarioId);
   const passos = PASSOS_DO_CEREBRO.map((p, i) => ({ ...p, feito: feitos[i] }));
-  const telas = passos.flatMap(({ nome, endereco, feito }) => (endereco ? [{ nome, endereco, feita: feito }] : []));
+  const telas = passos.map(({ nome, endereco, feito }) => ({ nome, endereco, feita: feito }));
   return { id: "cobertura", nome: "Meu Segundo Cérebro", telas, passos, feitos: feitos.filter(Boolean).length, total: feitos.length };
 }
 
