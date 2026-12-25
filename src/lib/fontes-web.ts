@@ -1,16 +1,17 @@
 // Procurar fontes na internet e guardar o texto delas. Quem abre o endereço é a ferramenta da API, nunca o servidor do app.
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Banco } from "./banco.ts";
-import { cerebroDe, SEM_CEREBRO } from "./cerebro.ts";
+import { cerebroDe, SEM_CEREBRO, type Cerebro } from "./cerebro.ts";
 import { chamar, TOKENS_POR_PAGINA } from "./claude.ts";
 import { emBlocos, enderecoDaWeb, guardarFonte, impedimento, limparTexto, MAXIMO_DA_FONTE, type Bloco, type Guardada, type TipoDeFonte } from "./fontes.ts";
+import { PAGINAS_POR_PDF } from "./fontes-pedido.ts";
 import { simples } from "./formato.ts";
+import { reservaPara } from "./gasto.ts";
 import { lerPdf } from "./pdf.ts";
 
 export type Sugestao = { titulo: string; url: string; tipo: TipoDeFonte; motivo: string; pdf: boolean };
 
 export const MAXIMO_DO_PEDIDO = 500;
-export const PAGINAS_POR_PDF = 100;
 const BUSCAS = 4;
 const MAXIMO_DE_SUGESTOES = 12;
 const TIPOS_DA_WEB: TipoDeFonte[] = ["oficial", "empresa", "artigo", "noticia"];
@@ -38,16 +39,21 @@ Só as linhas, uma por página, sem comentário antes nem depois:
 endereço | tipo | título | motivo
 O tipo é oficial (governo, regulador, lei), empresa, artigo (estudo ou texto técnico) ou noticia. O motivo é uma frase curta sobre por que a página serve.`;
 
+const pedidoDeBusca = (c: Cerebro, pedido: string) => ({
+  system: SISTEMA_DE_BUSCA, buscas: BUSCAS,
+  messages: [{ role: "user" as const, content: `Assunto da base: ${c.assunto}\nPara que vai servir: ${c.objetivo}\n\nProcure: ${pedido}` }],
+});
+
+// O máximo que a busca pode reservar, com o pedido mais longo que o app aceita.
+export const custoDeProcurar = (c: Cerebro) => Math.ceil(reservaPara(pedidoDeBusca(c, "ç".repeat(MAXIMO_DO_PEDIDO))) * 100) / 100;
+
 export async function procurar(db: Banco, cliente: Anthropic, usuarioId: string, bruto: string): Promise<{ ok: true; sugestoes: Sugestao[] } | { ok: false; aviso: string }> {
   const pedido = bruto.trim();
   if (!pedido) return { ok: false, aviso: "Escreva o que procurar." };
   if (pedido.length > MAXIMO_DO_PEDIDO) return { ok: false, aviso: `O pedido passa de ${MAXIMO_DO_PEDIDO} letras.` };
   const cerebro = await cerebroDe(db, usuarioId);
   if (!cerebro) return { ok: false, aviso: SEM_CEREBRO };
-  const r = await chamar(db, cliente, {
-    usuarioId, trilha: "cobertura", etapa: "cerebro:procurar", system: SISTEMA_DE_BUSCA, buscas: BUSCAS,
-    messages: [{ role: "user", content: `Assunto da base: ${cerebro.assunto}\nPara que vai servir: ${cerebro.objetivo}\n\nProcure: ${pedido}` }],
-  });
+  const r = await chamar(db, cliente, { usuarioId, trilha: "cobertura", etapa: "cerebro:procurar", ...pedidoDeBusca(cerebro, pedido) });
   if (!r.ok) return { ok: false, aviso: r.aviso };
 
   const achados = new Map(r.content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? b.content.map((x) => [enderecoDaWeb(x.url), x] as const) : [])));

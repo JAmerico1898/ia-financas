@@ -1,0 +1,30 @@
+import type { Responder } from "../claude.ts";
+
+const PAGINAS = [
+  { url: "https://sono.example.org/revisao", title: "Revisão sobre sono", tipo: "artigo", motivo: "Reúne 40 estudos." },
+  { url: "https://saude.example.gov/guia", title: "Guia oficial do sono", tipo: "oficial", motivo: "É o documento original." },
+  { url: "https://fechado.example.com/noticia", title: "Notícia fechada", tipo: "noticia", motivo: "Dados recentes." },
+  { url: "https://sono.example.org/relatorio.pdf", title: "Relatório em PDF", tipo: "oficial", motivo: "Traz as tabelas." },
+];
+const uso = { input_tokens: 9000, output_tokens: 300 };
+
+// O que o Claude simulado responde aos pedidos deste módulo; null se o pedido não é dele.
+export const responder: Responder = (texto, pedido) => {
+  const ferramenta = (pedido.tools as { name: string }[] | undefined)?.[0]?.name;
+  if (ferramenta === "web_fetch") {
+    const url = /https?:\S+/.exec(texto)![0];
+    if (url.includes("fechado")) return { tipo: "completa", texto: "", uso, blocos: [{ leitura: { url, erro: "url_not_accessible" } }, { texto: "Não consegui." }] };
+    return { tipo: "completa", texto: "", uso, demora: 700, blocos: [
+      { leitura: { url, titulo: "Título da página", texto: `# Sono e memória\n\nVeja [o estudo](https://x.example/1). ${"O sono profundo consolida a memória do dia. ".repeat(60)}` } },
+      { texto: "A página resume o que se sabe sobre sono e memória." },
+    ] };
+  }
+  if (ferramenta === "web_search" && texto.includes("\nProcure: ")) {
+    if (texto.includes("FALHE")) return { tipo: "erro", status: 400 };
+    return { tipo: "completa", texto: "", uso: { ...uso, buscas: 2 }, demora: 700, blocos: [
+      { busca: true, resultados: PAGINAS.map(({ url, title }) => ({ url, title })) },
+      { texto: [...PAGINAS, { url: "https://inventado.example.com", title: "Página inventada", tipo: "artigo", motivo: "x" }].map((p) => `${p.url} | ${p.tipo} | ${p.title} | ${p.motivo}`).join("\n") },
+    ] };
+  }
+  return null;
+};

@@ -51,6 +51,33 @@ export async function salvarRegras(db: Banco, usuarioId: string, brutas: string)
   return mudou || (await cerebroDe(db, usuarioId)) ? null : SEM_CEREBRO;
 }
 
+// ---- Passos ----
+
+export const FONTES_PARA_COMECAR = 3; // sem contar a da CVM
+const PERGUNTAS_DO_PASSO = 3;
+
+// O que já está feito, na ordem dos passos da tela. A pergunta conta se foi respondida com páginas deste cérebro.
+export async function passosDoCerebro(db: Banco, usuarioId: string): Promise<boolean[]> {
+  const [c] = await db<{ fontes: number; estrutura: boolean; paginas: boolean; nova: boolean; perguntas: number; revisou: boolean; baixou: boolean }>(
+    `SELECT (SELECT count(*)::int FROM cerebro_fontes WHERE cerebro_id = c.id AND tipo <> 'cvm') AS fontes,
+       estrutura_aprovada AS estrutura,
+       estrutura_aprovada AND coalesce((SELECT bool_and(estado = 'aceita') FROM cerebro_paginas WHERE cerebro_id = c.id AND inicial), false) AS paginas,
+       EXISTS (SELECT 1 FROM cerebro_mudancas WHERE cerebro_id = c.id AND tipo = 'fonte' AND situacao = 'decidida') AS nova,
+       (SELECT count(*)::int FROM chat_perguntas WHERE usuario_id = $1 AND setor = c.id::text AND tipo = 'wiki') AS perguntas,
+       EXISTS (SELECT 1 FROM cerebro_registro WHERE cerebro_id = c.id AND tipo = 'revisao') AS revisou,
+       baixado_em IS NOT NULL AS baixou
+     FROM cerebros c WHERE usuario_id = $1`,
+    [usuarioId],
+  );
+  if (!c) return Array(7).fill(false);
+  return [true, c.fontes >= FONTES_PARA_COMECAR, c.estrutura, c.paginas, c.nova, c.perguntas >= PERGUNTAS_DO_PASSO && c.revisou, c.baixou];
+}
+
+export async function progressoCerebro(db: Banco, usuarioId: string): Promise<{ feitos: number; total: number }> {
+  const passos = await passosDoCerebro(db, usuarioId);
+  return { feitos: passos.filter(Boolean).length, total: passos.length };
+}
+
 // ---- Registro ----
 
 export async function registrar(db: Banco, cerebroId: string, r: { tipo: TipoDeRegistro; titulo: string; linhas: string[]; comentario?: string }): Promise<void> {

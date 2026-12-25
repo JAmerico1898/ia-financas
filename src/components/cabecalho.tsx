@@ -7,7 +7,6 @@ import { TRILHAS, type Andamento } from "@/lib/trilhas";
 
 const item = "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap";
 const link = `${item} text-primary hover:bg-muted aria-[current]:bg-primary aria-[current]:font-medium aria-[current]:text-primary-foreground`;
-const CONSULTAS = [["Números", "/numeros"], ["Dossiê", "/dossie"]];
 
 // Fora de uma trilha, a barra leva às três. Dentro, mostra só os passos dela.
 export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?: Andamento; aqui?: string }) {
@@ -45,9 +44,9 @@ export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?
                     );
                   })}
                 </ol>
-                {trilha.id === "cobertura" && trilha.passos[0].feito && (
+                {Boolean(trilha.consultas?.length) && (
                   <ul aria-label="Consultas" className="flex gap-x-1 sm:ml-auto">
-                    {CONSULTAS.map(([nome, endereco]) => <li key={endereco}><Link href={endereco} aria-current={endereco === aqui ? "page" : undefined} className={link}>{nome}</Link></li>)}
+                    {trilha.consultas!.map(({ nome, endereco }) => <li key={endereco}><Link href={endereco} aria-current={endereco === aqui ? "page" : undefined} className={link}>{nome}</Link></li>)}
                   </ul>
                 )}
               </>

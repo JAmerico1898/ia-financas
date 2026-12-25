@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
 import { salvarCobertura } from "../src/lib/cobertura.ts";
-import { pendente, trilhaDe, vizinhas } from "../src/lib/trilhas.ts";
+import { criarCerebro } from "../src/lib/cerebro.ts";
+import { pendente, trilhaDe, trilhaDoCerebro, vizinhas } from "../src/lib/trilhas.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
 
@@ -47,4 +48,16 @@ test("cada trilha só traz os próprios passos", async () => {
     expect(t.passos).toHaveLength(6);
     expect(new Set(t.telas.map((x) => x.endereco))).toEqual(new Set([endereco]));
   }
+});
+
+test("a barra do cérebro tem os sete passos, e continuar leva ao primeiro que falta", async () => {
+  const antes = await trilhaDoCerebro(db, ana);
+  expect(antes.passos.map((p) => p.nome)).toEqual(["Assunto", "Fontes", "Estrutura", "Páginas", "Nova fonte", "Perguntar e revisar", "Levar"]);
+  expect(antes).toMatchObject({ nome: "Meu Segundo Cérebro", feitos: 0, total: 7 });
+  expect(pendente(antes)?.endereco).toBe("/cerebro/assunto");
+  await criarCerebro(db, ana, { modelo: "outro", assunto: "Sono", objetivo: "Aula" });
+  const depois = await trilhaDoCerebro(db, ana);
+  expect(depois.feitos).toBe(1);
+  expect(pendente(depois)?.endereco).toBe("/cerebro/fontes");
+  expect(vizinhas(depois, "/cerebro/fontes").anterior?.endereco).toBe("/cerebro/assunto");
 });

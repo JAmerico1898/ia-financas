@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
 import { cerebroDe, criarCerebro, registroDe, salvarRegras } from "../src/lib/cerebro.ts";
-import { emBlocos, fontesDe, guardarFonte, limparTexto, paginasQueCitam, retirarFonte, slugLivre, type Bloco, type TipoDeFonte } from "../src/lib/fontes.ts";
+import { emBlocos, fontesDe, guardarFonte, limparTexto, listaDeFontes, paginasQueCitam, retirarFonte, slugLivre, type Bloco, type TipoDeFonte } from "../src/lib/fontes.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
 
@@ -205,4 +205,26 @@ test("não existe função que altere o texto de uma fonte guardada", async () =
   expect(await fontesDe(db, cerebro)).toEqual([antes]);
   const codigo = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(`src/${f}`, "utf8"));
   for (const c of codigo) expect(c).not.toMatch(/UPDATE\s+cerebro_fontes|cerebro_fontes[^;`]*DO UPDATE/i);
+});
+
+// ---- Lista para a tela ----
+
+test("a lista traz tamanho, avisos e o começo, sem o texto inteiro", async () => {
+  await guardar("Longa", { url: "https://x.com/a", resumo: "Resumo do Claude.", cortada: true });
+  await guardar("Curta", { blocos: [{ rotulo: "página 1", texto: "Só um menu." }, { rotulo: "página 2", texto: "E um rodapé." }] });
+  const lista = await listaDeFontes(db, cerebro);
+  const letras = LONGO[0].texto.length;
+  expect(lista).toMatchObject([
+    { titulo: "Longa", url: "https://x.com/a", tipo: "artigo", letras, cortada: true, quaseSemTexto: false, resumo: "Resumo do Claude." },
+    { titulo: "Curta", url: null, letras: 23, cortada: false, quaseSemTexto: true, resumo: "", comeco: "Só um menu. E um rodapé." }, // sem o Claude, o resumo seria o próprio começo
+  ]);
+  expect(lista[0].comeco.startsWith("O sono consolida a memória. O sono")).toBe(true);
+  expect(lista[0].comeco.length).toBeLessThanOrEqual(400);
+  expect(lista[0]).not.toHaveProperty("blocos");
+  expect(lista[0].acesso).toMatch(/^\d{4}-\d\d-\d\d$/);
+});
+
+test("fonte longa enviada também não repete o começo como resumo", async () => {
+  await guardar("Longa enviada");
+  expect((await listaDeFontes(db, cerebro))[0].resumo).toBe("");
 });

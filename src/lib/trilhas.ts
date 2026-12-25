@@ -1,6 +1,7 @@
 // As três trilhas são independentes. Aqui fica a ordem das telas de cada uma, que o cabeçalho, a tela inicial e os botões "Próxima" seguem.
 import { progressoApp } from "./app.ts";
 import type { Banco } from "./banco.ts";
+import { passosDoCerebro } from "./cerebro.ts";
 import { progressoChat } from "./chat.ts";
 import { coberturaDe } from "./cobertura.ts";
 import { progressoComparaveis } from "./comparaveis.ts";
@@ -12,7 +13,7 @@ import { estados } from "./wiki.ts";
 
 export type Tela = { nome: string; endereco: string; feita: boolean };
 // `passos` vai na barra da trilha; sem endereço, só mostra o andamento.
-export type Andamento = { id: Trilha; nome: string; telas: Tela[]; passos: { nome: string; endereco?: string; feito: boolean }[]; feitos: number; total: number };
+export type Andamento = { id: Trilha; nome: string; telas: Tela[]; passos: { nome: string; endereco?: string; feito: boolean }[]; feitos: number; total: number; consultas?: { nome: string; endereco: string }[] };
 
 export const TRILHAS: { id: Trilha; nome: string; endereco: string }[] = [
   { id: "cobertura", nome: "Meu Segundo Cérebro", endereco: "/wiki" },
@@ -25,7 +26,7 @@ const PASSOS = {
   app: ["Ideia", "Spec", "Critérios", "Plano", "Testar", "Aprovar"],
 };
 
-async function cobertura(db: Banco, usuarioId: string): Promise<Pick<Andamento, "telas" | "passos">> {
+async function cobertura(db: Banco, usuarioId: string): Promise<Pick<Andamento, "telas" | "passos" | "consultas">> {
   const [c, ...etapas] = await Promise.all([coberturaDe(db, usuarioId), progressoComparaveis(db, usuarioId), progressoContrato(db, usuarioId), progressoChat(db, usuarioId)]);
   const [comparaveis, contrato, chat] = etapas.map((e) => e.total > 0 && e.feitos === e.total);
   const situacao = c ? await estados(db, usuarioId, c.setor.id) : {};
@@ -37,6 +38,7 @@ async function cobertura(db: Banco, usuarioId: string): Promise<Pick<Andamento, 
     { nome: "Use sua cobertura", endereco: "/chat", feita: chat },
   ];
   return {
+    consultas: c ? [{ nome: "Números", endereco: "/numeros" }, { nome: "Dossiê", endereco: "/dossie" }] : [],
     telas: [setor, ...wiki, ...depois],
     passos: [setor, { nome: "Wiki", endereco: "/wiki", feita: wiki.every((p) => p.feita) }, ...depois].map(({ feita, ...p }) => ({ ...p, feito: feita })),
   };
@@ -50,6 +52,24 @@ export async function trilhaDe(db: Banco, usuarioId: string, id: Trilha): Promis
   }
   const { feitos, total } = await (id === "skill" ? progressoSkill : progressoApp)(db, usuarioId);
   return { id, nome, telas: [{ nome, endereco, feita: feitos === total }], passos: PASSOS[id].map((p, i) => ({ nome: p, feito: i < feitos })), feitos, total };
+}
+
+// Os sete passos do cérebro. Sem endereço, a tela do passo ainda não existe.
+const PASSOS_DO_CEREBRO: { nome: string; endereco?: string }[] = [
+  { nome: "Assunto", endereco: "/cerebro/assunto" },
+  { nome: "Fontes", endereco: "/cerebro/fontes" },
+  { nome: "Estrutura" },
+  { nome: "Páginas" },
+  { nome: "Nova fonte" },
+  { nome: "Perguntar e revisar" },
+  { nome: "Levar" },
+];
+
+export async function trilhaDoCerebro(db: Banco, usuarioId: string): Promise<Andamento> {
+  const feitos = await passosDoCerebro(db, usuarioId);
+  const passos = PASSOS_DO_CEREBRO.map((p, i) => ({ ...p, feito: feitos[i] }));
+  const telas = passos.flatMap(({ nome, endereco, feito }) => (endereco ? [{ nome, endereco, feita: feito }] : []));
+  return { id: "cobertura", nome: "Meu Segundo Cérebro", telas, passos, feitos: feitos.filter(Boolean).length, total: feitos.length };
 }
 
 export const pendente = (t: Pick<Andamento, "telas">, menos?: string) => t.telas.find((x) => !x.feita && x.endereco !== menos);

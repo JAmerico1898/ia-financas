@@ -6,6 +6,8 @@ import { simples } from "./formato.ts";
 
 export const TIPOS_DE_FONTE = ["oficial", "empresa", "artigo", "noticia", "anotacao", "cvm"] as const;
 export type TipoDeFonte = (typeof TIPOS_DE_FONTE)[number];
+export const TIPOS_DO_ALUNO = TIPOS_DE_FONTE.filter((t) => t !== "cvm") as TipoDeFonte[]; // o da CVM é só do app
+export const NOME_DO_TIPO: Record<TipoDeFonte, string> = { oficial: "Documento oficial", empresa: "Empresa", artigo: "Artigo", noticia: "Notícia", anotacao: "Anotação minha", cvm: "Dados da CVM" };
 export type Bloco = { rotulo: string; texto: string }; // rotulo: "página 3" ou "trecho 7"
 export type FonteBruta = { id: string; slug: string; titulo: string; url: string | null; tipo: TipoDeFonte; acesso: string; resumo: string; blocos: Bloco[]; cortada: boolean };
 export type Guardada = { ok: true; id: string; aviso?: string } | { ok: false; aviso: string };
@@ -123,6 +125,23 @@ export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: st
 
 export const fontesDe = (db: Banco, cerebroId: string) =>
   db<FonteBruta>("SELECT id, slug, titulo, url, tipo, to_char(acesso, 'YYYY-MM-DD') AS acesso, resumo, blocos, cortada FROM cerebro_fontes WHERE cerebro_id = $1 ORDER BY criada_em, slug", [cerebroId]);
+
+export type FonteDaLista = Omit<FonteBruta, "blocos"> & { letras: number; quaseSemTexto: boolean; comeco: string };
+
+// Para a tela: tudo, menos o texto inteiro. "resumo" vem vazio se for só o começo do texto, que a tela já mostra.
+export async function listaDeFontes(db: Banco, cerebroId: string): Promise<FonteDaLista[]> {
+  const fontes = await db<Omit<FonteBruta, "blocos"> & { letras: number; inicio: string }>(
+    `SELECT id, slug, titulo, url, tipo, to_char(acesso, 'YYYY-MM-DD') AS acesso, resumo, cortada, t.letras, coalesce(t.inicio, '') AS inicio
+     FROM cerebro_fontes, LATERAL (
+       SELECT coalesce(sum(length(b ->> 'texto')), 0)::int AS letras, left(string_agg(b ->> 'texto', ' ' ORDER BY i), $2) AS inicio FROM jsonb_array_elements(blocos) WITH ORDINALITY AS x(b, i)
+     ) t WHERE cerebro_id = $1 ORDER BY criada_em, slug`,
+    [cerebroId, COMECO * 3],
+  );
+  return fontes.map(({ inicio, ...f }) => {
+    const comeco = emUmaLinha(inicio, COMECO);
+    return { ...f, resumo: f.resumo === comeco ? "" : f.resumo, quaseSemTexto: f.letras < MINIMO_DE_TEXTO, comeco };
+  });
+}
 
 // ---- Retirar ----
 

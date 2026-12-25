@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
-import { apagarCerebro, cerebroDe, criarCerebro, registrar, registroDe, salvarRegras } from "../src/lib/cerebro.ts";
+import { apagarCerebro, cerebroDe, criarCerebro, passosDoCerebro, progressoCerebro, registrar, registroDe, salvarRegras } from "../src/lib/cerebro.ts";
 import { MODELOS, REGRAS_FIXAS, type Modelo } from "../src/lib/cerebro-modelos.ts";
 import { ESQUEMA } from "../src/lib/esquema.ts";
 import { encerrar, reservar, saldoDe } from "../src/lib/gasto.ts";
@@ -126,4 +126,53 @@ test("o esquema roda duas vezes sem erro e mantém as tabelas da versão 1", asy
   for (const comando of ESQUEMA.replace(/--.*$/gm, "").split(";").filter((c) => c.trim())) await db(comando);
   expect(await db("SELECT texto FROM versoes")).toEqual([{ texto: "texto antigo" }]);
   expect((await cerebroDe(db, ana))!.assunto).toBe("Sono e memória");
+});
+
+// ---- Passos ----
+
+test("os sete passos, um a um, com o que completa cada um", async () => {
+  const feitos = async () => (await passosDoCerebro(db, ana)).map(Number).join("");
+  expect(await feitos()).toBe("0000000");
+  await criarCerebro(db, ana, SONO);
+  const { id } = (await cerebroDe(db, ana))!;
+  expect(await feitos()).toBe("1000000");
+
+  const guardar = (slug: string, tipo = "artigo") => db("INSERT INTO cerebro_fontes (cerebro_id, slug, titulo, tipo, blocos) VALUES ($1, $2, $2, $3, '[]')", [id, slug, tipo]);
+  await guardar("cvm", "cvm"); await guardar("a"); await guardar("b");
+  expect(await feitos()).toBe("1000000"); // a da CVM é do app, e não do aluno
+  await guardar("c");
+  expect(await feitos()).toBe("1100000");
+
+  await db("INSERT INTO cerebro_paginas (cerebro_id, slug, titulo, pergunta, ordem, versao, estado) VALUES ($1, 'p', 'P', '?', 1, 1, 'aceita'), ($1, 'q', 'Q', '?', 2, 1, 'revisao')", [id]);
+  await db("UPDATE cerebros SET estrutura_aprovada = true WHERE id = $1", [id]);
+  expect(await feitos()).toBe("1110000");
+  await db("INSERT INTO cerebro_paginas (cerebro_id, slug, titulo, pergunta, ordem, inicial, estado) VALUES ($1, 'nova', 'Nova', '?', 3, false, 'revisao')", [id]); // veio depois: não conta
+  await db("UPDATE cerebro_paginas SET estado = 'aceita' WHERE slug = 'q'");
+  expect(await feitos()).toBe("1111000");
+
+  await db("INSERT INTO cerebro_mudancas (cerebro_id, tipo) VALUES ($1, 'fonte')", [id]);
+  await db("INSERT INTO cerebro_mudancas (cerebro_id, tipo, situacao) VALUES ($1, 'revisao', 'decidida')", [id]);
+  expect(await feitos()).toBe("1111000");
+  await db("UPDATE cerebro_mudancas SET situacao = 'decidida'");
+  expect(await feitos()).toBe("1111100");
+
+  const perguntar = (tipo: string, onde = id) => db("INSERT INTO chat_perguntas (usuario_id, setor, pergunta, tipo) VALUES ($1, $2, '?', $3)", [ana, onde, tipo]);
+  await perguntar("wiki"); await perguntar("wiki"); await perguntar("fora"); await perguntar("wiki", "energia");
+  await registrar(db, id, { tipo: "revisao", titulo: "Revisão", linhas: [] });
+  expect(await feitos()).toBe("1111100");
+  await perguntar("wiki");
+  expect(await feitos()).toBe("1111110");
+  await db("DELETE FROM cerebro_registro WHERE tipo = 'revisao'");
+  expect(await feitos()).toBe("1111100"); // três perguntas sem revisão não bastam
+
+  await db("UPDATE cerebros SET baixado_em = now() WHERE id = $1", [id]);
+  expect(await feitos()).toBe("1111101");
+  expect(await progressoCerebro(db, ana)).toEqual({ feitos: 6, total: 7 });
+  expect(await progressoCerebro(db, bia)).toEqual({ feitos: 0, total: 7 });
+});
+
+test("estrutura aprovada sem nenhuma página não completa o passo das páginas", async () => {
+  await criarCerebro(db, ana, SONO);
+  await db("UPDATE cerebros SET estrutura_aprovada = true");
+  expect(await passosDoCerebro(db, ana)).toEqual([true, false, true, false, false, false, false]);
 });

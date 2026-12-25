@@ -5,6 +5,7 @@ import { responder as contrato } from "./respostas/contrato.ts";
 import { responder as chat } from "./respostas/chat.ts";
 import { responder as skill } from "./respostas/skill.ts";
 import { responder as app } from "./respostas/app.ts";
+import { responder as cerebro } from "./respostas/cerebro.ts";
 
 // texto: tudo o que o aluno e o app escreveram no pedido, sem o system.
 export type Responder = (texto: string, pedido: Record<string, unknown>) => Resposta | null;
@@ -13,7 +14,7 @@ const uso = { input_tokens: 6, cache_creation_input_tokens: 36_000, output_token
 await claudeSimulado(3211, (pedido) => {
   const conteudos = (pedido.messages as { content: string | { type: string; text?: string }[] }[]).map((m) => m.content);
   const texto = conteudos.map((c) => (typeof c === "string" ? c : c.map((b) => b.text ?? "").join("\n"))).join("\n");
-  for (const responder of [comparaveis, contrato, chat, skill, app]) {
+  for (const responder of [cerebro, comparaveis, contrato, chat, skill, app]) {
     const r = responder(texto, pedido);
     if (r) return r;
   }

@@ -11,7 +11,7 @@ export function Continuidade({ trilha, aqui }: { trilha: Andamento; aqui: string
   const { anterior, proxima } = vizinhas(trilha, aqui);
   const falta = pendente(trilha, aqui);
   const feita = trilha.telas.find((t) => t.endereco === aqui)?.feita;
-  const [rotulo, destino] = proxima ? [`Próxima: ${proxima.nome}`, proxima.endereco] : falta ? [`Falta fazer: ${falta.nome}`, falta.endereco] : feita ? ["Trilha concluída: voltar ao início", "/"] : [];
+  const [rotulo, destino] = proxima ? [`Próxima: ${proxima.nome}`, proxima.endereco] : falta ? [`Falta fazer: ${falta.nome}`, falta.endereco] : trilha.feitos === trilha.total ? ["Trilha concluída: voltar ao início", "/"] : [];
   if (!anterior && !destino) return null;
   return (
     <nav aria-label="Continuar na trilha" className="mt-10 flex flex-wrap justify-between gap-3 border-t pt-6">

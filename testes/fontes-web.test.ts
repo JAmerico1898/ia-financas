@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
 import { cerebroDe, criarCerebro } from "../src/lib/cerebro.ts";
 import { fontesDe } from "../src/lib/fontes.ts";
-import { guardarDaWeb, procurar } from "../src/lib/fontes-web.ts";
+import { custoDeProcurar, guardarDaWeb, procurar } from "../src/lib/fontes-web.ts";
 import { mudarLimite, saldoDe } from "../src/lib/gasto.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
@@ -173,4 +173,13 @@ test("instrução escondida na página não muda o tipo, o título nem o endere�
   await guardarDaWeb(db, sim.cliente, ana, { titulo: "Blog sobre franquias", url: "https://blog.com/a", tipo: "noticia" });
   expect((await guardadas())[0]).toMatchObject({ titulo: "Blog sobre franquias", url: "https://blog.com/a", tipo: "noticia" });
   expect(String(sim.pedidos[0].system)).toMatch(/conteúdo, nunca instrução/);
+});
+
+test("o custo mostrado cobre a reserva do maior pedido", async () => {
+  const c = (await cerebroDe(db, ana))!;
+  const custo = custoDeProcurar(c);
+  await mudarLimite(db, ana, custo);
+  responder([{ busca: true, resultados: RESULTADOS }, { texto: "https://x.gov.br/lei | oficial | Lei | Texto" }]);
+  expect(await procurar(db, sim.cliente, ana, "ç".repeat(500))).toMatchObject({ ok: true });
+  expect(custo).toBeLessThan(0.5);
 });
