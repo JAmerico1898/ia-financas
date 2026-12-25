@@ -12,6 +12,7 @@ import type { Sugestao } from "@/lib/fontes-web";
 import { dolares } from "@/lib/formato";
 import { RESERVA_PARA_LER } from "@/lib/gasto";
 import { lerPdf } from "@/lib/pdf";
+import { enviar } from "../acao";
 
 const AO_MESMO_TEMPO = 4;
 const CONFIRMACAO = "Não há dados confidenciais, de cliente, de empregador, de saúde nem dados pessoais de terceiros";
@@ -19,15 +20,6 @@ const COMECO = 400; // letras
 const campo = "mt-1.5 h-11 bg-card font-normal";
 type Resposta = { ok: true; aviso?: string } | { ok: false; aviso: string };
 
-async function enviar<T extends object>(url: string, corpo: object): Promise<T | { ok: false; aviso: string; caiu?: boolean }> {
-  try {
-    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
-    if (r.ok) return await r.json();
-    return { ok: false, aviso: r.status === 401 ? "Sua sessão terminou. Entre de novo." : r.status === 413 ? "Esta fonte é grande demais. Escolha uma parte dela." : "O app não respondeu. Recarregue a página e tente de novo." };
-  } catch {
-    return { ok: false, caiu: true, aviso: "A conexão caiu. Recarregue e confira a lista de fontes antes de tentar de novo." };
-  }
-}
 const guardar = (corpo: object) => enviar<Guardada>("/cerebro/fontes/guardar", corpo);
 
 function Aviso({ resposta }: { resposta: Resposta | null }) {

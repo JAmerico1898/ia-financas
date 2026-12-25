@@ -15,3 +15,14 @@ export function useAcao() {
   });
   return { erro, ocupado, fazer };
 }
+
+// Pedido a uma rota do app, que responde em JSON. "caiu": não se sabe se o trabalho terminou.
+export async function enviar<T extends object>(url: string, corpo: object): Promise<T | { ok: false; aviso: string; caiu?: boolean }> {
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
+    if (r.ok) return await r.json();
+    return { ok: false, aviso: r.status === 401 ? "Sua sessão terminou. Entre de novo." : r.status === 413 ? "Esta fonte é grande demais. Escolha uma parte dela." : "O app não respondeu. Recarregue a página e tente de novo." };
+  } catch {
+    return { ok: false, caiu: true, aviso: "A conexão caiu. Recarregue e confira o que ficou pronto antes de tentar de novo." };
+  }
+}

@@ -379,7 +379,8 @@ test("páginas: escrever todas, citação, o que falta, editar, mudar e aceitar"
 
   // levar: a pasta e o Word, sem custo; baixar completa o passo
   await lia.goto("/cerebro"); // leva ao passo que falta
-  await expect(lia).toHaveURL(/\/cerebro\/levar$/);
+  await expect(lia).toHaveURL(/\/cerebro\/nova-fonte$/);
+  await lia.goto("/cerebro/levar");
   await expect(lia.getByText(/saem marcadas/)).toHaveCount(0);
   await expect(lia.locator("header nav li", { hasText: "Levar" })).not.toContainText("(feito)");
   const baixar = async (nome: string) => {
@@ -401,7 +402,159 @@ test("páginas: escrever todas, citação, o que falta, editar, mudar e aceitar"
   expect((await lia.request.post("/cerebro/paginas/memoria/gerar", { data: { modo: "outro" } })).status()).toBe(400);
 });
 
+test("nova fonte: plano, propostas, antes e agora, aceitar uma, recusar outra e registro", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await login(page, "professor@exemplo.com");
+  await page.goto("/professor");
+  await page.getByLabel(/E-mails dos alunos/).fill("nina.cerebro@exemplo.com");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.locator("tr", { hasText: "nina.cerebro@exemplo.com" })).toBeVisible();
+  const nina = await (await browser.newContext()).newPage();
+  await login(nina, "nina.cerebro@exemplo.com");
+  await nina.goto("/cerebro/nova-fonte"); // sem cérebro, volta ao primeiro passo
+  await expect(nina).toHaveURL(/\/cerebro\/assunto$/);
+  await nina.getByLabel("Outro assunto").check();
+  await nina.getByLabel("2. Sobre o que é?").fill("Sono e memória");
+  await nina.getByLabel("3. Para que você vai usar?").fill("Preparar uma aula");
+  await nina.getByRole("button", { name: "Criar meu cérebro" }).click();
+  await expect(nina).toHaveURL(/\/cerebro\/fontes$/);
+  const guardar = async (titulo: string) => {
+    const texto = Array.from({ length: 30 }, (_, i) => `Parágrafo ${i + 1} de ${titulo}: o sono consolida a memória. ${"Dormir ajuda a lembrar. ".repeat(12)}`).join("\n\n");
+    expect((await (await nina.request.post("/cerebro/fontes/guardar", { data: { titulo, tipo: "artigo", texto, confirmou: true } })).json()).ok).toBe(true);
+  };
+  for (const titulo of ["Artigo um", "Artigo dois", "Artigo três"]) await guardar(titulo);
+  expect((await (await nina.request.post("/cerebro/estrutura/propor")).json()).ok).toBe(true);
+
+  // antes de escrever as páginas, a tela diz o que falta
+  await nina.goto("/cerebro/nova-fonte");
+  await expect(nina.getByText(/^Aprove a estrutura e escreva as páginas/)).toBeVisible();
+  await semFalhasCriticas(nina);
+  await nina.goto("/cerebro/estrutura");
+  await nina.getByRole("button", { name: "Aprovar a estrutura" }).click();
+  await expect(nina.getByText(/^Estrutura aprovada\./)).toBeVisible();
+  await Promise.all(["visao-geral", "fases-do-sono", "memoria", "o-que-fazer-na-aula", "perguntas-em-aberto"].map(async (slug) => expect((await nina.request.post(`/cerebro/paginas/${slug}/gerar`, { data: { modo: "gerar" } })).ok()).toBe(true)));
+  await nina.goto("/cerebro/paginas");
+  await nina.getByRole("button", { name: "Marcar todas" }).click();
+  await nina.getByRole("button", { name: "Aceitar as 5 marcadas" }).click();
+  await expect(nina.getByText("5 de 5 páginas aceitas")).toBeVisible();
+
+  // incluir a fonte na própria tela; sem relação: nenhuma página muda
+  await nina.goto("/cerebro"); // leva ao passo que falta
+  await expect(nina).toHaveURL(/\/cerebro\/nova-fonte$/);
+  await nina.getByLabel("Colar um texto").check();
+  await nina.getByLabel("Título", { exact: true }).fill("Sem relação");
+  await nina.getByLabel("Texto", { exact: true }).fill("Receita de bolo. ".repeat(120));
+  await nina.getByLabel(CONFIRMACAO).filter({ visible: true }).check();
+  await nina.getByRole("button", { name: "Guardar o texto" }).click();
+  const fonte = (titulo: string) => nina.getByRole("listitem").filter({ has: nina.getByRole("heading", { name: titulo }) });
+  await expect(fonte("Sem relação")).toContainText(/no máximo, US\$ 0,\d\d/);
+  await nina.getByRole("button", { name: "Comparar Sem relação com as páginas" }).click();
+  await expect(nina).toHaveURL(/\/cerebro\/mudancas\/[\w-]+$/, { timeout: 15_000 });
+  await expect(nina.getByText("Nenhuma página muda com esta fonte.")).toBeVisible();
+  await semFalhasCriticas(nina);
+
+  // o plano: contradição primeiro, com as duas fontes; recarregar no meio não perde nada
+  await guardar("Estudo novo");
+  await nina.goto("/cerebro/nova-fonte");
+  await expect(fonte("Sem relação")).toHaveCount(0);
+  await semFalhasCriticas(nina);
+  await nina.screenshot({ path: "test-results/cerebro-nova-fonte.png", fullPage: true });
+  await cabeNaTela(nina, "cerebro-nova-fonte-celular.png");
+  await nina.getByRole("button", { name: "Comparar Estudo novo com as páginas" }).click();
+  await expect(nina.getByText(/O Claude está comparando/)).toBeVisible();
+  await nina.reload();
+  await nina.getByRole("link", { name: "Ver a mudança" }).click({ timeout: 15_000 });
+  const contradicao = nina.getByRole("region", { name: "Contradições" });
+  await expect(contradicao.getByRole("listitem")).toHaveCount(1);
+  await expect(contradicao).toContainText("Está escrito em Memória: “O sono consolida a memória”. Fonte: Artigo três.");
+  await expect(contradicao).toContainText("A fonte nova diz: “O efeito só aparece com mais de 6 horas de sono.” Fonte: Estudo novo.");
+  const marcas = nina.getByRole("region", { name: /^(O que mudaria|Ainda sem proposta)$/ }).getByRole("checkbox");
+  await expect(marcas).toHaveCount(4);
+  await expect(marcas.first()).toHaveAccessibleName("Memória"); // a da contradição
+  await nina.getByRole("checkbox", { name: "O que fazer na aula" }).uncheck();
+  await expect(nina.getByText(/Estas 3 propostas custam, juntas, no máximo, US\$ 0,\d\d/)).toBeVisible();
+  await semFalhasCriticas(nina);
+  await nina.screenshot({ path: "test-results/cerebro-plano.png", fullPage: true });
+  await cabeNaTela(nina, "cerebro-plano-celular.png");
+
+  // as propostas chegam uma a uma; recarregar no meio e continuar
+  await nina.getByRole("button", { name: "Escrever 3 propostas" }).click();
+  await expect(nina.getByText(/Escrevendo a proposta de Memória/)).toBeVisible();
+  await nina.reload();
+  const proposta = (titulo: string) => nina.getByRole("article", { name: titulo });
+  await expect(proposta("Memória")).toBeVisible({ timeout: 15_000 });
+  await expect(proposta("Fases do sono")).toHaveCount(0);
+  await expect(marcas).toHaveCount(3);
+  await nina.getByRole("checkbox", { name: "O que fazer na aula" }).uncheck();
+  await nina.getByRole("button", { name: "Escrever 2 propostas" }).click();
+  await expect(proposta("Sonecas (página nova)")).toBeVisible({ timeout: 20_000 });
+
+  // antes e agora, por escrito; a citação abre o trecho; nada mudou ainda
+  await expect(proposta("Memória").getByText("Antes dizia")).toHaveCount(1);
+  await expect(proposta("Memória")).toContainText("Adultos dormem 7 horas.");
+  await expect(proposta("Memória")).toContainText("Agora diz");
+  await expect(proposta("Memória")).toContainText("Adultos dormem de 7 a 9 horas [3].");
+  await proposta("Memória").getByRole("button", { name: "Fonte 3" }).first().click();
+  await expect(nina.getByRole("dialog")).toContainText("Estudo novo");
+  await nina.keyboard.press("Escape");
+  const outra = await nina.context().newPage();
+  await outra.goto("/cerebro/paginas/memoria");
+  await expect(outra.locator("article")).toContainText("Adultos dormem 7 horas");
+  await outra.goto("/cerebro"); // a mudança que espera aparece na entrada
+  await expect(outra.getByRole("link", { name: "Ver a mudança" })).toBeVisible();
+  await expect(outra.getByRole("button", { name: /^Comparar/ })).toHaveCount(0);
+  await semFalhasCriticas(outra);
+  await outra.screenshot({ path: "test-results/cerebro-mudanca-espera.png", fullPage: true });
+
+  // aceitar uma, recusar outra; a que falta decidir é apontada
+  const decidir = (titulo: string, o: "Aceitar" | "Recusar") => proposta(titulo).getByRole("radio", { name: o }).check();
+  await decidir("Memória", "Aceitar");
+  await decidir("Fases do sono", "Recusar");
+  await expect(nina.getByRole("button", { name: "Concluir" })).toBeDisabled();
+  await expect(nina.getByText("Falta decidir: Sonecas.")).toBeVisible();
+  await decidir("Sonecas (página nova)", "Aceitar");
+  await semFalhasCriticas(nina);
+  await nina.screenshot({ path: "test-results/cerebro-mudancas.png", fullPage: true });
+  await cabeNaTela(nina, "cerebro-mudancas-celular.png");
+
+  // a página muda em outra aba: a proposta dela vence, e as outras valem
+  await outra.goto("/cerebro/paginas/memoria");
+  await outra.getByRole("button", { name: "Editar texto" }).click();
+  await outra.getByLabel("Texto da página").fill("Texto meu. Adultos dormem 7 horas.");
+  await outra.getByRole("button", { name: "Salvar texto" }).click();
+  await expect(outra.locator("article")).toContainText("Texto meu");
+  await nina.getByRole("button", { name: "Concluir" }).click(); // comentário vazio
+  await expect(alerta(nina)).toContainText("Mudou depois da proposta, e por isso ficou como estava: Memória.");
+  await expect(nina.getByText("A página mudou depois da proposta. Peça outra.")).toBeVisible();
+  await nina.getByRole("checkbox", { name: "O que fazer na aula" }).uncheck();
+  await nina.getByRole("button", { name: "Escrever 1 proposta" }).click();
+  await expect(proposta("Memória")).toContainText("Agora diz", { timeout: 15_000 });
+  await nina.getByRole("button", { name: "Aceitar todas" }).click();
+  await nina.getByLabel(/O que isto muda para você/).fill("Vou refazer o slide 3.");
+  await nina.getByRole("button", { name: "Concluir" }).click();
+  await expect(nina.getByText("Mudança concluída.")).toBeVisible();
+  await semFalhasCriticas(nina);
+  await nina.screenshot({ path: "test-results/cerebro-mudanca-concluida.png", fullPage: true });
+
+  // a wiki e o registro
+  await nina.goto("/cerebro/paginas/memoria");
+  await expect(nina.locator("article")).toContainText("Adultos dormem de 7 a 9 horas [1]");
+  await expect(nina.getByText("Aceita", { exact: true })).toBeVisible();
+  await nina.goto("/cerebro/paginas/fases-do-sono");
+  await expect(nina.locator("article")).toContainText("Adultos dormem 7 horas");
+  await nina.goto("/cerebro/paginas");
+  await expect(nina.getByRole("link", { name: "Sonecas", exact: true })).toBeVisible();
+  await expect(nina.locator("header nav li", { hasText: "Nova fonte" })).toContainText("(feito)");
+  const pasta = unzipSync(new Uint8Array(await (await nina.request.get("/cerebro/levar/zip")).body()));
+  const log = strFromU8(pasta["meu-cerebro/log.md"]);
+  expect(log).toContain("Páginas aceitas: Sonecas (nova)");
+  expect(log).toContain("Páginas recusadas: Fases do sono");
+  expect(log).toContain("agora diz “");
+  expect(log).toContain("Vou refazer o slide 3.");
+  expect((await nina.request.get("/cerebro/mudancas/nao-existe")).status()).toBe(404);
+});
+
 test("sem login, nada do cérebro responde", async ({ request }) => {
-  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor", "/cerebro/paginas/x/gerar"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
-  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x", "/cerebro/levar", "/cerebro/levar/zip", "/cerebro/levar/word"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
+  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor", "/cerebro/paginas/x/gerar", "/cerebro/nova-fonte/planejar", "/cerebro/mudancas/x/propor"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
+  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x", "/cerebro/nova-fonte", "/cerebro/mudancas/x", "/cerebro/levar", "/cerebro/levar/zip", "/cerebro/levar/word"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
 });

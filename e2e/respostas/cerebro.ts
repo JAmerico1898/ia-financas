@@ -24,6 +24,19 @@ export const responder: Responder = (texto, pedido) => {
     const paginas = ["Visão geral", "Fases do sono", "Memória", "O que fazer na aula", "Perguntas em aberto"].map((titulo, i) => ({ titulo, pergunta: `O que as fontes dizem sobre ${titulo.toLowerCase()}?`, fontes: [fontes[i % fontes.length], "inventada"] }));
     return { tipo: "completa", texto: JSON.stringify({ regras: "## Objetivo\nPreparar uma aula sobre sono.\n\n## Estilo\nFrases curtas.", paginas }), uso, demora: 1500 };
   }
+  if (texto.includes("Diga o que muda na base com a fonte nova.")) {
+    const vazio = { paginas: [], novas: [], contradicoes: [] };
+    const plano = JSON.stringify(pedido.messages).includes("Sem relação") ? vazio : {
+      paginas: [{ slug: "fases-do-sono", porque: "Atualiza as horas de sono de adultos." }, { slug: "memoria", porque: "Traz um limite para o efeito do sono." }, { slug: "o-que-fazer-na-aula", porque: "Traz uma atividade nova." }],
+      novas: [{ titulo: "Sonecas", pergunta: "Soneca curta ajuda a memória?", porque: "Nenhuma página trata de sonecas." }],
+      contradicoes: [{ slug: "memoria", trecho: "O sono consolida a memória", novo: "O efeito só aparece com mais de 6 horas de sono." }, { slug: "memoria", trecho: "Trecho inventado", novo: "x" }],
+    };
+    return { tipo: "completa", texto: JSON.stringify(plano), uso, demora: 1500 };
+  }
+  if (texto.includes("Entrou uma fonte nova, o documento 1.")) {
+    const [antes, depois] = /<pagina>\n([\s\S]*)\n<\/pagina>/.exec(texto)![1].split("Adultos dormem 7 horas");
+    return { tipo: "completa", texto: "", uso, demora: 1500, blocos: [{ texto: antes }, { texto: "Adultos dormem de 7 a 9 horas", citacoes: [{ documento: 0, bloco: 1, cited_text: "x" }] }, { texto: depois ?? "." }] };
+  }
   if (texto.includes("Título da página: ")) {
     if (texto.includes("FALHE")) return { tipo: "erro", status: 400 };
     if (texto.includes("MUDANÇA PEDIDA")) return { tipo: "completa", texto: "Texto mudado [1].", uso, demora: 500 };
