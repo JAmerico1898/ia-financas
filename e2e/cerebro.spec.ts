@@ -269,6 +269,9 @@ test("páginas: escrever todas, citação, o que falta, editar, mudar e aceitar"
   await lia.goto("/cerebro/paginas");
   await expect(lia.getByText("Aprove a estrutura antes de escrever as páginas.")).toBeVisible();
   await expect(lia.getByRole("button", { name: /^Escrever/ })).toHaveCount(0);
+  await lia.goto("/cerebro/levar");
+  await expect(lia.getByText("As suas regras só vão na pasta depois que você aprovar a estrutura.")).toBeVisible();
+  await semFalhasCriticas(lia);
   await lia.goto("/cerebro/estrutura");
   await lia.getByRole("button", { name: "Retirar Perguntas em aberto" }).click();
   await expect(lia.locator("main ol h3")).toHaveCount(4);

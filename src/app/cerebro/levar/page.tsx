@@ -45,7 +45,8 @@ export default async function Levar() {
         <p className="mt-2 max-w-prose text-muted-foreground">Baixe o seu cérebro em uma pasta e continue a usá-lo no Claude Code, depois do curso. Baixar não gasta saldo, e você pode repetir quantas vezes quiser.</p>
 
         <section className="mt-8 max-w-2xl rounded-lg border bg-card p-6">
-          <p role="status" className="font-medium">{escritas.length ? `Vão na pasta: ${contar(escritas.length, "escrita", "escritas")}.` : "Nenhuma página foi escrita ainda. A pasta sai só com as fontes, as regras e as skills."}</p>
+          <p role="status" className="font-medium">{escritas.length ? `Vão na pasta: ${contar(escritas.length, "escrita", "escritas")}.` : "Nenhuma página foi escrita ainda. A pasta sai só com as fontes, as instruções e as skills."}</p>
+          {!cerebro.estruturaAprovada && <p className="mt-2 text-sm text-muted-foreground">As suas regras só vão na pasta depois que você <Link href="/cerebro/estrutura" className="text-primary underline underline-offset-4">aprovar a estrutura</Link>.</p>}
           {(revisar > 0 || (escritas.length > 0 && faltam > 0)) && (
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               {revisar > 0 && <li>{contar(revisar, "sai marcada", "saem marcadas")} como “não revisada”.</li>}

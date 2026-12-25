@@ -14,6 +14,8 @@ const NAO_REVISADA = "não revisada";
 const NOME_DO_REGISTRO: Record<TipoDeRegistro, string> = { criacao: "criação", fonte: "fonte", pergunta: "pergunta", revisao: "revisão", edicao: "edição", regras: "regras" };
 
 const escapar = (t: string) => t.replace(/[\\`*_[\]<>]/g, "\\$&");
+// No CLAUDE.md, "@caminho" faz o Claude Code abrir o arquivo. O espaço impede; e-mail fica como está.
+const semImportar = (t: string) => t.replace(/(?<!\w)@(?=\S)/g, "@ ");
 const emUmaLinha = (t: string) => t.replace(/\s+/g, " ").trim();
 
 // ---- Páginas ----
@@ -73,13 +75,14 @@ const registro = (entradas: Entrada[]) => `# Registro\n\n${entradas.map((e) => [
 // Caminho dentro de meu-cerebro/ → conteúdo.
 export async function pastaDe(db: Banco, cerebroId: string): Promise<Record<string, string>> {
   const [[c], paginas, fontes, entradas] = await Promise.all([
-    db<Pick<Cerebro, "assunto" | "objetivo" | "regras">>("SELECT assunto, objetivo, regras FROM cerebros WHERE id = $1", [cerebroId]),
+    db<Pick<Cerebro, "assunto" | "objetivo" | "regras" | "estruturaAprovada">>('SELECT assunto, objetivo, regras, estrutura_aprovada AS "estruturaAprovada" FROM cerebros WHERE id = $1', [cerebroId]),
     paginasDoCerebro(db, cerebroId), fontesDe(db, cerebroId), registroDe(db, cerebroId),
   ]);
   const escritas = paginas.filter((p) => p.versao !== null);
+  // As regras são propostas pelo Claude a partir de texto da web: só viram instrução depois que o aluno aprova.
   return {
     "COMECE_AQUI.md": COMECE_AQUI,
-    "CLAUDE.md": instrucoes(c.assunto, c.objetivo, c.regras),
+    "CLAUDE.md": semImportar(instrucoes(c.assunto, c.objetivo, c.estruturaAprovada ? c.regras : "(ainda não aprovadas no app)")),
     "index.md": indice(c.assunto, paginas, fontes),
     "log.md": registro(entradas),
     ...Object.fromEntries(fontes.map((f) => [`raw/${f.slug}.md`, fonteEmArquivo(f)])),
