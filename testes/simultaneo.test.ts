@@ -24,14 +24,14 @@ let pool: Pool;
 let db: Banco;
 beforeAll(async () => {
   const port = await portaLivre();
-  pg = new EmbeddedPostgres({ databaseDir: await mkdtemp(join(tmpdir(), "oficina-pg-")), port, user: "teste", password: "teste", persistent: false, onLog: () => {}, onError: () => {} });
+  pg = new EmbeddedPostgres({ databaseDir: await mkdtemp(join(tmpdir(), "oficina-pg-")), port, user: "teste", password: "teste", persistent: false, initdbFlags: ["--no-sync"], postgresFlags: ["-c", "fsync=off"], onLog: () => {}, onError: () => {} });
   await pg.initialise();
   await pg.start();
   pool = new Pool({ host: "127.0.0.1", port, user: "teste", password: "teste", database: "postgres", max: 20 });
   await pool.query(ESQUEMA);
   db = async <T>(sql: string, valores: unknown[] = []) => (await pool.query(sql, valores)).rows as T[];
   await Promise.all(Array.from({ length: 20 }, () => db("SELECT pg_sleep(0.2)"))); // conexões já abertas: a disputa começa junto
-}, 60_000);
+}, 120_000);
 afterAll(async () => { await pool?.end(); await pg?.stop(); }, 30_000);
 
 const novo = async (email: string, limite: number) => {
