@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Abas } from "@/app/cerebro/abas";
 import { Cabecalho } from "@/components/cabecalho";
 import { Continuidade } from "@/components/continuidade";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +20,7 @@ export default async function Chat() {
   const [{ paginas, cabe }, conversa, custo, saldo, { feitos, total }, trilha] = await Promise.all([
     leituraDe(db, cerebro), conversaDe(db, usuario.id, cerebro), custoMaximo(db, usuario.id, cerebro), saldoDe(db, usuario.id), progressoChat(db, usuario.id), trilhaDoCerebro(db, usuario.id),
   ]);
+  const passoFeito = trilha.passos.find((p) => p.endereco === "/chat")?.feito;
   return (
     <>
       <Cabecalho usuario={usuario} trilha={trilha} aqui="/chat" />
@@ -26,7 +28,8 @@ export default async function Chat() {
         <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{cerebro.assunto}</p>
         <h1 className="mt-1 font-heading text-3xl font-bold text-primary">Perguntar</h1>
         <p className="mt-2 max-w-prose text-muted-foreground">Pergunte à sua wiki. O Claude responde só com o que está nas páginas e mostra quais usou.</p>
-        <p className="mt-6 font-medium">{feitos === total ? "Três perguntas respondidas com a sua wiki." : `${feitos} de ${total} perguntas respondidas com a sua wiki`}</p>
+        <Abas aqui="/chat" />
+        <p className="mt-6 font-medium">{feitos === total ? `Três perguntas respondidas com a sua wiki.${passoFeito ? "" : " Falta uma revisão para completar este passo."}` : `${feitos} de ${total} perguntas respondidas com a sua wiki`}</p>
         {!paginas.length ? (
           <section className="mt-8 rounded-lg border bg-card p-6">
             <p>Sua wiki ainda não tem páginas escritas. Escreva a primeira para poder perguntar.</p>

@@ -18,7 +18,7 @@ import { concluir } from "./acoes";
 
 type PropostaNaTela = { id: string; situacao: Proposta["situacao"]; texto: string; diferencas: Diferenca[]; trechosAntes: (Trecho | null)[]; trechos: (Trecho | null)[] };
 type ItemNaTela = Omit<Item, "proposta"> & { proposta?: PropostaNaTela };
-type Props = { id: string; aberta: boolean; gerando: boolean; fonte: string; comentario: string; fora: string[]; contradicoes: Contradicao[]; saldo: number; maximoDoComentario: number; itens: ItemNaTela[] };
+type Props = { id: string; aberta: boolean; gerando: boolean; fonte: string | null; comentario: string; fora: string[]; contradicoes: Contradicao[]; saldo: number; maximoDoComentario: number; itens: ItemNaTela[] };
 type Citar = (citada: { numero: number; trecho: Trecho | null }) => void;
 
 const grande = "h-11 px-6 text-base";
@@ -73,7 +73,7 @@ function PropostaDaPagina({ item, citar, children }: { item: ItemNaTela; citar: 
   return (
     <article aria-labelledby={titulo} className="mt-4 rounded-lg border bg-card p-6 [overflow-wrap:anywhere]">
       <h3 id={titulo} className="font-heading text-lg font-semibold">{nomeDe(item)}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{item.slug ? item.porque : item.pergunta}</p>
+      <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">{item.slug ? item.porque : item.pergunta}</p>
       {item.slug ? (
         <>
           <Diferencas p={p} citar={citar} />
@@ -153,10 +153,10 @@ export function Mudancas({ id, aberta, gerando, fonte, comentario, fora, contrad
         {comentario && <p className="mt-4 whitespace-pre-wrap"><span className="font-medium">Seu comentário:</span> {comentario}</p>}
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/cerebro/paginas" className={buttonVariants({ className: grande })}>Ver as páginas</Link>
-          <Link href="/cerebro/nova-fonte" className={buttonVariants({ variant: "outline", className: grande })}>Incluir outra fonte</Link>
+          <Link href={fonte === null ? "/cerebro/revisar" : "/cerebro/nova-fonte"} className={buttonVariants({ variant: "outline", className: grande })}>{fonte === null ? "Voltar à revisão" : "Incluir outra fonte"}</Link>
         </div>
       </section>
-      {contradicoes.length > 0 && <Contradicoes lista={contradicoes} fonte={fonte} />}
+      {fonte !== null && contradicoes.length > 0 && <Contradicoes lista={contradicoes} fonte={fonte} />}
       {itens.filter((i) => i.proposta).length > 0 && (
         <section className="mt-10">
           <h2 className="font-heading text-xl font-semibold">O que foi proposto</h2>
@@ -172,7 +172,7 @@ export function Mudancas({ id, aberta, gerando, fonte, comentario, fora, contrad
       <p className="mt-4 max-w-prose text-muted-foreground">Nada muda nas páginas até você decidir. Se sair desta tela, você volta a ela pela entrada do cérebro.</p>
       <Erro texto={falha || erro} />
       {aviso && <p role="status" className="mt-4 rounded-lg bg-primary-fixed p-3 text-sm text-on-primary-fixed">{aviso}</p>}
-      {contradicoes.length > 0 && <Contradicoes lista={contradicoes} fonte={fonte} />}
+      {fonte !== null && contradicoes.length > 0 && <Contradicoes lista={contradicoes} fonte={fonte} />}
 
       {escrevendo && (
         <section className={cartao} aria-busy="true">
@@ -192,13 +192,13 @@ export function Mudancas({ id, aberta, gerando, fonte, comentario, fora, contrad
                 <div className="min-w-0">
                   <p className="font-medium">{nomeDe(i)}</p>
                   {!i.slug && <p className="text-sm">{i.pergunta}</p>}
-                  <p className="text-sm text-muted-foreground">{i.porque} Até {dolares(i.custo)}.</p>
+                  <p className="text-sm whitespace-pre-line text-muted-foreground">{i.porque} Até {dolares(i.custo)}.</p>
                   {i.proposta && <p className="mt-1 text-sm font-medium text-error">A página mudou depois da proposta. Peça outra.</p>}
                 </div>
               </li>
             ))}
           </ul>
-          {fora.length > 0 && <p className="mt-3 text-sm">O limite é de 10 páginas por fonte. Ficaram de fora: {fora.join("; ")}.</p>}
+          {fora.length > 0 && <p className="mt-3 text-sm">O limite é de 10 páginas por vez. Ficaram de fora: {fora.join("; ")}.</p>}
           {escolhidas.length > 0 && <p className="mt-4 text-sm">{escolhidas.length === 1 ? "Esta proposta custa," : `Estas ${escolhidas.length} propostas custam, juntas,`} no máximo, <strong>{dolares(total)}</strong>. Seu saldo: {dolares(saldo)}.{total > saldo && " O saldo pode não dar para todas: o app escreve as que couberem."}</p>}
           <div className="mt-3 flex flex-wrap gap-3">
             <Button type="button" disabled={parado || !escolhidas.length} onClick={escrever} className={grande}>{!escolhidas.length ? "Escrever propostas" : escolhidas.length === 1 ? "Escrever 1 proposta" : `Escrever ${escolhidas.length} propostas`}</Button>

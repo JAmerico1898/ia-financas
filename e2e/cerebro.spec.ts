@@ -554,7 +554,109 @@ test("nova fonte: plano, propostas, antes e agora, aceitar uma, recusar outra e 
   expect((await nina.request.get("/cerebro/mudancas/nao-existe")).status()).toBe(404);
 });
 
+test("revisar: contradição plantada, itens marcados, correção pela tela de mudanças", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await login(page, "professor@exemplo.com");
+  await page.goto("/professor");
+  await page.getByLabel(/E-mails dos alunos/).fill("rui.cerebro@exemplo.com");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.locator("tr", { hasText: "rui.cerebro@exemplo.com" })).toBeVisible();
+  const rui = await (await browser.newContext()).newPage();
+  await login(rui, "rui.cerebro@exemplo.com");
+  await rui.goto("/cerebro/revisar"); // sem cérebro, volta ao primeiro passo
+  await expect(rui).toHaveURL(/\/cerebro\/assunto$/);
+  await rui.getByLabel("Outro assunto").check();
+  await rui.getByLabel("2. Sobre o que é?").fill("Sono e memória");
+  await rui.getByLabel("3. Para que você vai usar?").fill("Preparar uma aula");
+  await rui.getByRole("button", { name: "Criar meu cérebro" }).click();
+  await expect(rui).toHaveURL(/\/cerebro\/fontes$/);
+  for (const titulo of ["Artigo um", "Artigo dois", "Artigo três"]) {
+    const texto = Array.from({ length: 30 }, (_, i) => `Parágrafo ${i + 1} de ${titulo}. ${"Dormir ajuda a lembrar. ".repeat(12)}`).join("\n\n");
+    expect((await (await rui.request.post("/cerebro/fontes/guardar", { data: { titulo, tipo: "artigo", texto, confirmou: true } })).json()).ok).toBe(true);
+  }
+  await rui.goto("/cerebro/revisar");
+  await expect(rui.getByText("Sua wiki ainda não tem páginas escritas.")).toBeVisible();
+  await semFalhasCriticas(rui);
+  expect((await (await rui.request.post("/cerebro/estrutura/propor")).json()).ok).toBe(true);
+  await rui.goto("/cerebro/estrutura");
+  await rui.getByRole("button", { name: "Aprovar a estrutura" }).click();
+  await expect(rui.getByText(/^Estrutura aprovada\./)).toBeVisible();
+  await Promise.all(["visao-geral", "fases-do-sono", "memoria"].map(async (slug) => expect((await rui.request.post(`/cerebro/paginas/${slug}/gerar`, { data: { modo: "gerar" } })).ok()).toBe(true)));
+  // a contradição plantada
+  await rui.goto("/cerebro/paginas/memoria");
+  await rui.getByRole("button", { name: "Editar texto" }).click();
+  await rui.getByLabel("Texto da página").fill("O sono consolida a memória [1]. Adultos dormem 9 horas [1]. O efeito em crianças é [sem fonte].");
+  await rui.getByRole("button", { name: "Salvar texto" }).click();
+  await expect(rui.locator("article")).toContainText("9 horas");
+
+  // da tela de perguntas à revisão; recarregar no meio não perde nada
+  await rui.goto("/chat");
+  await rui.getByRole("navigation", { name: "Perguntar e revisar" }).getByRole("link", { name: "Revisar" }).click();
+  await expect(rui.getByText(/Revisar custa, no máximo, US\$ 0,\d\d/)).toBeVisible();
+  await semFalhasCriticas(rui);
+  await rui.screenshot({ path: "test-results/revisar-antes.png", fullPage: true });
+  await rui.getByRole("button", { name: "Revisar meu cérebro" }).click();
+  await expect(rui.getByText(/O Claude está lendo a sua wiki inteira/)).toBeVisible();
+  await rui.reload();
+  const grupo = (nome: string) => rui.getByRole("region", { name: nome });
+  const contradicao = grupo("Contradição entre páginas");
+  await expect(contradicao).toBeVisible({ timeout: 15_000 });
+  await expect(contradicao.getByRole("checkbox")).toHaveCount(1); // a do trecho inventado foi descartada
+  await expect(contradicao).toContainText("Memória: “Adultos dormem 9 horas” Fonte: Artigo três.");
+  await expect(contradicao).toContainText("Visão geral: “Adultos dormem 7 horas”");
+  await expect(grupo("Trecho que uma fonte mais nova desmente")).toContainText("Fonte mais nova: Artigo três");
+  await expect(grupo("Assunto que ainda não tem página")).toContainText("Página que falta: Sonecas");
+  await expect(grupo("Página sem link de outra página").getByRole("checkbox")).toHaveCount(2);
+  const falta = grupo("Lacuna que uma fonte nova resolveria");
+  await expect(falta.getByRole("checkbox")).toHaveCount(0);
+  await expect(falta.getByRole("link", { name: /^Procurar uma fonte/ })).toHaveAttribute("href", /procurar=efeito/);
+  await expect(rui.getByRole("button", { name: "Corrigir os marcados" })).toBeDisabled();
+
+  // marcar um item e corrigir: passa pela tela de mudanças
+  await contradicao.getByRole("checkbox").check();
+  await semFalhasCriticas(rui);
+  await rui.screenshot({ path: "test-results/revisar.png", fullPage: true });
+  await cabeNaTela(rui, "revisar-celular.png");
+  await rui.getByRole("button", { name: "Corrigir 1 item" }).click();
+  await expect(rui).toHaveURL(/\/cerebro\/mudancas\/[\w-]+$/);
+  await expect(rui.getByRole("heading", { name: "Correções da revisão" })).toBeVisible();
+  await expect(rui.getByRole("checkbox")).toHaveCount(2);
+  await semFalhasCriticas(rui);
+  await rui.screenshot({ path: "test-results/revisar-plano.png", fullPage: true });
+  await rui.goto("/cerebro"); // a mudança que espera aparece na entrada, e trava outra revisão
+  await expect(rui).toHaveURL(/\/cerebro\/revisar$/);
+  await expect(rui.getByRole("button", { name: /^Revisar/ })).toHaveCount(0);
+  await expect(rui.getByRole("button", { name: /^Corrigir/ })).toHaveCount(0);
+  await rui.getByRole("link", { name: "Ver a mudança" }).click();
+  await rui.getByRole("button", { name: "Escrever 2 propostas" }).click();
+  const proposta = (titulo: string) => rui.getByRole("article", { name: titulo });
+  await expect(proposta("Visão geral")).toBeVisible({ timeout: 15_000 });
+  await expect(proposta("Memória")).toContainText("Adultos dormem 9 horas");
+  await expect(proposta("Memória")).toContainText("Adultos dormem de 7 a 9 horas");
+  await proposta("Memória").getByRole("radio", { name: "Aceitar" }).check();
+  await proposta("Visão geral").getByRole("radio", { name: "Recusar" }).check();
+  await semFalhasCriticas(rui);
+  await rui.screenshot({ path: "test-results/revisar-mudancas.png", fullPage: true });
+  await rui.getByRole("button", { name: "Concluir" }).click();
+  await expect(rui.getByText("Mudança concluída.")).toBeVisible();
+  await rui.goto("/cerebro/paginas/memoria");
+  await expect(rui.locator("article")).toContainText("Adultos dormem de 7 a 9 horas");
+  await rui.goto("/cerebro/paginas/visao-geral");
+  await expect(rui.locator("article")).toContainText("Adultos dormem 7 horas");
+
+  // de volta à revisão, o item já não vale
+  await rui.goto("/cerebro/revisar");
+  await expect(contradicao).toContainText("A página mudou depois da revisão");
+  await expect(contradicao.getByRole("checkbox")).toHaveCount(0);
+  await expect(rui.getByRole("button", { name: "Revisar de novo" })).toBeVisible();
+  await semFalhasCriticas(rui);
+  const pasta = unzipSync(new Uint8Array(await (await rui.request.get("/cerebro/levar/zip")).body()));
+  const log = strFromU8(pasta["meu-cerebro/log.md"]);
+  expect(log).toMatch(/revisão \| Revisão\n- Contradição entre páginas: 1/);
+  expect(log).toMatch(/revisão \| Correções da revisão\n- Páginas aceitas: Memória\n- Páginas recusadas: Visão geral/);
+});
+
 test("sem login, nada do cérebro responde", async ({ request }) => {
-  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor", "/cerebro/paginas/x/gerar", "/cerebro/nova-fonte/planejar", "/cerebro/mudancas/x/propor"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
-  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x", "/cerebro/nova-fonte", "/cerebro/mudancas/x", "/cerebro/levar", "/cerebro/levar/zip", "/cerebro/levar/word"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
+  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor", "/cerebro/paginas/x/gerar", "/cerebro/nova-fonte/planejar", "/cerebro/mudancas/x/propor", "/cerebro/revisar/pedir"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
+  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x", "/cerebro/nova-fonte", "/cerebro/mudancas/x", "/cerebro/revisar", "/cerebro/levar", "/cerebro/levar/zip", "/cerebro/levar/word"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
 });

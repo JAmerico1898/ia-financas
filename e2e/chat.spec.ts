@@ -123,7 +123,7 @@ test("percurso do chat: só responde com a wiki, com link, aviso e histórico do
   await perguntar("E em idosos?");
   await expect(caio.getByText("Lendo sua wiki...")).toBeVisible();
   await caio.goto("/chat");
-  await expect(caio.getByText("Três perguntas respondidas com a sua wiki.")).toBeVisible({ timeout: 15_000 });
+  await expect(caio.getByText("Três perguntas respondidas com a sua wiki. Falta uma revisão para completar este passo.")).toBeVisible({ timeout: 15_000 });
   await expect(respostas).toHaveCount(6);
 
   await caio.setViewportSize({ width: 390, height: 800 });

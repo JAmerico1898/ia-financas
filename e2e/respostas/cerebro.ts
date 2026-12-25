@@ -24,6 +24,22 @@ export const responder: Responder = (texto, pedido) => {
     const paginas = ["Visão geral", "Fases do sono", "Memória", "O que fazer na aula", "Perguntas em aberto"].map((titulo, i) => ({ titulo, pergunta: `O que as fontes dizem sobre ${titulo.toLowerCase()}?`, fontes: [fontes[i % fontes.length], "inventada"] }));
     return { tipo: "completa", texto: JSON.stringify({ regras: "## Objetivo\nPreparar uma aula sobre sono.\n\n## Estilo\nFrases curtas.", paginas }), uso, demora: 1500 };
   }
+  if (texto.includes("Revise a base.")) {
+    const vazio = { trechos: [], problema: "", fontes: [], titulo: "", pergunta: "", busca: "" };
+    const nova = /Arquivo: ([\w-]*artigo-tres)/.exec(JSON.stringify(pedido.messages))![1];
+    return { tipo: "completa", uso, demora: 1500, texto: JSON.stringify({ achados: [
+      { ...vazio, tipo: "contradicao", trechos: [{ slug: "memoria", trecho: "Adultos dormem 9 horas" }, { slug: "visao-geral", trecho: "Adultos dormem 7 horas" }], problema: "As horas de sono não batem." },
+      { ...vazio, tipo: "contradicao", trechos: [{ slug: "memoria", trecho: "Trecho inventado" }, { slug: "visao-geral", trecho: "Adultos dormem 7 horas" }], problema: "x" },
+      { ...vazio, tipo: "vencido", trechos: [{ slug: "fases-do-sono", trecho: "Fixa o que foi aprendido" }], fontes: [nova], problema: "O artigo novo limita o efeito ao sono profundo." },
+      { ...vazio, tipo: "falta-pagina", trechos: [{ slug: "memoria", trecho: "O sono consolida a memória" }], titulo: "Sonecas", pergunta: "Soneca curta ajuda a memória?", problema: "Várias páginas citam o assunto." },
+      { ...vazio, tipo: "lacuna", trechos: [{ slug: "memoria", trecho: "O efeito em crianças é" }], problema: "Falta o efeito em crianças.", busca: "efeito do sono na memória de crianças" },
+    ] }) };
+  }
+  if (texto.includes("Uma revisão da base encontrou pontos")) {
+    const pagina = /<pagina>\n([\s\S]*)\n<\/pagina>/.exec(texto)![1];
+    const [antes, depois] = pagina.split(/Adultos dormem \d horas/);
+    return { tipo: "completa", texto: "", uso, demora: 700, blocos: [{ texto: antes }, { texto: "Adultos dormem de 7 a 9 horas", citacoes: [{ documento: 0, bloco: 1, cited_text: "x" }] }, { texto: depois ?? "." }] };
+  }
   if (texto.includes("Diga o que muda na base com a fonte nova.")) {
     const vazio = { paginas: [], novas: [], contradicoes: [] };
     const plano = JSON.stringify(pedido.messages).includes("Sem relação") ? vazio : {
