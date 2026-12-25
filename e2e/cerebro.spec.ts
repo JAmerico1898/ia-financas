@@ -239,7 +239,136 @@ test("estrutura: propor, editar, regras e aprovar", async ({ page, browser }) =>
   await expect(vera.getByText(/^Estrutura aprovada\./)).toBeVisible();
 });
 
+test("páginas: escrever todas, citação, o que falta, editar, mudar e aceitar", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await login(page, "professor@exemplo.com");
+  await page.goto("/professor");
+  await page.getByLabel(/E-mails dos alunos/).fill("lia.cerebro@exemplo.com");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.locator("tr", { hasText: "lia.cerebro@exemplo.com" })).toBeVisible();
+  const lia = await (await browser.newContext()).newPage();
+  await login(lia, "lia.cerebro@exemplo.com");
+  await lia.goto("/cerebro");
+  await lia.getByLabel("Outro assunto").check();
+  await lia.getByLabel("2. Sobre o que é?").fill("Sono e memória");
+  await lia.getByLabel("3. Para que você vai usar?").fill("Preparar uma aula");
+  await lia.getByRole("button", { name: "Criar meu cérebro" }).click();
+  await expect(lia).toHaveURL(/\/cerebro\/fontes$/);
+  await lia.goto("/cerebro/paginas"); // ainda sem lista
+  await expect(lia.getByRole("link", { name: "Ir para a estrutura" })).toBeVisible();
+  await semFalhasCriticas(lia);
+  for (const titulo of ["Artigo um", "Artigo dois", "Artigo três"]) {
+    const texto = Array.from({ length: 30 }, (_, i) => `Parágrafo ${i + 1} de ${titulo}: <b>o sono</b> consolida a memória [9]. ${"Dormir ajuda a lembrar. ".repeat(12)}`).join("\n\n");
+    expect((await (await lia.request.post("/cerebro/fontes/guardar", { data: { titulo, tipo: "artigo", texto, confirmou: true } })).json()).ok).toBe(true);
+  }
+  expect((await (await lia.request.post("/cerebro/estrutura/propor")).json()).ok).toBe(true);
+
+  // lista à vista, mas só escreve depois da aprovação
+  await lia.goto("/cerebro/paginas");
+  await expect(lia.getByText("Aprove a estrutura antes de escrever as páginas.")).toBeVisible();
+  await expect(lia.getByRole("button", { name: /^Escrever/ })).toHaveCount(0);
+  await lia.goto("/cerebro/estrutura");
+  await lia.getByRole("button", { name: "Retirar Perguntas em aberto" }).click();
+  await expect(lia.locator("main ol h3")).toHaveCount(4);
+  await lia.getByRole("button", { name: "Aprovar a estrutura" }).click();
+  await expect(lia.getByText(/^Estrutura aprovada\./)).toBeVisible();
+
+  // escrever todas, até 3 por vez; recarregar no meio; continuar
+  await lia.goto("/cerebro"); // leva ao passo que falta
+  await expect(lia).toHaveURL(/\/cerebro\/paginas$/);
+  await expect(lia.getByText(/no máximo, US\$ 0,\d\d/)).toBeVisible();
+  await semFalhasCriticas(lia);
+  const item = (titulo: string) => lia.locator("main ul > li").filter({ has: lia.getByRole("heading", { name: titulo, exact: true }) });
+  const escrevendo = lia.locator("main ul > li").getByText("Escrevendo...", { exact: true });
+  await lia.getByRole("button", { name: "Escrever todas (4)" }).click();
+  await expect(escrevendo).toHaveCount(3);
+  await lia.screenshot({ path: "test-results/cerebro-paginas-escrevendo.png", fullPage: true });
+  await lia.reload(); // as três em andamento continuam; a quarta não começou
+  await expect(lia.locator("main ul > li").getByText("Não revisada", { exact: true })).toHaveCount(3, { timeout: 20_000 });
+  await expect(item("O que fazer na aula")).toContainText("Não escrita");
+  await expect(lia.getByText("0 de 4 páginas aceitas")).toBeVisible();
+  await lia.getByRole("button", { name: "Escrever a que falta" }).click();
+  await expect(lia.locator("main ul > li").getByText("Não revisada", { exact: true })).toHaveCount(4, { timeout: 15_000 });
+  await expect(lia.getByRole("button", { name: /^Escrever/ })).toHaveCount(0);
+  await expect(item("Memória")).toContainText("1 trecho sem fonte");
+  await semFalhasCriticas(lia);
+
+  // a página: link para outra página, frase com número sem fonte e citação que abre o trecho
+  await lia.getByRole("link", { name: "Memória", exact: true }).click();
+  await expect(lia).toHaveURL(/\/cerebro\/paginas\/memoria$/);
+  await expect(lia.getByRole("heading", { level: 1, name: "Memória" })).toBeVisible();
+  await expect(lia.locator("mark")).toHaveText(["Adultos dormem 7 horas."]);
+  await lia.getByRole("button", { name: "Fonte 1" }).first().click();
+  const painel = lia.getByRole("dialog");
+  await expect(painel).toContainText("Artigo três");
+  await expect(painel).toContainText(/Artigo · guardada em \d\d\/\d\d\/\d{4} · trecho 2/);
+  await expect(painel.locator("mark")).toContainText("<b>o sono</b> consolida a memória [9]"); // texto puro
+  await expect(painel.locator("mark b, mark a")).toHaveCount(0);
+  await semFalhasCriticas(lia);
+  await lia.screenshot({ path: "test-results/cerebro-citacao.png" });
+  await lia.setViewportSize({ width: 390, height: 800 });
+  await lia.screenshot({ path: "test-results/cerebro-citacao-celular.png" });
+  await lia.setViewportSize({ width: 1280, height: 800 });
+  await lia.keyboard.press("Escape");
+  await expect(painel).toBeHidden();
+  await expect(lia.getByRole("button", { name: "Fonte 1" }).first()).toBeFocused();
+  await semFalhasCriticas(lia);
+  await lia.screenshot({ path: "test-results/cerebro-pagina.png", fullPage: true });
+  await cabeNaTela(lia, "cerebro-pagina-celular.png");
+
+  // o que falta leva às fontes, com o pedido pronto
+  await expect(lia.getByRole("heading", { name: "O que falta" })).toBeVisible();
+  await lia.getByRole("link", { name: /^Procurar uma fonte/ }).click();
+  await expect(lia).toHaveURL(/\/cerebro\/fontes\?procurar=/);
+  await expect(lia.getByLabel("O que procurar?")).toHaveValue("Memória: O efeito em crianças é");
+  await lia.goBack();
+  await lia.locator("article").getByRole("link", { name: "Visão geral" }).click();
+  await expect(lia).toHaveURL(/\/cerebro\/paginas\/visao-geral$/);
+  await lia.goto("/cerebro/paginas/memoria");
+
+  // aceitar sem comentário; editar devolve para revisão; o erro fica à vista
+  await lia.getByRole("button", { name: "Aceitar", exact: true }).click();
+  await expect(lia.getByText("Aceita", { exact: true })).toBeVisible();
+  await lia.getByRole("button", { name: "Editar texto" }).click();
+  const editor = lia.getByLabel("Texto da página");
+  await expect(editor).toHaveValue(/consolida a memória \[1\]/);
+  await editor.fill("Texto meu [1]. O efeito é [sem fonte].");
+  await semFalhasCriticas(lia);
+  await lia.getByRole("button", { name: "Salvar texto" }).click();
+  await expect(lia.locator("article")).toContainText("Texto meu [1]");
+  await expect(lia.getByText("Não revisada", { exact: true })).toBeVisible();
+
+  // pedir uma mudança: custo à vista, falha não perde o pedido
+  await expect(lia.getByText(/Esta mudança custa, no máximo, US\$ 0,\d\d/)).toBeVisible();
+  await lia.getByLabel("O que mudar").fill("FALHE");
+  await lia.getByRole("button", { name: "Mudar o texto" }).click();
+  await expect(alerta(lia)).toContainText("Nada foi descontado");
+  await expect(lia.getByLabel("O que mudar")).toHaveValue("FALHE");
+  await lia.getByLabel("O que mudar").fill("Encurte");
+  await lia.getByRole("button", { name: "Mudar o texto" }).click();
+  await expect(lia.locator("article")).toContainText("Texto mudado [1]");
+  await lia.getByText("Versões anteriores (2)").click();
+  await lia.getByRole("button", { name: "Voltar à versão 1" }).click();
+  await expect(lia.locator("article")).toContainText("consolida a memória [1]");
+  await semFalhasCriticas(lia);
+
+  // aceitar as marcadas
+  await lia.goto("/cerebro/paginas");
+  await lia.getByRole("checkbox", { name: "Marcar Visão geral" }).check();
+  await lia.getByRole("button", { name: "Aceitar a marcada" }).click();
+  await expect(lia.getByText("1 de 4 páginas aceitas")).toBeVisible();
+  await lia.getByRole("button", { name: "Marcar todas" }).click();
+  await lia.getByRole("button", { name: "Aceitar as 3 marcadas" }).click();
+  await expect(lia.getByText("4 de 4 páginas aceitas")).toBeVisible();
+  await expect(lia.locator("header nav li", { hasText: "Páginas" })).toContainText("(feito)");
+  await semFalhasCriticas(lia);
+  await lia.screenshot({ path: "test-results/cerebro-paginas.png", fullPage: true });
+  await cabeNaTela(lia, "cerebro-paginas-celular.png");
+  expect((await lia.request.get("/cerebro/paginas/nao-existe")).status()).toBe(404);
+  expect((await lia.request.post("/cerebro/paginas/memoria/gerar", { data: { modo: "outro" } })).status()).toBe(400);
+});
+
 test("sem login, nada do cérebro responde", async ({ request }) => {
-  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
-  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
+  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor", "/cerebro/paginas/x/gerar"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
+  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
 });

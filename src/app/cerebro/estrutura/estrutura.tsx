@@ -2,12 +2,13 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { PaginaDaLista } from "@/lib/estrutura";
 import { dolares } from "@/lib/formato";
+import { Erro, useAcao } from "../acao";
 import { aprovar, gravarRegras, retirar, salvar } from "./acoes";
 
 type Fonte = { slug: string; titulo: string };
@@ -17,19 +18,6 @@ type Props = {
 };
 const CAIU = "A conexão caiu. O Claude pode ainda estar trabalhando: recarregue em um minuto, antes de pedir de novo.";
 const cartao = "mt-8 rounded-lg border bg-card p-6";
-const Erro = ({ texto }: { texto: string }) => texto && <p role="alert" className="mt-4 rounded-lg bg-error-container p-3 text-sm text-on-error-container">{texto}</p>;
-
-// Executa uma ação do aluno e guarda a mensagem de erro.
-function useAcao() {
-  const [erro, setErro] = useState("");
-  const [ocupado, iniciar] = useTransition();
-  const fazer = (acao: () => Promise<string | null>, depois?: () => void) => iniciar(async () => {
-    setErro("");
-    const e = await acao().catch(() => "O app não respondeu. Recarregue a página e tente de novo.");
-    if (e) setErro(e); else depois?.();
-  });
-  return { erro, ocupado, fazer };
-}
 
 function Formulario({ pagina, fontes, maximo, fechar }: { pagina?: PaginaDaLista; fontes: Fonte[]; maximo: Props["maximo"]; fechar: () => void }) {
   const [titulo, setTitulo] = useState(pagina?.titulo ?? "");

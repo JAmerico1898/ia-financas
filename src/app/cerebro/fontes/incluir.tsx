@@ -19,13 +19,13 @@ const COMECO = 400; // letras
 const campo = "mt-1.5 h-11 bg-card font-normal";
 type Resposta = { ok: true; aviso?: string } | { ok: false; aviso: string };
 
-async function enviar<T extends object>(url: string, corpo: object): Promise<T | { ok: false; aviso: string }> {
+async function enviar<T extends object>(url: string, corpo: object): Promise<T | { ok: false; aviso: string; caiu?: boolean }> {
   try {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
     if (r.ok) return await r.json();
     return { ok: false, aviso: r.status === 401 ? "Sua sessão terminou. Entre de novo." : r.status === 413 ? "Esta fonte é grande demais. Escolha uma parte dela." : "O app não respondeu. Recarregue a página e tente de novo." };
   } catch {
-    return { ok: false, aviso: "A conexão caiu. Recarregue e confira a lista de fontes antes de tentar de novo." };
+    return { ok: false, caiu: true, aviso: "A conexão caiu. Recarregue e confira a lista de fontes antes de tentar de novo." };
   }
 }
 const guardar = (corpo: object) => enviar<Guardada>("/cerebro/fontes/guardar", corpo);
@@ -63,9 +63,11 @@ const Preco = ({ saldo }: { saldo: number }) => (
 
 type Situacao = "guardando" | "guardada" | { erro: string };
 
-function Procurar({ custo, maximo, saldo }: { custo: number; maximo: number; saldo: number }) {
+type Props = { custo: number; maximo: number; saldo: number; inicial: string };
+
+function Procurar({ custo, maximo, saldo, inicial }: Props) {
   const router = useRouter();
-  const [pedido, setPedido] = useState("");
+  const [pedido, setPedido] = useState(inicial);
   const [procurando, setProcurando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [erro, setErro] = useState<Resposta | null>(null);
@@ -93,6 +95,7 @@ function Procurar({ custo, maximo, saldo }: { custo: number; maximo: number; sal
         const { url } = s;
         marcar(url, "guardando");
         const r = await guardar({ daWeb: true, url, titulo: s.titulo, tipo: s.tipo });
+        if ("caiu" in r) fila.length = 0; // sair da tela derruba o pedido: sem isto, a próxima fonte ainda seria lida, e cobrada
         marcar(url, r.ok ? "guardada" : { erro: r.aviso });
         if (r.ok) setMarcadas((m) => m.filter((x) => x !== url));
         router.refresh();
@@ -265,9 +268,9 @@ function Texto() {
 
 const FORMAS = [["procurar", "Procurar na internet"], ["endereco", "Colar um endereço"], ["pdf", "Enviar um PDF"], ["texto", "Colar um texto"]] as const;
 
-export function Incluir({ custo, maximo, saldo }: { custo: number; maximo: number; saldo: number }) {
+export function Incluir({ custo, maximo, saldo, inicial }: Props) {
   const [forma, setForma] = useState<(typeof FORMAS)[number][0]>("procurar");
-  const partes = { procurar: <Procurar custo={custo} maximo={maximo} saldo={saldo} />, endereco: <Endereco saldo={saldo} />, pdf: <Pdf />, texto: <Texto /> };
+  const partes = { procurar: <Procurar custo={custo} maximo={maximo} saldo={saldo} inicial={inicial} />, endereco: <Endereco saldo={saldo} />, pdf: <Pdf />, texto: <Texto /> };
   return (
     <section className="mt-8 rounded-lg border bg-card p-6">
       <h2 className="font-heading text-xl font-semibold">Incluir fontes</h2>

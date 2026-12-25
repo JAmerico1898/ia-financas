@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
 import { apagarCerebro, cerebroDe, criarCerebro, passosDoCerebro, registroDe, salvarRegras } from "../src/lib/cerebro.ts";
-import { compactar, montarPagina } from "../src/lib/cerebro-texto.ts";
+import { compactar, faltasDe, montarPagina, trechosCitados } from "../src/lib/cerebro-texto.ts";
 import { aceitarPaginas, custoDaPagina, editarPagina, escreverPagina, paginasDoCerebro, versoesDaPagina, voltarPagina } from "../src/lib/escrita.ts";
 import { aprovarEstrutura, indiceDe, salvarPagina } from "../src/lib/estrutura.ts";
 import { fontesDe, guardarFonte, retirarFonte, type FonteBruta } from "../src/lib/fontes.ts";
@@ -90,6 +90,21 @@ test("citação de documento ou bloco que não existe é ignorada", () => {
 test("compactar renumera sem mexer em link nem em ano entre colchetes", () => {
   const c = ["a", "b", "c"].map((fonteId) => ({ fonteId, bloco: 0 }));
   expect(compactar("x [3] [2024] [1](a.md) y [3]", c)).toEqual({ texto: "x [1] [2024] [1](a.md) y [1]", citacoes: [c[2]] });
+});
+
+test("'O que falta' lista a frase inteira de cada [sem fonte] e [a preencher], sem marcação", () => {
+  const texto = "## Prazos\n\nO prazo é de 30 dias [1]. O **custo** é [sem fonte]. Veja [Fases](fases.md).\n\n- Multa: [a preencher]\n\n| Item | Valor |\n|---|---|\n| Taxa | [sem fonte] |\n| Juros | 2% [1] |\n";
+  expect(faltasDe(texto)).toEqual(["O custo é", "Multa", "Taxa"]);
+  expect(faltasDe("Tudo certo [1].")).toEqual([]);
+  expect(faltasDe("[sem fonte]")).toEqual(["Trecho sem texto"]);
+});
+
+test("cada citação leva ao bloco, com um pouco do que vem antes e depois", () => {
+  const blocos = [{ rotulo: "página 1", texto: "a".repeat(500) }, { rotulo: "página 2", texto: "<b>meio</b> [1]" }, { rotulo: "página 3", texto: "c".repeat(500) }];
+  const [t, sumida] = trechosCitados([{ ...fontes[0], blocos }], [{ fonteId: fontes[0].id, bloco: 1 }, { fonteId: "outra", bloco: 0 }]);
+  expect(t).toMatchObject({ titulo: "Lei do sono", tipo: "Documento oficial", acesso: fontes[0].acesso, url: null, rotulo: "página 2", texto: "<b>meio</b> [1]" });
+  expect([t!.antes, t!.depois]).toEqual([`…${"a".repeat(300)}`, `${"c".repeat(300)}…`]);
+  expect(sumida).toBeNull();
 });
 
 // ---- Pedido ----

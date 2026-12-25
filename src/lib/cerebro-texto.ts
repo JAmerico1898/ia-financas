@@ -1,8 +1,8 @@
 // O texto das páginas do cérebro: citações que apontam para um bloco de uma fonte guardada e links entre páginas.
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Nodes } from "mdast";
-import type { FonteBruta } from "./fontes.ts";
-import { abrirSelos, comSelos, conferirLinks, leitor, linksDe } from "./texto.ts";
+import { NOME_DO_TIPO, type FonteBruta } from "./fontes.ts";
+import { abrirSelos, comSelos, conferirLinks, frases, leitor, linksDe } from "./texto.ts";
 
 // O marcador [n] do texto de uma página aponta para citacoes[n - 1].
 export type CitacaoDaFonte = { fonteId: string; bloco: number };
@@ -76,3 +76,34 @@ export function conferirEdicao(texto: string, citacoes: CitacaoDaFonte[], slugs:
   const semNumeroSolto = texto.replace(/\[(\d{1,3})\](?!\()/g, (m, n) => (+n >= 1 && +n <= citacoes.length ? m : "[sem fonte]"));
   return compactar(conferirLinks(semNumeroSolto, () => false, permitidos), citacoes);
 }
+
+// ---- Para a tela ----
+
+const FALTA = /\[(?:sem fonte|a preencher)\]/gi;
+
+// As frases, itens e linhas de tabela que ainda não têm fonte, sem a marcação do Markdown.
+export function faltasDe(texto: string): string[] {
+  const trechos: string[] = [];
+  const plano = (n: Nodes): string => ("value" in n ? n.value : "children" in n ? n.children.map(plano).join(n.type === "tableRow" ? " · " : "") : "");
+  const andar = (n: Nodes) => {
+    if (n.type === "paragraph" || n.type === "heading" || n.type === "tableRow") trechos.push(plano(n));
+    else if ("children" in n) n.children.forEach(andar);
+  };
+  andar(leitor.parse(texto));
+  return trechos.flatMap((t) => (t.match(FALTA) ? frases(t).map(([i, f]) => t.slice(i, f)) : [])).filter((f) => f.match(FALTA))
+    .map((f) => f.replace(FALTA, "").replace(/\s*\[\d+\]/g, "").replace(/\s+/g, " ").replace(/^[\s·]+|[\s·.:;,]+$/g, "") || "Trecho sem texto");
+}
+
+export type Trecho = { titulo: string; tipo: string; acesso: string; url: string | null; rotulo: string; antes: string; texto: string; depois: string };
+const VIZINHO = 300; // letras de contexto
+
+// O bloco que cada marcador [n] cita. null se a fonte não existe mais.
+export const trechosCitados = (fontes: FonteBruta[], citacoes: CitacaoDaFonte[]): (Trecho | null)[] => citacoes.map(({ fonteId, bloco }) => {
+  const f = fontes.find((x) => x.id === fonteId), b = f?.blocos[bloco];
+  if (!f || !b) return null;
+  const antes = f.blocos[bloco - 1]?.texto ?? "", depois = f.blocos[bloco + 1]?.texto ?? "";
+  return {
+    titulo: f.titulo, tipo: NOME_DO_TIPO[f.tipo], acesso: f.acesso, url: f.url, rotulo: b.rotulo, texto: b.texto,
+    antes: antes.length > VIZINHO ? `…${antes.slice(-VIZINHO)}` : antes, depois: depois.length > VIZINHO ? `${depois.slice(0, VIZINHO)}…` : depois,
+  };
+});

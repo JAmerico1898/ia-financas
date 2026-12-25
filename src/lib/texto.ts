@@ -147,7 +147,7 @@ function achatar(nos: ElementContent[]) {
   return { texto, links };
 }
 
-function frases(texto: string): [number, number][] {
+export function frases(texto: string): [number, number][] {
   const cortes: [number, number][] = [];
   let inicio = 0;
   // Fim de frase, com os marcadores que vierem depois do ponto, antes de maiúscula ou número.

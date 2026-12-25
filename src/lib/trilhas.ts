@@ -59,7 +59,7 @@ const PASSOS_DO_CEREBRO: { nome: string; endereco?: string }[] = [
   { nome: "Assunto", endereco: "/cerebro/assunto" },
   { nome: "Fontes", endereco: "/cerebro/fontes" },
   { nome: "Estrutura", endereco: "/cerebro/estrutura" },
-  { nome: "Páginas" },
+  { nome: "Páginas", endereco: "/cerebro/paginas" },
   { nome: "Nova fonte" },
   { nome: "Perguntar e revisar" },
   { nome: "Levar" },
