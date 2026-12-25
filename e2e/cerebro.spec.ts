@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { login, semFalhasCriticas } from "./auxiliares.ts";
 import { PAGINAS, pdfDe } from "./respostas/contrato.ts";
 
@@ -352,6 +354,13 @@ test("páginas: escrever todas, citação, o que falta, editar, mudar e aceitar"
   await expect(lia.locator("article")).toContainText("consolida a memória [1]");
   await semFalhasCriticas(lia);
 
+  // levar antes de revisar: a tela diz o que sai marcado
+  await lia.goto("/cerebro/levar");
+  await expect(lia.getByRole("status")).toHaveText("Vão na pasta: 4 páginas escritas.");
+  await expect(lia.getByText("4 páginas saem marcadas como “não revisada”.")).toBeVisible();
+  await semFalhasCriticas(lia);
+  await lia.screenshot({ path: "test-results/cerebro-levar-revisar.png", fullPage: true });
+
   // aceitar as marcadas
   await lia.goto("/cerebro/paginas");
   await lia.getByRole("checkbox", { name: "Marcar Visão geral" }).check();
@@ -364,11 +373,32 @@ test("páginas: escrever todas, citação, o que falta, editar, mudar e aceitar"
   await semFalhasCriticas(lia);
   await lia.screenshot({ path: "test-results/cerebro-paginas.png", fullPage: true });
   await cabeNaTela(lia, "cerebro-paginas-celular.png");
+
+  // levar: a pasta e o Word, sem custo; baixar completa o passo
+  await lia.goto("/cerebro"); // leva ao passo que falta
+  await expect(lia).toHaveURL(/\/cerebro\/levar$/);
+  await expect(lia.getByText(/saem marcadas/)).toHaveCount(0);
+  await expect(lia.locator("header nav li", { hasText: "Levar" })).not.toContainText("(feito)");
+  const baixar = async (nome: string) => {
+    const [arquivo] = await Promise.all([lia.waitForEvent("download"), lia.getByRole("link", { name: nome }).click()]);
+    await arquivo.saveAs(`test-results/${arquivo.suggestedFilename()}`);
+    return arquivo.suggestedFilename();
+  };
+  expect(await baixar("Baixar as páginas em Word")).toBe("meu-segundo-cerebro.docx");
+  expect(await baixar("Baixar meu cérebro")).toBe("meu-cerebro.zip");
+  const pasta = unzipSync(readFileSync("test-results/meu-cerebro.zip"));
+  expect(Object.keys(pasta)).toEqual(expect.arrayContaining(["COMECE_AQUI.md", "CLAUDE.md", "index.md", "log.md", "wiki/memoria.md", ".claude/skills/nova-fonte/SKILL.md"].map((c) => `meu-cerebro/${c}`)));
+  expect(strFromU8(pasta["meu-cerebro/wiki/memoria.md"])).toMatch(/consolida a memória \[\[1\]\]\(\.\.\/raw\/[\w-]+artigo-tres\.md#trecho-2\)/);
+  await lia.reload();
+  await expect(lia.locator("header nav li", { hasText: "Levar" })).toContainText("(feito)");
+  await semFalhasCriticas(lia);
+  await lia.screenshot({ path: "test-results/cerebro-levar.png", fullPage: true });
+  await cabeNaTela(lia, "cerebro-levar-celular.png");
   expect((await lia.request.get("/cerebro/paginas/nao-existe")).status()).toBe(404);
   expect((await lia.request.post("/cerebro/paginas/memoria/gerar", { data: { modo: "outro" } })).status()).toBe(400);
 });
 
 test("sem login, nada do cérebro responde", async ({ request }) => {
   for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor", "/cerebro/paginas/x/gerar"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
-  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
+  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura", "/cerebro/paginas", "/cerebro/paginas/x", "/cerebro/levar", "/cerebro/levar/zip", "/cerebro/levar/word"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
 });

@@ -121,8 +121,9 @@ export async function paraWord(partes: Parte[], fontes: Fonte[]): Promise<Buffer
     return new Paragraph({ spacing: { after: 60 }, children: [
       new Bookmark({ id: `fonte-${f.n}`, children: [texto(`[${f.n}] `, { size: 18 })] }),
       texto(`${f.titulo}. `, { size: 18 }),
-      url ? new ExternalHyperlink({ link: url, children: [texto(url, { size: 18, style: "Hyperlink" })] }) : texto("Endereço inválido", { size: 18 }),
-      texto(`, acesso em ${f.acesso}${f.foraDoAr ? " (o link não abre)" : ""}.`, { size: 18 }),
+      // Texto colado e PDF enviado não têm endereço.
+      ...(f.url ? [url ? new ExternalHyperlink({ link: url, children: [texto(url, { size: 18, style: "Hyperlink" })] }) : texto("Endereço inválido", { size: 18 })] : []),
+      texto(`${f.url ? ", acesso" : "Acesso"} em ${f.acesso}${f.foraDoAr ? " (o link não abre)" : ""}.`, { size: 18 }),
     ] });
   });
   if (conferidas.includes("[CVM]")) lista.push(new Paragraph({ children: [texto("[CVM] Demonstrações anuais de 2025 entregues à CVM, em R$ milhões, critério contábil: ", { size: 18 }), new ExternalHyperlink({ link: "https://dados.cvm.gov.br/dados/CIA_ABERTA/", children: [texto("https://dados.cvm.gov.br/dados/CIA_ABERTA/", { size: 18, style: "Hyperlink" })] })] }));

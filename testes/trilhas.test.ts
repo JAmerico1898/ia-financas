@@ -61,4 +61,5 @@ test("a barra do cérebro tem os sete passos, e continuar leva ao primeiro que f
   expect(pendente(depois)?.endereco).toBe("/cerebro/fontes");
   expect(vizinhas(depois, "/cerebro/fontes").anterior?.endereco).toBe("/cerebro/assunto");
   expect(vizinhas(depois, "/cerebro/estrutura").proxima?.endereco).toBe("/cerebro/paginas");
+  expect(vizinhas(depois, "/cerebro/paginas").proxima?.endereco).toBe("/cerebro/levar");
 });

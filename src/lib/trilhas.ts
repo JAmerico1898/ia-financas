@@ -62,7 +62,7 @@ const PASSOS_DO_CEREBRO: { nome: string; endereco?: string }[] = [
   { nome: "Páginas", endereco: "/cerebro/paginas" },
   { nome: "Nova fonte" },
   { nome: "Perguntar e revisar" },
-  { nome: "Levar" },
+  { nome: "Levar", endereco: "/cerebro/levar" },
 ];
 
 export async function trilhaDoCerebro(db: Banco, usuarioId: string): Promise<Andamento> {
