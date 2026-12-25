@@ -3,6 +3,7 @@ import { CONTRATO } from "./esquemas/contrato.ts";
 import { CHAT } from "./esquemas/chat.ts";
 import { SKILL } from "./esquemas/skill.ts";
 import { APP } from "./esquemas/app.ts";
+import { CEREBRO } from "./esquemas/cerebro.ts";
 
 export const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -87,4 +88,4 @@ CREATE TABLE IF NOT EXISTS versoes (
   PRIMARY KEY (usuario_id, setor, chave, numero),
   FOREIGN KEY (usuario_id, setor, chave) REFERENCES paginas ON DELETE CASCADE
 );
-${COMPARAVEIS}${CONTRATO}${CHAT}${SKILL}${APP}`;
+${COMPARAVEIS}${CONTRATO}${CHAT}${SKILL}${APP}${CEREBRO}`;
