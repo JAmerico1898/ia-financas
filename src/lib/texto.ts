@@ -50,13 +50,7 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
       if (c.type !== "web_search_result_location" || !/^https?:\/\//i.test(c.url)) continue;
       numeros.add(registrar(c.url, c.title, c.cited_text));
     }
-    // Colchete escapado viraria "[1]" na tela sem passar pela conferência.
-    const limpo = resto.replace(/[\uE000\uE001]/g, "").replace(/\\(?=[[\]])/g, "").replace(/&(?:#0*9[13]|#x0*5[bd]|[lr]brack|[lr]sqb);/gi, "");
-    const marcadores = [...numeros].map((n) => ` ${selo(n)}`).join("");
-    // O marcador entra antes dos espaços e da barra que fecha a célula.
-    const semEspacos = limpo.trimEnd();
-    const base = semEspacos.endsWith("|") ? semEspacos.slice(0, -1).trimEnd() : semEspacos;
-    texto += base + marcadores + limpo.slice(base.length);
+    texto += comSelos(resto, numeros);
   }
   const doAluno = new Set(linksDe(textoAnterior).map((l) => l.url));
   const numeroDe = (url: string) => achados.has(url) && registrar(url, achados.get(url));
@@ -65,18 +59,33 @@ export function montar(content: Anthropic.ContentBlock[], anteriores: Fonte[], d
     antes = texto;
     texto = conferirLinks(texto.replace(/ ?\[(\d+)\](?!\()/g, (m, n) => (+n >= 1 && +n <= anteriores.length ? m : "")), numeroDe, doAluno);
   }
-  // O espaço impede que "[1]" seguido de "(" ou, no começo da linha, de ":" vire link.
-  texto = texto.replace(/\uE001(?=\()/g, "\uE001 ").replace(/^([^\p{L}\n]*\uE001)(?=:)/gmu, "$1 ");
-  return { texto: texto.replace(/\uE000(\d+)\uE001/g, "[$1]").trim(), fontes };
+  return { texto: abrirSelos(texto), fontes };
 }
 
 // Marcador posto pelo app, em caracteres que o Claude não consegue usar; vira "[1]" só no fim.
 const selo = (n: number) => `\uE000${n}\uE001`;
 
+// O trecho que o Claude escreveu, limpo, com os marcadores das fontes que ele citou.
+export function comSelos(trecho: string, numeros: Iterable<number>): string {
+  // Colchete escapado viraria "[1]" na tela sem passar pela conferência.
+  const limpo = trecho.replace(/[\uE000\uE001]/g, "").replace(/\\(?=[[\]])/g, "").replace(/&(?:#0*9[13]|#x0*5[bd]|[lr]brack|[lr]sqb);/gi, "");
+  const marcadores = [...numeros].map((n) => ` ${selo(n)}`).join("");
+  // O marcador entra antes dos espaços e da barra que fecha a célula.
+  const semEspacos = limpo.trimEnd();
+  const base = semEspacos.endsWith("|") ? semEspacos.slice(0, -1).trimEnd() : semEspacos;
+  return base + marcadores + limpo.slice(base.length);
+}
+
+export function abrirSelos(texto: string): string {
+  // O espaço impede que "[1]" seguido de "(" ou, no começo da linha, de ":" vire link.
+  const separado = texto.replace(/\uE001(?=\()/g, "\uE001 ").replace(/^([^\p{L}\n]*\uE001)(?=:)/gmu, "$1 ");
+  return separado.replace(/\uE000(\d+)\uE001/g, "[$1]").trim();
+}
+
 type Link = { url: string; inicio?: number; fim?: number; rotulo: string; definicao: boolean }; // sem posição: endereço achado dentro de outro texto
 
 // Os links do texto, em qualquer forma, lidos pelo mesmo leitor de Markdown da tela.
-function linksDe(texto: string): Link[] {
+export function linksDe(texto: string): Link[] {
   const links: Link[] = [];
   const trecho = (inicio?: number, fim?: number) => (inicio === undefined || fim === undefined ? "" : texto.slice(inicio, fim));
   const andar = (n: Nodes) => {
@@ -91,7 +100,7 @@ function linksDe(texto: string): Link[] {
 }
 
 // Link escrito pelo Claude só é fonte se o endereço veio da busca. O do aluno, que já estava na página, fica.
-function conferirLinks(texto: string, numeroDe: (url: string) => number | false, doAluno: Set<string>): string {
+export function conferirLinks(texto: string, numeroDe: (url: string) => number | false, doAluno: Set<string>): string {
   // Trocar um link pode revelar outro, que estava dentro do rótulo: repete até não sobrar nenhum.
   for (let volta = 0; volta < 10; volta++) {
     const proibidos = linksDe(texto).filter((l) => !doAluno.has(l.url) && !l.url.startsWith("mailto:"));

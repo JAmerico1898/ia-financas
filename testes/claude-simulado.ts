@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 type Uso = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; buscas?: number; raciocinio?: number };
 // "leitura" é o resultado da ferramenta que lê uma página: texto, PDF em base64 ou erro.
 export type Leitura = { url: string; titulo?: string } & ({ texto: string } | { pdf: string } | { erro: string });
-export type Bloco = { busca: true; resultados?: { url: string; title: string }[] } | { leitura: Leitura } | { texto: string; citacoes?: ({ url: string; title: string; cited_text: string } | { bloco: number; cited_text: string })[] };
+export type Bloco = { busca: true; resultados?: { url: string; title: string }[] } | { leitura: Leitura } | { texto: string; citacoes?: ({ url: string; title: string; cited_text: string } | { bloco: number; documento?: number; cited_text: string })[] };
 export type Resposta =
   | { tipo: "completa"; texto: string; blocos?: Bloco[]; uso: Uso; parada?: string; demora?: number }
   | { tipo: "cai-no-meio"; texto: string; entrada: number; buscas: number; leitura?: Leitura }
@@ -37,7 +37,7 @@ const escreverBloco = (res: ServerResponse, i: number, b: Bloco) => {
   if ("busca" in b) return busca(res, i, b.resultados);
   if ("leitura" in b) return ler(res, i, b.leitura);
   escrever(res, i, b.texto);
-  for (const c of b.citacoes ?? []) enviar(res, { type: "content_block_delta", index: i, delta: { type: "citations_delta", citation: "bloco" in c ? { type: "content_block_location", document_index: 0, document_title: null, start_block_index: c.bloco, end_block_index: c.bloco + 1, cited_text: c.cited_text } : { type: "web_search_result_location", encrypted_index: "x", ...c } } });
+  for (const c of b.citacoes ?? []) enviar(res, { type: "content_block_delta", index: i, delta: { type: "citations_delta", citation: "bloco" in c ? { type: "content_block_location", document_index: c.documento ?? 0, document_title: null, start_block_index: c.bloco, end_block_index: c.bloco + 1, cited_text: c.cited_text } : { type: "web_search_result_location", encrypted_index: "x", ...c } } });
   enviar(res, { type: "content_block_stop", index: i });
 };
 
