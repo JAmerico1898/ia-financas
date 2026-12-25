@@ -61,17 +61,19 @@ CREATE TABLE IF NOT EXISTS cerebro_mudancas (
   cerebro_id uuid NOT NULL REFERENCES cerebros ON DELETE CASCADE,
   fonte_id uuid REFERENCES cerebro_fontes ON DELETE CASCADE, -- null na revisão
   tipo text NOT NULL CHECK (tipo IN ('fonte', 'revisao')),
-  plano jsonb NOT NULL DEFAULT '{}',
+  plano jsonb NOT NULL DEFAULT '{}', -- vazio enquanto o Claude planeja
   comentario text NOT NULL DEFAULT '',
   situacao text NOT NULL DEFAULT 'aberta' CHECK (situacao IN ('aberta', 'decidida')),
   gerando_ate timestamptz,
   criada_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS cerebro_mudancas_cerebro ON cerebro_mudancas (cerebro_id, criada_em);
+-- Só uma mudança aberta por vez, mesmo com dois pedidos ao mesmo tempo.
+CREATE UNIQUE INDEX IF NOT EXISTS cerebro_mudancas_aberta ON cerebro_mudancas (cerebro_id) WHERE situacao = 'aberta';
 CREATE TABLE IF NOT EXISTS cerebro_propostas (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   mudanca_id uuid NOT NULL REFERENCES cerebro_mudancas ON DELETE CASCADE,
-  pagina_id uuid REFERENCES cerebro_paginas ON DELETE CASCADE, -- null se for página nova
+  pagina_id uuid REFERENCES cerebro_paginas ON DELETE CASCADE, -- null se for página nova; a pergunta dela está no plano
   titulo text NOT NULL,
   versao_de_partida int,
   texto text NOT NULL,

@@ -67,7 +67,7 @@ const documento = (f: FonteBruta): Anthropic.DocumentBlockParam => ({
 
 const daPagina = (p: Pick<PaginaDoCerebro, "fontes">, fontes: FonteBruta[]) => fontes.filter((f) => p.fontes.includes(f.slug));
 
-function chamada(c: Cerebro, p: PaginaDoCerebro, indice: Indice, enviadas: FonteBruta[], modo: Modo, pedido: string) {
+export function chamada(c: Cerebro, p: Pick<PaginaDoCerebro, "titulo" | "pergunta" | "texto" | "citacoes">, indice: Indice, enviadas: FonteBruta[], modo: Modo, pedido: string) {
   const alvo = `Título da página: ${p.titulo}\nPergunta que ela responde: ${p.pergunta}`;
   const origem = (x: CitacaoDaFonte) => { const n = enviadas.findIndex((f) => f.id === x.fonteId) + 1; return n ? `documento ${n}` : "fonte que não foi anexada"; };
   const texto = modo === "gerar" ? `${alvo}\n\nEscreva a página.`
@@ -79,12 +79,15 @@ function chamada(c: Cerebro, p: PaginaDoCerebro, indice: Indice, enviadas: Fonte
 export const custoDaPagina = (c: Cerebro, p: PaginaDoCerebro, indice: Indice, fontes: FonteBruta[], modo: Modo) =>
   Math.ceil(reservaPara(chamada(c, p, indice, daPagina(p, fontes), modo, "\n".repeat(MAXIMO_DO_PEDIDO))) * 100) / 100;
 
+// Se as fontes cabem em uma chamada.
+export const cabem = (fontes: FonteBruta[]) =>
+  fontes.reduce((n, f) => n + f.blocos.reduce((m, b) => m + new TextEncoder().encode(b.texto).length, 0), 0) / BYTES_POR_TOKEN <= MAXIMO_DE_TOKENS;
+
 // Por que esta página não pode ser escrita com as fontes que tem, ou null.
 export function impedimentoDasFontes(p: Pick<PaginaDoCerebro, "fontes">, fontes: FonteBruta[]): string | null {
   const enviadas = daPagina(p, fontes);
   if (!enviadas.length) return "Esta página não tem fonte marcada. Escolha as fontes dela na estrutura.";
-  const bytes = enviadas.reduce((n, f) => n + f.blocos.reduce((m, b) => m + new TextEncoder().encode(b.texto).length, 0), 0);
-  if (bytes / BYTES_POR_TOKEN <= MAXIMO_DE_TOKENS) return null;
+  if (cabem(enviadas)) return null;
   return enviadas.length > 1 ? "As fontes desta página passam de 120 mil tokens, o máximo por vez. Escolha na estrutura quais ficam." : "A fonte desta página passa de 120 mil tokens, o máximo por vez. Escolha outra na estrutura, ou guarde só as páginas dela que interessam.";
 }
 
@@ -106,7 +109,7 @@ async function gravar(db: Banco, paginaId: string, v: { origem: VersaoDaPagina["
 }
 
 // A citação de uma fonte que saiu do cérebro vira [sem fonte].
-async function semRetiradas(db: Banco, cerebroId: string, v: { texto: string; citacoes: CitacaoDaFonte[] }) {
+export async function semRetiradas(db: Banco, cerebroId: string, v: { texto: string; citacoes: CitacaoDaFonte[] }) {
   const vivas = new Set((await db<{ id: string }>("SELECT id FROM cerebro_fontes WHERE cerebro_id = $1", [cerebroId])).map((f) => f.id));
   for (const id of new Set(v.citacoes.map((c) => c.fonteId))) if (!vivas.has(id)) v = semFonte(v.texto, v.citacoes, id);
   return v;

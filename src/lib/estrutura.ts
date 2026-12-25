@@ -182,8 +182,8 @@ async function abrir(db: Banco, usuarioId: string): Promise<{ c: Cerebro; pagina
   return (await montando(db, c.id)) ? MONTANDO : { c, paginas: await listaDePaginas(db, c.id) };
 }
 
-// Uma página em escrita usa o índice: os nomes não mudam enquanto isso.
-const escrevendo = async (db: Banco, cerebroId: string) => ((await db("SELECT 1 FROM cerebro_paginas WHERE cerebro_id = $1 AND gerando_ate > now()", [cerebroId])).length ? "O Claude está escrevendo uma página. Espere terminar." : null);
+// Uma página ou uma proposta em escrita usa o índice: os nomes não mudam enquanto isso.
+const escrevendo = async (db: Banco, cerebroId: string) => ((await db("SELECT 1 FROM cerebro_paginas WHERE cerebro_id = $1 AND gerando_ate > now() UNION ALL SELECT 1 FROM cerebro_mudancas WHERE cerebro_id = $1 AND gerando_ate > now()", [cerebroId])).length ? "O Claude está escrevendo uma página. Espere terminar." : null);
 
 // Duas abas escolheram o mesmo nome de arquivo ao mesmo tempo: o banco recusa a segunda.
 const repetido = (erro: unknown) => { if ((erro as { code?: string })?.code === "23505") return []; throw erro; };

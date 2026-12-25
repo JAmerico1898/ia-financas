@@ -7,11 +7,14 @@ import EmbeddedPostgres from "embedded-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
-import { cerebroDe, criarCerebro } from "../src/lib/cerebro.ts";
+import { cerebroDe, criarCerebro, registroDe } from "../src/lib/cerebro.ts";
 import { chamar } from "../src/lib/claude.ts";
+import { editarPagina, escreverPagina, paginasDoCerebro } from "../src/lib/escrita.ts";
 import { ESQUEMA } from "../src/lib/esquema.ts";
+import { aprovarEstrutura, salvarPagina } from "../src/lib/estrutura.ts";
 import { fontesDe, guardarFonte } from "../src/lib/fontes.ts";
 import { encerrar, mudarLimite, reservar, saldoDe } from "../src/lib/gasto.ts";
+import { decidir, mudancaDe, planejar, proporMudancas } from "../src/lib/nova-fonte.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { claudeSimulado } from "./claude-simulado.ts";
 
@@ -87,4 +90,50 @@ test("dez fontes guardadas ao mesmo tempo com lugar para duas: entram duas", asy
   expect(r.filter((x) => x.ok)).toHaveLength(2);
   const { id: cerebro } = (await cerebroDe(db, id))!;
   expect(new Set((await fontesDe(db, cerebro)).map((f) => f.slug)).size).toBe(40);
+});
+
+// Um cérebro com duas páginas escritas e uma fonte nova que muda as duas e cria uma terceira.
+async function comMudanca(email: string) {
+  const sim = await claudeSimulado(), id = await novo(email, 10);
+  const responder = (texto: string) => sim.fila.push({ tipo: "completa", texto, uso: { input_tokens: 1000, output_tokens: 100 } });
+  await criarCerebro(db, id, { modelo: "outro", assunto: "a", objetivo: "b" });
+  const cerebro = (await cerebroDe(db, id))!.id;
+  for (const titulo of ["Um", "Dois", "Três", "Nova"]) await guardarFonte(db, id, { titulo, tipo: "artigo", blocos: [{ rotulo: "trecho 1", texto: "a".repeat(2000) }] }, true);
+  const fontes = await fontesDe(db, cerebro);
+  for (const titulo of ["A", "B"]) await salvarPagina(db, id, { titulo, pergunta: "Qual?", fontes: [fontes[0].slug] });
+  await aprovarEstrutura(db, id);
+  for (const slug of ["a", "b"]) { responder(`Página ${slug}.`); await escreverPagina(db, sim.cliente, id, slug, "gerar"); }
+  const plano = () => responder(JSON.stringify({ paginas: ["a", "b"].map((slug) => ({ slug, porque: "x" })), novas: [{ titulo: "C", pergunta: "Qual?", porque: "x" }], contradicoes: [] }));
+  return { sim, id, cerebro, responder, plano, fonte: fontes.find((f) => f.titulo === "Nova")!.id };
+}
+
+test("a mesma fonte enviada cinco vezes ao mesmo tempo: um plano só", async () => {
+  const { sim, id, plano, fonte } = await comMudanca("planos@exemplo.com");
+  const antes = sim.pedidos.length;
+  for (let i = 0; i < 5; i++) plano();
+  const r = await Promise.all(Array.from({ length: 5 }, () => planejar(db, sim.cliente, id, fonte)));
+  sim.fechar();
+  expect(r.filter((x) => x.ok)).toHaveLength(1);
+  expect(sim.pedidos).toHaveLength(antes + 1);
+});
+
+test("a mesma decisão enviada dez vezes ao mesmo tempo aplica uma vez; página editada no mesmo instante não perde texto", async () => {
+  for (let rodada = 0; rodada < 5; rodada++) {
+    const { sim, id, cerebro, responder, plano, fonte } = await comMudanca(`decisao${rodada}@exemplo.com`);
+    plano();
+    const p = await planejar(db, sim.cliente, id, fonte);
+    if (!p.ok) throw new Error(p.aviso);
+    const m = (await mudancaDe(db, id, p.mudancaId))!;
+    for (const t of ["A nova.", "B nova.", "C nova."]) responder(t);
+    expect(await proporMudancas(db, sim.cliente, id, m.id, m.itens.map((i) => i.chave))).toEqual({ ok: true });
+    sim.fechar();
+    const decisoes = (await mudancaDe(db, id, m.id))!.itens.map((i) => ({ propostaId: i.proposta!.id, aceitar: true }));
+    const [edicao, ...r] = await Promise.all([editarPagina(db, id, "b", 1, "Texto do aluno."), ...Array.from({ length: 10 }, () => decidir(db, id, m.id, decisoes))]);
+    const paginas = await paginasDoCerebro(db, cerebro);
+    expect(paginas.map((x) => x.slug)).toEqual(["a", "b", "c"]);
+    expect(paginas.map((x) => x.versao)).toEqual([2, 2, 1]);
+    expect(paginas[1].texto).toBe(edicao === null ? "Texto do aluno." : "B nova.");
+    expect(r.filter((x) => x === null || /O resto foi aplicado/.test(x))).toHaveLength(1);
+    expect((await registroDe(db, cerebro)).filter((x) => x.titulo === "Nova" && !x.linhas[0].startsWith("Fonte guardada"))).toHaveLength(1);
+  }
 });
