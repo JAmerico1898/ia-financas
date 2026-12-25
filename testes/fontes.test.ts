@@ -51,9 +51,12 @@ test("limpar tira imagem e endereço e mantém o texto do link", () => {
 });
 
 test("limpar um texto enorme e malformado não trava", () => {
-  const inicio = Date.now();
-  limparTexto("[".repeat(100_000) + "![".repeat(50_000) + " ".repeat(100_000));
-  expect(Date.now() - inicio).toBeLessThan(5000);
+  const vazio = " ".repeat(60_000); // com repetição ambígua, o tempo cresce com o quadrado disto
+  for (const ruim of ["[".repeat(100_000) + "![".repeat(50_000) + " ".repeat(100_000), `[a](${vazio}`, `[a](/x${vazio}`, `![a](x${vazio}`, `[a](/x${vazio}"b`, "[a](/x".repeat(30_000), "www.,".repeat(40_000), `www${".".repeat(200_000)}`]) {
+    const inicio = Date.now();
+    limparTexto(ruim);
+    expect(Date.now() - inicio, ruim.slice(0, 12)).toBeLessThan(1000);
+  }
 });
 
 test("blocos juntam parágrafos, não cortam frase e não perdem texto", () => {
@@ -143,7 +146,9 @@ test("quatro fontes de mesmo nome guardadas ao mesmo tempo ficam com nomes difer
 });
 
 test("a 41ª fonte é recusada, e a da CVM não conta no limite", async () => {
-  await guardar("CVM", { tipo: "cvm" });
+  // O tipo que não conta no limite é só do app: o aluno não pode escolhê-lo.
+  expect(await guardarFonte(db, ana, fonte("CVM", { tipo: "cvm" }), true)).toMatchObject({ ok: false, aviso: expect.stringMatching(/tipo/) });
+  expect(await guardarFonte(db, ana, fonte("CVM", { tipo: "cvm" }), true, true)).toMatchObject({ ok: true });
   for (let i = 0; i < 40; i++) await guardar(`Fonte ${i}`);
   expect(await guardarFonte(db, ana, fonte("Mais uma"), true)).toMatchObject({ ok: false, aviso: expect.stringMatching(/40 fontes/) });
   expect(await fontesDe(db, cerebro)).toHaveLength(41);

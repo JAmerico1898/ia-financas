@@ -79,6 +79,7 @@ export async function guardarDaWeb(db: Banco, cliente: Anthropic, usuarioId: str
   const nao = (aviso: string) => ({ ok: false as const, aviso });
   const url = enderecoDaWeb(s.url);
   if (!url) return nao("Este endereço não é de uma página da web. Ele precisa começar com https://.");
+  if (!TIPOS_DA_WEB.includes(s.tipo)) return nao("Escolha o tipo da fonte.");
   const cerebro = await cerebroDe(db, usuarioId);
   if (!cerebro) return nao(SEM_CEREBRO);
   const motivo = await impedimento(db, cerebro.id, url, s.tipo);

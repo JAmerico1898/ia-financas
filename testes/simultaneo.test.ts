@@ -7,8 +7,10 @@ import EmbeddedPostgres from "embedded-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
+import { cerebroDe, criarCerebro } from "../src/lib/cerebro.ts";
 import { chamar } from "../src/lib/claude.ts";
 import { ESQUEMA } from "../src/lib/esquema.ts";
+import { fontesDe, guardarFonte } from "../src/lib/fontes.ts";
 import { encerrar, mudarLimite, reservar, saldoDe } from "../src/lib/gasto.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { claudeSimulado } from "./claude-simulado.ts";
@@ -74,4 +76,15 @@ test("reserva vencida lida por várias telas ao mesmo tempo é devolvida uma vez
   expect(await saldoDe(db, id)).toEqual({ limite: 10, gasto: 0, reservado: 0, disponivel: 10 });
   const [u] = await db<{ comprometido: number }>("SELECT comprometido::float8 AS comprometido FROM usuarios WHERE id = $1", [id]);
   expect(u.comprometido).toBe(0);
+});
+
+test("dez fontes guardadas ao mesmo tempo com lugar para duas: entram duas", async () => {
+  const id = await novo("fontes@exemplo.com", 10);
+  await criarCerebro(db, id, { modelo: "outro", assunto: "a", objetivo: "b" });
+  const guardar = (n: number) => guardarFonte(db, id, { titulo: "Release", url: `https://x.com/${n}`, tipo: "artigo", blocos: [{ rotulo: "trecho 1", texto: "a".repeat(2000) }] }, true);
+  for (let n = 0; n < 38; n++) await guardar(n);
+  const r = await Promise.all(Array.from({ length: 10 }, (_, i) => guardar(100 + i)));
+  expect(r.filter((x) => x.ok)).toHaveLength(2);
+  const { id: cerebro } = (await cerebroDe(db, id))!;
+  expect(new Set((await fontesDe(db, cerebro)).map((f) => f.slug)).size).toBe(40);
 });

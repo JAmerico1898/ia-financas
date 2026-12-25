@@ -17,13 +17,14 @@ const LETRAS_POR_BLOCO = 1200;
 const MAXIMO_DO_TITULO = 200;
 const MAXIMO_DO_RESUMO = 600;
 const COMECO = 400; // letras do texto que servem de resumo quando o Claude não leu a fonte
-const TENTATIVAS = 5; // de achar um nome livre quando várias fontes entram ao mesmo tempo
+const TENTATIVAS = 10; // quando várias fontes entram ao mesmo tempo
 
 // ---- Texto ----
 
-const IMAGEM = /!\[[^\]]{0,500}\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+// O texto vem de qualquer site: toda repetição de espaço tem limite, para um texto malformado não travar o servidor.
+const IMAGEM = /!\[[^\]]{0,500}\]\((?:[^()\s]|\([^()\s]*\))*(?:[ \t]{1,9}(?:"[^"]{0,500}"|'[^']{0,500}'))?[ \t]{0,9}\)/g;
 // Só o que parece endereço: "[anexo](art. 5)" e "[1](2020)" são texto.
-const LINK = /\[((?:\\.|[^[\]\\]|\[[^[\]]{0,200}\]){0,1000})\]\(\s*(?:(?:https?:|mailto:|tel:|javascript:|data:|www\.|[/#.?<])(?:[^()\s]|\([^()\s]*\))*)?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/gi;
+const LINK = /\[((?:\\.|[^[\]\\]|\[[^[\]]{0,200}\]){0,1000})\]\([ \t]{0,9}(?:(?:https?:|mailto:|tel:|javascript:|data:|www\.|[/#.?<])(?:[^()\s]|\([^()\s]*\))*)?(?:[ \t]{1,9}(?:"[^"]{0,500}"|'[^']{0,500}'))?[ \t]{0,9}\)/gi;
 const DEFINICAO = /^[ \t]{0,3}\[[^\]\n]{1,200}\]:[ \t]*(?:<|https?:|www\.|\/)\S*.*$/gim;
 const SOLTO = /<?(?:https?:\/\/|www\.)[^\s<>()[\]"]*[^\s<>()[\]".,;:!?'*_]>?/gi;
 
@@ -77,7 +78,9 @@ export async function impedimento(db: Banco, cerebroId: string, url: string | nu
   return null;
 }
 
-export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: string; url?: string; tipo: TipoDeFonte; blocos: Bloco[]; cortada?: boolean; resumo?: string }, confirmou: boolean): Promise<Guardada> {
+// Conta, escolhe o nome e guarda só se nenhuma outra fonte entrou no meio; se entrou, começa de novo.
+// "doApp" libera o tipo da CVM, que não conta no limite. Nunca vem do navegador.
+export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: string; url?: string; tipo: TipoDeFonte; blocos: Bloco[]; cortada?: boolean; resumo?: string }, confirmou: boolean, doApp = false): Promise<Guardada> {
   const nao = (aviso: string) => ({ ok: false as const, aviso });
   const titulo = emUmaLinha(f.titulo, MAXIMO_DO_TITULO);
   const url = f.url ? enderecoDaWeb(f.url) : null;
@@ -85,7 +88,7 @@ export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: st
   const letras = blocos.reduce((n, b) => n + b.texto.length, 0);
   if (!confirmou) return nao("Marque que não há dados confidenciais, de cliente, de empregador, de saúde nem dados pessoais de terceiros.");
   if (!titulo) return nao("Dê um título à fonte.");
-  if (!TIPOS_DE_FONTE.includes(f.tipo)) return nao("Escolha o tipo da fonte.");
+  if (!TIPOS_DE_FONTE.includes(f.tipo) || (f.tipo === "cvm" && !doApp)) return nao("Escolha o tipo da fonte.");
   if (f.url && !url) return nao("Este endereço não é de uma página da web. Ele precisa começar com https://.");
   if (!letras) return nao("Esta fonte não tem texto.");
   if (letras > MAXIMO_DA_FONTE) return nao("Esta fonte passa de 600 mil letras. Escolha uma parte dela.");
@@ -95,19 +98,23 @@ export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: st
   const resumo = emUmaLinha(f.resumo ?? "", MAXIMO_DO_RESUMO) || emUmaLinha(blocos.map((b) => b.texto).join(" ").slice(0, COMECO * 3), COMECO);
   const acesso = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
   for (let i = 0; i < TENTATIVAS; i++) {
+    const [lido] = await db<{ revisao: number }>("SELECT fontes_revisao AS revisao FROM cerebros WHERE id = $1", [cerebro.id]);
+    if (!lido) return nao(SEM_CEREBRO);
     const motivo = await impedimento(db, cerebro.id, url, f.tipo);
     if (motivo) return nao(motivo);
     const usados = await db<{ slug: string }>("SELECT slug FROM cerebro_fontes WHERE cerebro_id = $1 AND acesso = $2", [cerebro.id, acesso]);
     const slug = `${acesso}_${slugLivre(titulo, usados.map((u) => u.slug.slice(acesso.length + 1)))}`;
     const [salva] = await db<{ id: string }>(
-      `WITH f AS (
-         INSERT INTO cerebro_fontes (cerebro_id, slug, titulo, url, tipo, acesso, resumo, blocos, cortada) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
+      `WITH c AS (
+         UPDATE cerebros SET fontes_revisao = fontes_revisao + 1 WHERE id = $1 AND fontes_revisao = $10 RETURNING id
+       ), f AS (
+         INSERT INTO cerebro_fontes (cerebro_id, slug, titulo, url, tipo, acesso, resumo, blocos, cortada) SELECT id, $2, $3, $4, $5, $6::date, $7, $8::jsonb, $9::boolean FROM c
          ON CONFLICT DO NOTHING RETURNING id, cerebro_id, slug, titulo
        ), r AS (
          INSERT INTO cerebro_registro (cerebro_id, tipo, titulo, linhas) SELECT cerebro_id, 'fonte', titulo, jsonb_build_array('Fonte guardada: raw/' || slug || '.md') FROM f
        )
        SELECT id FROM f`,
-      [cerebro.id, slug, titulo, url, f.tipo, acesso, resumo, JSON.stringify(blocos), f.cortada ?? false],
+      [cerebro.id, slug, titulo, url, f.tipo, acesso, resumo, JSON.stringify(blocos), f.cortada ?? false, lido.revisao],
     );
     if (salva) return { ok: true, id: salva.id, ...(letras < MINIMO_DE_TEXTO ? { aviso: "Esta fonte ficou quase sem texto. Confira se o conteúdo está aí; se não estiver, cole o texto ou envie o PDF." } : {}) };
   }

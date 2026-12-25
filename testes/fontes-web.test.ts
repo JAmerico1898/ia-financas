@@ -163,6 +163,7 @@ test("endereço repetido ou inválido é recusado antes de pagar a leitura", asy
   await guardarDaWeb(db, sim.cliente, ana, LEI);
   expect(await guardarDaWeb(db, sim.cliente, ana, { ...LEI, url: `${LEI.url}#art2` })).toMatchObject({ ok: false, aviso: expect.stringMatching(/já está/) });
   for (const url of ["javascript:alert(1)", "arquivo.pdf", ""]) expect(await guardarDaWeb(db, sim.cliente, ana, { ...LEI, url })).toMatchObject({ ok: false, aviso: expect.stringMatching(/endereço/) });
+  for (const tipo of ["cvm", "anotacao", "x"]) expect(await guardarDaWeb(db, sim.cliente, ana, { ...LEI, url: "https://x.gov.br/c", tipo: tipo as "oficial" })).toMatchObject({ ok: false, aviso: expect.stringMatching(/tipo/) });
   expect(await guardarDaWeb(db, sim.cliente, bia, LEI)).toEqual({ ok: false, aviso: "Você ainda não tem um cérebro." });
   expect(sim.pedidos).toHaveLength(1);
 });

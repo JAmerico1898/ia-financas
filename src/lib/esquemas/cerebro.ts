@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS cerebros (
   estrutura_aprovada boolean NOT NULL DEFAULT false,
   exemplo boolean NOT NULL DEFAULT false,
   baixado_em timestamptz,
+  fontes_revisao int NOT NULL DEFAULT 0, -- muda a cada fonte guardada: quem leu a lista antes disso lê de novo
   criado_em timestamptz NOT NULL DEFAULT now(),
   CHECK (exemplo = (usuario_id IS NULL))
 );
