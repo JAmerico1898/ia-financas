@@ -150,7 +150,96 @@ test("assunto e fontes: procurar, guardar, colar, enviar PDF e retirar", async (
   await expect(tito.getByRole("button", { name: "Criar meu cérebro" })).toBeVisible();
 });
 
+test("estrutura: propor, editar, regras e aprovar", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await login(page, "professor@exemplo.com");
+  await page.goto("/professor");
+  await page.getByLabel(/E-mails dos alunos/).fill("vera.cerebro@exemplo.com");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.locator("tr", { hasText: "vera.cerebro@exemplo.com" })).toBeVisible();
+  const vera = await (await browser.newContext()).newPage();
+  await login(vera, "vera.cerebro@exemplo.com");
+  await vera.goto("/cerebro");
+  await vera.getByLabel("Outro assunto").check();
+  await vera.getByLabel("2. Sobre o que é?").fill("Sono e memória");
+  await vera.getByLabel("3. Para que você vai usar?").fill("Preparar uma aula");
+  await vera.getByRole("button", { name: "Criar meu cérebro" }).click();
+  await expect(vera).toHaveURL(/\/cerebro\/fontes$/);
+
+  // sem fontes, a tela manda de volta
+  await vera.goto("/cerebro/estrutura");
+  await expect(vera.getByText("Guarde pelo menos 3 para começar.")).toBeVisible();
+  await semFalhasCriticas(vera);
+  expect(await (await vera.request.post("/cerebro/estrutura/propor")).json()).toMatchObject({ ok: false });
+  for (const titulo of ["Artigo um", "Artigo dois", "Artigo três"]) {
+    const r = await vera.request.post("/cerebro/fontes/guardar", { data: { titulo, tipo: "artigo", texto: "O sono consolida a memória. ".repeat(80), confirmou: true } });
+    expect((await r.json()).ok).toBe(true);
+  }
+
+  // propor: custo à vista; recarregar no meio não perde nada
+  await vera.goto("/cerebro"); // leva ao passo que falta
+  await expect(vera).toHaveURL(/\/cerebro\/estrutura$/);
+  await expect(vera.getByText(/Esta proposta custa, no máximo, US\$ 0,\d\d/)).toBeVisible();
+  await expect(vera.getByRole("button", { name: "Aprovar a estrutura" })).toBeDisabled();
+  await vera.getByRole("button", { name: "Propor a estrutura" }).click();
+  await expect(vera.getByText("O Claude está montando a estrutura.")).toBeVisible();
+  await vera.reload();
+  const titulos = vera.locator("main ol h3");
+  await expect(titulos).toHaveText(["Visão geral", "Fases do sono", "Memória", "O que fazer na aula", "Perguntas em aberto"], { timeout: 15_000 });
+  const regras = vera.getByLabel("Suas regras");
+  await expect(regras).toHaveValue(/Preparar uma aula sobre sono/);
+  await expect(vera.getByText("Toda afirmação de fato aponta para uma fonte de raw/.")).toBeVisible();
+  await expect(vera.getByText("inventada")).toHaveCount(0);
+  await semFalhasCriticas(vera);
+  await vera.screenshot({ path: "test-results/cerebro-estrutura.png", fullPage: true });
+
+  // editar uma página; com a edição aberta, não aprova
+  await vera.getByRole("button", { name: "Editar Memória" }).click();
+  await expect(vera.getByText("Salve ou cancele a página em edição antes de aprovar.")).toBeVisible();
+  await expect(vera.getByRole("button", { name: "Aprovar a estrutura" })).toBeDisabled();
+  const edicao = vera.getByRole("form", { name: "Editar Memória" });
+  await edicao.getByLabel("Título").fill("Memória e aprendizado");
+  await edicao.getByLabel("Artigo um").check();
+  await semFalhasCriticas(vera);
+  await vera.screenshot({ path: "test-results/cerebro-estrutura-edicao.png", fullPage: true });
+  await edicao.getByRole("button", { name: "Salvar página" }).click();
+  await expect(vera.locator("main ol > li", { hasText: "Memória e aprendizado" })).toContainText("Fontes: Artigo um; Artigo três");
+
+  // mudar de lugar, retirar e acrescentar
+  await vera.getByRole("button", { name: "Subir Memória e aprendizado" }).click();
+  await expect(titulos).toHaveText(["Visão geral", "Memória e aprendizado", "Fases do sono", "O que fazer na aula", "Perguntas em aberto"]);
+  await vera.getByRole("button", { name: "Retirar O que fazer na aula" }).click();
+  await expect(titulos).toHaveCount(4);
+  await vera.getByRole("button", { name: "Acrescentar página" }).click();
+  const nova = vera.getByRole("form", { name: "Página nova" });
+  await nova.getByLabel("Título").fill("Roteiro");
+  await nova.getByLabel("Pergunta que a página responde").fill("Em que ordem a aula segue?");
+  await nova.getByRole("button", { name: "Salvar página" }).click();
+  await expect(titulos).toHaveText(["Visão geral", "Memória e aprendizado", "Fases do sono", "Perguntas em aberto", "Roteiro"]);
+  await expect(vera.getByText(/Sem fonte marcada/)).toHaveCount(1);
+
+  // regras: salvar antes de aprovar
+  await regras.fill("## Objetivo\nMinha regra");
+  await expect(vera.getByText("Salve as regras antes de aprovar.")).toBeVisible();
+  await vera.getByRole("button", { name: "Salvar regras" }).click();
+  await expect(vera.getByText("Salve as regras antes de aprovar.")).toHaveCount(0);
+  await vera.getByRole("button", { name: "Aprovar a estrutura" }).click();
+  await expect(vera.getByText(/^Estrutura aprovada\./)).toBeVisible();
+  await vera.reload();
+  await expect(regras).toHaveValue("## Objetivo\nMinha regra");
+  await expect(vera.locator("header nav li", { hasText: "Estrutura" })).toContainText("(feito)");
+  await semFalhasCriticas(vera);
+  await vera.screenshot({ path: "test-results/cerebro-estrutura-aprovada.png", fullPage: true });
+  await cabeNaTela(vera, "cerebro-estrutura-celular.png");
+
+  // propor de novo avisa o que troca; recusar não muda nada
+  vera.once("dialog", (d) => d.dismiss());
+  await vera.getByRole("button", { name: "Propor de novo" }).click();
+  await expect(titulos).toHaveCount(5);
+  await expect(vera.getByText(/^Estrutura aprovada\./)).toBeVisible();
+});
+
 test("sem login, nada do cérebro responde", async ({ request }) => {
-  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
-  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
+  for (const url of ["/cerebro/fontes/procurar", "/cerebro/fontes/guardar", "/cerebro/estrutura/propor"]) expect((await request.post(url, { data: {} })).status(), url).toBe(401);
+  for (const url of ["/cerebro", "/cerebro/assunto", "/cerebro/fontes", "/cerebro/estrutura"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(307);
 });

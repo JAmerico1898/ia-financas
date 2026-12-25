@@ -19,6 +19,11 @@ export const responder: Responder = (texto, pedido) => {
       { texto: "A página resume o que se sabe sobre sono e memória." },
     ] };
   }
+  if (texto.includes("Proponha as regras e a lista de páginas.")) {
+    const fontes = [...JSON.stringify(pedido.messages).matchAll(/Arquivo: ([\w-]+)/g)].map((m) => m[1]);
+    const paginas = ["Visão geral", "Fases do sono", "Memória", "O que fazer na aula", "Perguntas em aberto"].map((titulo, i) => ({ titulo, pergunta: `O que as fontes dizem sobre ${titulo.toLowerCase()}?`, fontes: [fontes[i % fontes.length], "inventada"] }));
+    return { tipo: "completa", texto: JSON.stringify({ regras: "## Objetivo\nPreparar uma aula sobre sono.\n\n## Estilo\nFrases curtas.", paginas }), uso, demora: 1500 };
+  }
   if (ferramenta === "web_search" && texto.includes("\nProcure: ")) {
     if (texto.includes("FALHE")) return { tipo: "erro", status: 400 };
     return { tipo: "completa", texto: "", uso: { ...uso, buscas: 2 }, demora: 700, blocos: [
