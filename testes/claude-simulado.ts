@@ -4,10 +4,12 @@ import type { AddressInfo } from "node:net";
 import Anthropic from "@anthropic-ai/sdk";
 
 type Uso = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; buscas?: number; raciocinio?: number };
-export type Bloco = { busca: true } | { texto: string; citacoes?: ({ url: string; title: string; cited_text: string } | { bloco: number; cited_text: string })[] };
+// "leitura" é o resultado da ferramenta que lê uma página: texto, PDF em base64 ou erro.
+export type Leitura = { url: string; titulo?: string } & ({ texto: string } | { pdf: string } | { erro: string });
+export type Bloco = { busca: true; resultados?: { url: string; title: string }[] } | { leitura: Leitura } | { texto: string; citacoes?: ({ url: string; title: string; cited_text: string } | { bloco: number; cited_text: string })[] };
 export type Resposta =
   | { tipo: "completa"; texto: string; blocos?: Bloco[]; uso: Uso; parada?: string; demora?: number }
-  | { tipo: "cai-no-meio"; texto: string; entrada: number; buscas: number }
+  | { tipo: "cai-no-meio"; texto: string; entrada: number; buscas: number; leitura?: Leitura }
   | { tipo: "trava-no-meio"; texto: string; entrada: number }
   | { tipo: "erro"; status: number };
 
@@ -16,8 +18,14 @@ const inicio = (res: ServerResponse, entrada: number) => {
   res.writeHead(200, { "content-type": "text/event-stream" });
   enviar(res, { type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: "claude-sonnet-5-6", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: entrada, output_tokens: 1 } } });
 };
-const busca = (res: ServerResponse, i: number) => {
-  enviar(res, { type: "content_block_start", index: i, content_block: { type: "web_search_tool_result", tool_use_id: `srvtoolu_${i}`, content: [{ type: "web_search_result", url: "https://exemplo.com", title: "Exemplo", encrypted_content: "x", page_age: null }] } });
+const busca = (res: ServerResponse, i: number, resultados = [{ url: "https://exemplo.com", title: "Exemplo" }]) => {
+  enviar(res, { type: "content_block_start", index: i, content_block: { type: "web_search_tool_result", tool_use_id: `srvtoolu_${i}`, content: resultados.map((r) => ({ type: "web_search_result", ...r, encrypted_content: "x", page_age: null })) } });
+  enviar(res, { type: "content_block_stop", index: i });
+};
+const ler = (res: ServerResponse, i: number, l: Leitura) => {
+  const source = "pdf" in l ? { type: "base64", media_type: "application/pdf", data: l.pdf } : { type: "text", media_type: "text/plain", data: "texto" in l ? l.texto : "" };
+  const content = "erro" in l ? { type: "web_fetch_tool_result_error", error_code: l.erro } : { type: "web_fetch_result", url: l.url, retrieved_at: null, content: { type: "document", title: l.titulo ?? null, citations: null, source } };
+  enviar(res, { type: "content_block_start", index: i, content_block: { type: "web_fetch_tool_result", tool_use_id: `srvtoolu_${i}`, content } });
   enviar(res, { type: "content_block_stop", index: i });
 };
 const escrever = (res: ServerResponse, i: number, texto: string) => {
@@ -26,7 +34,8 @@ const escrever = (res: ServerResponse, i: number, texto: string) => {
 };
 
 const escreverBloco = (res: ServerResponse, i: number, b: Bloco) => {
-  if ("busca" in b) return busca(res, i);
+  if ("busca" in b) return busca(res, i, b.resultados);
+  if ("leitura" in b) return ler(res, i, b.leitura);
   escrever(res, i, b.texto);
   for (const c of b.citacoes ?? []) enviar(res, { type: "content_block_delta", index: i, delta: { type: "citations_delta", citation: "bloco" in c ? { type: "content_block_location", document_index: 0, document_title: null, start_block_index: c.bloco, end_block_index: c.bloco + 1, cited_text: c.cited_text } : { type: "web_search_result_location", encrypted_index: "x", ...c } } });
   enviar(res, { type: "content_block_stop", index: i });
@@ -57,7 +66,9 @@ export async function claudeSimulado(porta = 0, responder?: (pedido: Record<stri
       inicio(res, r.entrada);
       const buscas = r.tipo === "cai-no-meio" ? r.buscas : 0;
       for (let i = 0; i < buscas; i++) busca(res, i);
-      escrever(res, buscas, r.texto);
+      const leitura = r.tipo === "cai-no-meio" ? r.leitura : undefined;
+      if (leitura) ler(res, buscas, leitura);
+      escrever(res, buscas + (leitura ? 1 : 0), r.texto);
       if (r.tipo === "cai-no-meio") setTimeout(() => res.destroy(), 50);
     }
   });

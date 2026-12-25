@@ -17,6 +17,9 @@ const precoDe = (modelo: Modelo, tokensDoPedido: number) => (modelo === "claude-
 // Reserva por busca: o preço dela mais 32 mil tokens de resultados. O medido foi de cerca de 9 mil.
 const RESERVA_POR_BUSCA = SONNET.busca + 32_000 * SONNET.escrita;
 
+// Guardar uma página da web ou um PDF pelo endereço. O tamanho só se conhece depois: cobre o maior pedido que o Haiku aceita, 1 milhão de tokens.
+export const RESERVA_PARA_LER = 0.51;
+
 // Medido na API: 2,3 em português corrido e 1,7 na página de ITR com mais números.
 const BYTES_POR_TOKEN = 1.5;
 
@@ -26,7 +29,8 @@ export function custoDe(u: Uso, modelo: Modelo = "claude-sonnet-5-6") {
   return u.entrada * preco.entrada + u.escrita * preco.escrita + u.leitura * preco.leitura + u.saida * preco.saida + u.buscas * preco.busca;
 }
 
-export function reservaPara(p: { system: string; messages: Anthropic.MessageParam[]; buscas?: number; modelo?: Modelo; maximoDeSaida?: number }) {
+export function reservaPara(p: { system: string; messages: Anthropic.MessageParam[]; buscas?: number; modelo?: Modelo; maximoDeSaida?: number; ler?: object }) {
+  if (p.ler) return RESERVA_PARA_LER;
   const tokens = new TextEncoder().encode(p.system + JSON.stringify(p.messages)).length / BYTES_POR_TOKEN;
   const preco = precoDe(p.modelo ?? "claude-sonnet-5-6", tokens);
   return tokens * preco.escrita + (p.maximoDeSaida ?? MAXIMO_DE_SAIDA) * preco.saida + (p.buscas ?? 0) * RESERVA_POR_BUSCA;

@@ -106,3 +106,19 @@ test("a chave não aparece no aviso nem no registro de erro", async () => {
   const r = await chamar(db, sim.cliente, pagina());
   expect(JSON.stringify([r, vi.mocked(console.error).mock.calls])).not.toContain("chave-de-teste");
 });
+
+test("resposta em JSON: o formato vai junto do esforço", async () => {
+  const schema = { type: "object", properties: {}, additionalProperties: false };
+  sim.fila.push({ tipo: "completa", texto: "{}", uso: { input_tokens: 10, output_tokens: 5 } });
+  await chamar(db, sim.cliente, { ...pagina(), buscas: 0, formato: schema });
+  expect(sim.pedidos[0]).toMatchObject({ output_config: { effort: "medium", format: { type: "json_schema", schema } } });
+  expect(sim.pedidos[0].tools).toBeUndefined();
+});
+
+test("queda depois de ler uma página da web cobra o texto que já entrou", async () => {
+  sim.fila.push({ tipo: "cai-no-meio", texto: "Resumo", entrada: 2000, buscas: 0, leitura: { url: "https://exemplo.com", texto: "a".repeat(60_000) } });
+  await chamar(db, sim.cliente, { ...pagina(), buscas: 0, modelo: "claude-haiku-5-5", ler: { url: "https://exemplo.com" } });
+  const { gasto } = await saldoDe(db, ana);
+  expect(gasto).toBeGreaterThan(0.002); // só o pedido custaria 0,0002
+  expect(gasto).toBeLessThan(0.006);
+});
