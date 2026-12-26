@@ -121,6 +121,13 @@ test("o pedido leva a wiki e a lista de fontes, sem o texto delas, sem ferrament
   expect(reserva).toBeLessThanOrEqual(await custoDaRevisao(db, cer));
 });
 
+test("a revisão tem espaço para raciocinar sobre a wiki inteira e ainda devolver a lista", async () => {
+  sim.fila.push({ tipo: "completa", texto: JSON.stringify({ achados: [] }), uso: { input_tokens: 30_000, output_tokens: 12_000 } });
+  expect((await revisar(db, sim.cliente, ana)).ok).toBe(true);
+  // No site, dez páginas usaram 5,9 mil tokens só de raciocínio, e a lista chegou cortada no teto de 8 mil.
+  expect(sim.pedidos.at(-1)).toMatchObject({ max_tokens: 16_000 });
+});
+
 test("falha, resposta que não serve e falta de saldo não deixam revisão nem trava", async () => {
   sim.fila.push({ tipo: "erro", status: 400 });
   expect(await rodar()).toMatchObject({ ok: false, aviso: expect.stringContaining("Nada foi descontado") });

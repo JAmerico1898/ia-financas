@@ -93,6 +93,7 @@ test("o plano e a proposta não levam ferramenta, e a fonte vai em documento, nu
   await propor(id, chaves);
   const [p, m] = sim.pedidos as { tools?: unknown; system: string; output_config: { format?: unknown }; messages: { content: { type: string; title?: string; citations?: unknown; text?: string }[] }[] }[];
   expect([p.tools, m.tools]).toEqual([undefined, undefined]);
+  expect(p).toMatchObject({ max_tokens: 16_000 }); // lê a wiki inteira antes de responder
   expect(p.output_config.format).toBeTruthy();
   for (const x of [p, m]) expect(x.system).not.toContain("Dormir ajuda. Dormir");
   expect(p.messages[0].content.filter((b) => b.type === "document").map((b) => b.title)).toEqual(["Páginas da base", "Fonte nova: Estudo novo"]);

@@ -11,7 +11,7 @@ import { paginasDoCerebro, type PaginaDoCerebro } from "./escrita.ts";
 import { MAXIMO_DA_PERGUNTA, MAXIMO_DO_TITULO, montando } from "./estrutura.ts";
 import { listaDeFontes, NOME_DO_TIPO, type FonteDaLista } from "./fontes.ts";
 import { simples } from "./formato.ts";
-import { reservaPara } from "./gasto.ts";
+import { reservaPara, SAIDA_DA_WIKI } from "./gasto.ts";
 import { ABANDONADA, comTexto, emUmaLinha, fontesDoTrecho, MAXIMO_POR_FONTE, MINUTOS_DA_TRAVA, MONTANDO, paraCima, plano, termineAntes, type Plano } from "./nova-fonte.ts";
 import { leitor, linksDe, marcarFontes } from "./texto.ts";
 
@@ -122,7 +122,7 @@ function pedido(c: Cerebro, escritas: PaginaDoCerebro[], fontes: FonteDaLista[])
   }
   const daFonte = fontes.map((f) => `Arquivo: ${f.slug}\nTítulo: ${f.titulo}\nTipo: ${NOME_DO_TIPO[f.tipo]}. Guardada em ${f.acesso}.\nResumo: ${f.resumo || f.comeco}`);
   return { lidas, fora, chamada: {
-    system: sistema(c), formato: FORMATO,
+    system: sistema(c), formato: FORMATO, maximoDeSaida: SAIDA_DA_WIKI,
     messages: [{ role: "user" as const, content: [documento("Páginas da base", textos.join("\n\n==========\n\n")), documento("Fontes guardadas", daFonte.join("\n\n")), { type: "text" as const, text: "Revise a base." }] }],
   } };
 }

@@ -11,7 +11,7 @@ import { cabem, chamada, paginasDoCerebro, semRetiradas, type Gerada, type Pagin
 import { indiceDe, MAXIMO_DA_PERGUNTA, MAXIMO_DO_TITULO, montando } from "./estrutura.ts";
 import { fontesDe, listaDeFontes, NOME_DO_TIPO, slugLivre, type FonteBruta, type FonteDaLista } from "./fontes.ts";
 import { simples } from "./formato.ts";
-import { reservaPara } from "./gasto.ts";
+import { reservaPara, SAIDA_DA_WIKI } from "./gasto.ts";
 import { frases } from "./texto.ts";
 
 type SituacaoDaProposta = "espera" | "aceita" | "recusada" | "vencida";
@@ -79,7 +79,7 @@ ${c.regras || "(nenhuma)"}`;
 function pedidoDoPlano(c: Cerebro, paginas: PaginaDoCerebro[], fonte: Pick<FonteBruta, "titulo" | "tipo" | "acesso" | "blocos">) {
   const texto = (title: string, data: string, context?: string) => ({ type: "document" as const, title, ...(context ? { context } : {}), source: { type: "text" as const, media_type: "text/plain" as const, data } });
   return {
-    system: sistemaDoPlano(c), formato: FORMATO,
+    system: sistemaDoPlano(c), formato: FORMATO, maximoDeSaida: SAIDA_DA_WIKI,
     messages: [{ role: "user" as const, content: [
       texto("Páginas da base", paginas.map((p) => `Arquivo: ${p.slug}\nTítulo: ${p.titulo}\nPergunta: ${p.pergunta}\n\n${p.texto}`).join("\n\n==========\n\n")),
       texto(`Fonte nova: ${fonte.titulo}`, fonte.blocos.map((b) => b.texto).join(""), `Tipo da fonte: ${NOME_DO_TIPO[fonte.tipo]}. Guardada em ${fonte.acesso}.`),

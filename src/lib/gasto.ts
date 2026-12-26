@@ -6,6 +6,7 @@ export type Uso = { entrada: number; escrita: number; leitura: number; saida: nu
 export type Saldo = { limite: number; gasto: number; reservado: number; disponivel: number };
 
 export const MAXIMO_DE_SAIDA = 8000; // tokens; a maior resposta do protótipo teve 5,1 mil
+export const SAIDA_DA_WIKI = 16_000; // para ler a wiki inteira: com dez páginas, só o raciocínio usou 5,9 mil
 const MINUTOS_DA_RESERVA = 10; // uma função da Vercel dura no máximo 5
 const LIMITE_MAXIMO = 200;
 // US$ por token. A escrita e a leitura são do cache; a busca é por unidade.
