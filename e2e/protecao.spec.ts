@@ -7,6 +7,7 @@ const TAMANHOS = [{ width: 1280, height: 800 }, { width: 390, height: 800 }];
 // Mais exigente que semFalhasCriticas: qualquer falha das regras WCAG A e AA, e nada cortado na largura.
 async function conferir(page: Page, url: string) {
   const problemas: string[] = [];
+  await page.emulateMedia({ reducedMotion: "reduce" }); // as aulas animam a entrada do texto: mede-se a tela parada
   for (const tamanho of TAMANHOS) {
     await page.setViewportSize(tamanho);
     await page.goto(url);
@@ -44,7 +45,7 @@ test("todas as telas, no computador e no celular", async ({ page: visitante }) =
   await page.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await page.getByRole("button", { name: "Salvar cobertura" }).click();
   await expect(page.getByText(/Energia elétrica:/)).toBeVisible();
-  for (const url of ["/", "/cobertura", "/numeros", "/dossie", "/chat", "/comparaveis", "/contrato", "/skill", "/meu-app", "/cerebro/assunto", "/cobertura?cerebro=novo", "/wiki/dossie-020010", "/professor", "/nao-existe"]) problemas.push(...await conferir(page, url));
+  for (const url of ["/", "/cobertura", "/numeros", "/dossie", "/chat", "/comparaveis", "/contrato", "/skill", "/meu-app", "/cerebro/assunto", "/cobertura?cerebro=novo", "/wiki/dossie-020010", "/professor", "/aulas/cerebro.html", "/aulas/skill.html", "/aulas/app.html", "/nao-existe"]) problemas.push(...await conferir(page, url));
   expect(problemas).toEqual([]);
 });
 

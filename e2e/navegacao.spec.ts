@@ -14,7 +14,7 @@ test("três trilhas independentes, e o segundo cérebro segue de um passo ao out
 
   const nina = await (await browser.newContext()).newPage();
   await login(nina, "nina@exemplo.com");
-  await expect(nina.locator("main h2")).toHaveText([...TRILHAS, "Saldo para usar o Claude"]);
+  await expect(nina.locator("main h2")).toHaveText([...TRILHAS, "Aula interativa", "Saldo para usar o Claude"]);
   await expect(barra(nina).getByRole("link")).toHaveText(TRILHAS);
   await semFalhasCriticas(nina);
   await nina.screenshot({ path: "test-results/nav-inicio.png", fullPage: true });
@@ -28,6 +28,20 @@ test("três trilhas independentes, e o segundo cérebro segue de um passo ao out
     await semFalhasCriticas(nina);
     await nina.screenshot({ path: `test-results/nav-trilha-${i + 1}.png`, fullPage: true });
     await nina.getByRole("link", { name: "Trocar de trilha" }).click();
+    await expect(nina.getByRole("heading", { name: "Bem-vindo à Oficina" })).toBeVisible();
+  }
+
+  // as três aulas abrem do card, avançam e voltam ao início
+  for (const aula of ["Segundo Cérebro", "Skill", "App"]) {
+    await nina.goto("/");
+    await nina.getByRole("link", { name: `Abrir a aula: ${aula}` }).click();
+    await expect(nina).toHaveTitle(`Aula interativa: ${aula}`);
+    const antes = await nina.locator('[data-player="caption"]').textContent();
+    await expect(async () => { // durante a animação, o primeiro clique só a completa
+      await nina.getByRole("button", { name: /^Continuar/ }).click();
+      await expect(nina.locator('[data-player="caption"]')).not.toHaveText(antes!, { timeout: 500 });
+    }).toPass();
+    await nina.getByRole("link", { name: "Voltar à Oficina" }).click();
     await expect(nina.getByRole("heading", { name: "Bem-vindo à Oficina" })).toBeVisible();
   }
 

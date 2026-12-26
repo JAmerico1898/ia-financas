@@ -124,7 +124,7 @@ test("percurso da skill: tarefa, correção, SKILL.md, teste, mudança, aprovaç
   await gil.getByRole("button", { name: "Aprovar a skill" }).click();
   await expect(gil.getByText("Skill aprovada.")).toBeVisible();
   await expect(gil.getByText("6 de 6 passos feitos")).toBeVisible();
-  await expect(gil.getByText("No Claude, abra Customize > Skills.")).toBeVisible();
+  await expect(gil.getByText("No Claude, clique em “Plugins”, na barra lateral.")).toBeVisible();
   const [arquivo] = await Promise.all([gil.waitForEvent("download"), gil.getByRole("link", { name: "Baixar a skill em ZIP" }).click()]);
   expect(arquivo.suggestedFilename()).toBe("ficha-de-empresa.zip");
   await arquivo.saveAs("test-results/ficha-de-empresa.zip");

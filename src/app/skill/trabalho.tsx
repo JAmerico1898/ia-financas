@@ -332,12 +332,12 @@ export function Trabalho({ skill, final, custos, saldo, promptDaAula, regras }: 
                 <h3 className="font-heading text-lg font-semibold">Leve a skill para o seu Claude</h3>
                 <a href="/skill/zip" className={buttonVariants({ variant: "secondary", className: `mt-3 ${grande}` })}>Baixar a skill em ZIP</a>
                 <ol className="mt-4 list-decimal space-y-1.5 pl-5">
-                  <li>No Claude, abra Customize &gt; Skills.</li>
-                  <li>Clique em “+”, depois em “Create skill” e em “Upload a skill”.</li>
+                  <li>No Claude, clique em “Plugins”, na barra lateral.</li>
+                  <li>Clique em “Add” e em “Upload plugin”.</li>
                   <li>Envie o arquivo ZIP, sem abrir nem mudar o nome.</li>
                   <li>Em uma conversa nova, peça a tarefa sem citar a skill e veja se o Claude a usa na hora certa.</li>
                 </ol>
-                <p className="mt-3 text-sm text-muted-foreground">Se a opção de skills não aparecer, ative a execução de código em Settings &gt; Capabilities.</p>
+                <p className="mt-3 text-sm text-muted-foreground">Se a barra lateral mostrar “Customize”, abra Customize &gt; Skills, clique em “+”, em “Create skill” e em “Upload a skill”. Se a opção de skills não aparecer, ative a execução de código em Settings &gt; Capabilities.</p>
                 <details className="mt-4">
                   <summary className="cursor-pointer font-medium text-primary">Ver o arquivo final, com a sua conclusão</summary>
                   <pre tabIndex={0} aria-label="SKILL.md final" className={arquivo}>{final}</pre>

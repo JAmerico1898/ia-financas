@@ -15,6 +15,13 @@ const SOBRE = {
   app: "Descreva um app simples, aprove o plano, teste o que o Claude construiu e, se quiser, publique.",
 };
 
+// Páginas prontas em public/aulas, geradas fora do app (pasta aulas/ do curso): abrem inteiras, sem passar pelo Next.
+const AULAS = [
+  { arquivo: "cerebro", nome: "Segundo Cérebro", sobre: "Como uma fonte nova muda as páginas certas, com a sua aprovação." },
+  { arquivo: "skill", nome: "Skill", sobre: "Como uma correção vira regra, e como saber se a skill ajuda." },
+  { arquivo: "app", nome: "App", sobre: "Como pedir um app por escrito e testar o que o Claude construiu." },
+];
+
 export default async function Inicio() {
   const usuario = await exigirUsuario();
   const db = await banco();
@@ -43,6 +50,19 @@ export default async function Inicio() {
             );
           })}
         </div>
+        <section className="mt-6 rounded-lg border bg-card p-6">
+          <h2 className="font-heading text-xl font-semibold">Aula interativa</h2>
+          <p className="mt-2 max-w-prose text-muted-foreground">Três aulas curtas, uma para cada trilha, com casos reais e perguntas no caminho. Não gastam saldo.</p>
+          <ul className="mt-5 grid gap-6 md:grid-cols-3">
+            {AULAS.map((a) => (
+              <li key={a.arquivo} className="flex flex-col">
+                <h3 className="font-medium">{a.nome}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{a.sobre}</p>
+                <div className="mt-auto pt-4"><a href={`/aulas/${a.arquivo}.html`} aria-label={`Abrir a aula: ${a.nome}`} className={buttonVariants({ variant: "outline", className: "h-11 w-full px-6 text-base" })}>Abrir a aula</a></div>
+              </li>
+            ))}
+          </ul>
+        </section>
         <CartaoDeSaldo saldo={saldo} guardar={guardarSaldo(saldo.disponivel, trilhas.map((t) => ({ trilha: t.id, feitos: t.feitos, total: t.total })))} />
       </main>
     </>
