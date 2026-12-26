@@ -165,7 +165,27 @@ export function frases(texto: string): [number, number][] {
 
 type Dispensa = "nada" | "datas" | "tudo";
 
-export function marcarFontes({ fontes }: { fontes: number }) {
+// ---- O número que está no texto colado pelo aluno ----
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const POR_EXTENSO = new RegExp(`(\\d{1,2})º? de (${MESES.join("|")}) de (\\d{4})`, "gi");
+const COM_ESCALA = /(\d+(?:[.,/]\d+)*)(?:\s*(%|p\.p\.|mil(?![\p{L}])|mi(?:lh\p{L}+)?(?![\p{L}])|bi(?:lh\p{L}+)?(?![\p{L}])|tri(?:lh\p{L}+)?(?![\p{L}])))?/giu;
+const MINIMO_COLADO = 200; // letras; menos que isso é o nome do caso, e não um documento
+
+const numerosDe = (t: string) => [...t.replace(POR_EXTENSO, (_, d, m, a) => `${d}/${MESES.indexOf(m.toLowerCase()) + 1}/${a}`).matchAll(COM_ESCALA)].map(([, n, escala = ""]) => {
+  const numero = n.replace(/(^|\/)0+(?=\d)/g, "$1"), e = escala.toLowerCase();
+  return { numero, comEscala: e && `${numero} ${/^(?:mi|bi|tri)(?!l$)/.test(e) ? e.match(/^(?:mi|bi|tri)/)![0] : e}` };
+});
+
+// Se todo número da frase está no texto colado, com a mesma escala quando a frase a diz.
+function doColado(colado: string) {
+  if (colado.length < MINIMO_COLADO) return () => false;
+  const la = new Set(numerosDe(colado).flatMap((x) => [x.numero, x.comEscala]));
+  return (frase: string) => numerosDe(frase).every((x) => la.has(x.comEscala || x.numero));
+}
+
+export function marcarFontes({ fontes, colado = "" }: { fontes: number; colado?: string }) {
+  const veioDoColado = doColado(colado);
   const temMarcador = (t: string) => AVISADO.test(t) || [...t.matchAll(/\[(\d+)\]/g)].some((m) => +m[1] >= 1 && +m[1] <= fontes);
   const temFonte = (nos: ElementContent[]) => { const { texto, links } = achatar(nos); return links.length > 0 || temMarcador(texto); };
 
@@ -200,8 +220,9 @@ export function marcarFontes({ fontes }: { fontes: number }) {
         const a = Math.max(i, inicio), b = Math.min(f, fim);
         if (a >= b) continue;
         if (a > atual) saida.push(...comLinks(n.value.slice(atual - inicio, a - inicio), emLink));
-        saida.push(elemento("mark", {}, [{ type: "text", value: n.value.slice(a - inicio, b - inicio) }]));
-        if (b === f) saida.push(elemento("span", { dataAviso: "" }, [{ type: "text", value: "sem fonte" }]));
+        const trecho: Text = { type: "text", value: n.value.slice(a - inicio, b - inicio) }, veio = veioDoColado(texto.slice(i, f).replace(ENUMERACAO, "").replace(/\[\d+\]/g, ""));
+        saida.push(veio ? trecho : elemento("mark", {}, [trecho]));
+        if (b === f) saida.push(elemento("span", veio ? { dataColado: "" } : { dataAviso: "" }, [{ type: "text", value: veio ? "texto colado" : "sem fonte" }]));
         atual = b;
       }
       if (atual < fim) saida.push(...comLinks(n.value.slice(atual - inicio), emLink));

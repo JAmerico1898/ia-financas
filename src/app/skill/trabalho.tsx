@@ -182,7 +182,7 @@ export function Trabalho({ skill, final, custos, saldo, promptDaAula, regras }: 
           <summary className={`cursor-pointer ${titulo}`}>2. Feita uma vez</summary>
           <p className="mt-3 text-sm whitespace-pre-wrap"><span className="font-medium">Caso:</span> {feito.caso}</p>
           {listaDeCorrecoes}
-          <div className="mt-5"><Resultado escrito={feito} /></div>
+          <div className="mt-5"><Resultado escrito={feito} caso={feito.caso} /></div>
         </details>
       ) : !feito ? !ocupado && (
         <section className={cartao}>
@@ -195,7 +195,7 @@ export function Trabalho({ skill, final, custos, saldo, promptDaAula, regras }: 
           <section className={cartao}>
             <h2 className={titulo}>2. Corrija até ficar bom</h2>
             <p className="mt-2 text-sm whitespace-pre-wrap"><span className="font-medium">Caso:</span> {feito.caso}</p>
-            <div className="mt-5"><Resultado escrito={feito} /></div>
+            <div className="mt-5"><Resultado escrito={feito} caso={feito.caso} /></div>
             {listaDeCorrecoes}
             <label className="mt-6 block font-medium">
               O que corrigir
@@ -390,7 +390,7 @@ function VerTeste({ teste, aoErrar }: { teste: Teste; aoErrar: (erro: string) =>
   return (
     <>
       <p className="mt-2 text-sm whitespace-pre-wrap"><span className="font-medium">Caso:</span> {teste.caso} <span className="text-muted-foreground">(versão {teste.versao} do SKILL.md)</span></p>
-      <Colunas>{(l) => (teste[l] ? <Resultado escrito={teste[l]} /> : <p className="text-muted-foreground">Este lado não ficou pronto.</p>)}</Colunas>
+      <Colunas>{(l) => (teste[l] ? <Resultado escrito={teste[l]} caso={teste.caso} /> : <p className="text-muted-foreground">Este lado não ficou pronto.</p>)}</Colunas>
       {teste.com && teste.sem && (
         <>
           <h3 className="mt-6 font-heading text-lg font-semibold">Confira o resultado com a skill</h3>

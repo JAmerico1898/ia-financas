@@ -4,7 +4,7 @@ import { Texto } from "@/components/texto";
 import type { Escrito } from "@/lib/skill";
 
 // Há mais de um resultado na mesma tela, cada um com a sua fonte 1: o marcador leva à lista do próprio resultado, e não a um endereço da página.
-export function Resultado({ escrito }: { escrito: Escrito }) {
+export function Resultado({ escrito, caso }: { escrito: Escrito; caso: string }) {
   const citadas = escrito.fontes.map((f, i) => ({ ...f, n: i + 1 })).filter((f) => escrito.texto.includes(`[${f.n}]`));
   return (
     <div onClick={(e) => {
@@ -13,7 +13,7 @@ export function Resultado({ escrito }: { escrito: Escrito }) {
       e.preventDefault();
       e.currentTarget.querySelector<HTMLElement>(`[data-fonte="${n}"]`)?.focus();
     }}>
-      <Texto texto={escrito.texto} fontes={escrito.fontes.length} />
+      <Texto texto={escrito.texto} fontes={escrito.fontes.length} colado={caso} />
       {citadas.length > 0 && (
         <div className="mt-6 border-t pt-4">
           <p className="font-heading font-semibold">Fontes</p>

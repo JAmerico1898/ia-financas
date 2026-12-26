@@ -192,6 +192,22 @@ test("título e lista numerada não são frase com número", () => {
   expect(destacados("## 1. Em 2025\n\n1. Primeiro item\n2. Segundo item")).toEqual([]);
 });
 
+test("número que está no texto colado pelo aluno não é destacado: o selo diz de onde veio", () => {
+  const colado = `Fato relevante de 08 de maio de 2026. Sergipe: de 23/12/2027 até 23/12/2057, 0,9 milhão de clientes, 63 municípios. Tarifa: 4,5%. ${"Texto do documento. ".repeat(10)}`;
+  const comColado = (t: string, c = colado) => renderToStaticMarkup(createElement(Texto, { texto: t, fontes: 1, colado: c }));
+  for (const t of ["Vai de 23/12/2027 a 23/12/2057.", "Saiu em 08/05/2026.", "Saiu em 8 de maio de 2026.", "São 0,9 milhão de clientes.", "Clientes: 0,9.", "Tarifa de 4,5%.", "| UF | Fim |\n|---|---|\n| SE | 23/12/2057 |"]) {
+    expect(comColado(t), t).toContain("texto colado");
+    expect(comColado(t), t).not.toContain("<mark");
+  }
+  // Um número que não está lá, ou que está em outra escala, continua destacado.
+  for (const t of ["Vai até 23/12/2061.", "São 0,9 bilhão de clientes.", "São 63 municípios e 12 cidades.", "Tarifa de 4,5 milhões."]) {
+    expect(comColado(t), t).toContain("sem fonte");
+    expect(comColado(t), t).not.toContain("texto colado");
+  }
+  expect(comColado("São 63 municípios [1].")).not.toContain("texto colado"); // já tem fonte
+  expect(comColado("Em 2025, cresceu.", "Alpargatas, exercício de 2025")).toContain("sem fonte"); // o caso só pelo nome não é documento
+});
+
 test("sigla com número e rótulo do ano-base não são dado sem fonte", () => {
   for (const t of ["Metas do Fator-U (URAE-1).", "Ano de 2025, critério contábil.", "Dados de 2025, em R$ milhões:", "**Exercício de 2025**"]) expect(destacados(t), t).toEqual([]);
 });

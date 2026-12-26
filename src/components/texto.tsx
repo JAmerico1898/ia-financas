@@ -21,7 +21,9 @@ const componentes: Components = {
   td: ({ children }) => <td className="min-w-32 p-3 align-top">{children}</td>,
   a: ({ children, href, "aria-label": rotulo }) => <a href={href} aria-label={rotulo} className="text-primary underline underline-offset-4" {...(/^https?:/i.test(href ?? "") && { target: "_blank", rel: "noreferrer" })}>{children}</a>,
   mark: ({ children }) => <mark className="rounded-sm bg-error-container text-on-error-container">{children}</mark>,
-  span: ({ children }) => <span data-aviso="" className="mx-1 rounded-sm bg-error px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-on-error">{children}</span>,
+  span: ({ children, node }) => (node && "dataColado" in node.properties
+    ? <span data-colado="" className="mx-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs whitespace-nowrap text-muted-foreground">{children}</span>
+    : <span data-aviso="" className="mx-1 rounded-sm bg-error px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-on-error">{children}</span>),
 };
 
 // Nome próprio para cada tabela, para o leitor de tela distinguir uma da outra.
@@ -47,12 +49,13 @@ const doCerebro = (citar: (n: number) => void, base: string): Components => ({
 });
 
 // "fontes" é quantas a página tem. Sem ele, o texto aparece sem o destaque: é o caso da resposta que ainda está chegando.
+// "colado" é o texto que o aluno colou: número que está nele ganha outro selo.
 // "base" é onde ficam as páginas do cérebro: o exemplo da aula tem as dele.
-export function Texto({ texto, fontes, citar, base = "/cerebro/paginas" }: { texto: string; fontes?: number; citar?: (n: number) => void; base?: string }) {
+export function Texto({ texto, fontes, colado, citar, base = "/cerebro/paginas" }: { texto: string; fontes?: number; colado?: string; citar?: (n: number) => void; base?: string }) {
   const partes = useMemo(() => (citar ? doCerebro(citar, base) : componentes), [citar, base]); // refeitas a cada vez, o foco se perderia ao fechar o trecho
   return (
     <div className="max-w-none break-words">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={fontes === undefined ? [nomearTabelas] : [nomearTabelas, [marcarFontes, { fontes }]]} disallowedElements={["img"]} skipHtml components={partes}>{texto}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={fontes === undefined ? [nomearTabelas] : [nomearTabelas, [marcarFontes, { fontes, colado }]]} disallowedElements={["img"]} skipHtml components={partes}>{texto}</ReactMarkdown>
     </div>
   );
 }
