@@ -94,8 +94,10 @@ export function Estrutura({ paginas, fontes, regras, regrasFixas, aprovada, mont
     return () => clearInterval(relogio);
   }, [emOutroLugar, router]);
 
+  // Em cobertura, a página Números nasce com o cérebro: ela sozinha não é uma proposta.
+  const jaProposta = aprovada || paginas.some((p) => !p.temTexto);
   async function propor() {
-    if (paginas.length && !confirm("A nova proposta troca as regras e as páginas sem texto, com o que você mudou nelas. Continuar?")) return;
+    if (jaProposta && !confirm("A nova proposta troca as regras e as páginas sem texto, com o que você mudou nelas. Continuar?")) return;
     setPedindo(true); setFalha(""); setAbertas([]);
     try {
       const r = await fetch("/cerebro/estrutura/propor", { method: "POST" });
@@ -116,7 +118,7 @@ export function Estrutura({ paginas, fontes, regras, regrasFixas, aprovada, mont
         <h2 className="font-heading text-xl font-semibold">1. Proposta do Claude</h2>
         <p className="mt-2 max-w-prose text-muted-foreground">O Claude lê os resumos das suas fontes e propõe as regras e {cobertura ? "as páginas do modelo, com uma ficha por empresa" : "uma lista de 5 a 10 páginas"}. Se preferir, monte a lista sem ele.</p>
         <p className="mt-3 text-sm">Esta proposta custa, no máximo, <strong>{dolares(custo)}</strong>. Seu saldo: {dolares(saldo)}.</p>
-        <Button type="button" variant={paginas.length ? "outline" : "default"} disabled={ocupado} onClick={propor} className="mt-3 h-11 px-6 text-base">{ocupado ? "Montando..." : paginas.length ? "Propor de novo" : "Propor a estrutura"}</Button>
+        <Button type="button" variant={jaProposta ? "outline" : "default"} disabled={ocupado} onClick={propor} className="mt-3 h-11 px-6 text-base">{ocupado ? "Montando..." : jaProposta ? "Propor de novo" : "Propor a estrutura"}</Button>
         {ocupado && <p role="status" className="mt-3 text-sm">O Claude está montando a estrutura. Leva cerca de um minuto.</p>}
         <Erro texto={falha} />
       </section>

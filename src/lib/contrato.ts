@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Banco } from "./banco.ts";
 import { linhasCitadas, type Linha as LinhaCitada, type PaginaDePdf } from "./citacoes.ts";
 import { chamar } from "./claude.ts";
-import { numerosAusentes, numerosDaClausula, trechoDe } from "./contrato-clausula.ts";
+import { numerosAusentes, numerosDaClausula, paginaDaClausula, tituloAnterior, trechoDe } from "./contrato-clausula.ts";
 import { limpar, MAXIMO_DE_PAGINAS, MAXIMO_DO_CAMPO, pedidoDe, type Anexo } from "./contrato-pedido.ts";
 import type { Documento } from "./dossie.ts";
 
@@ -52,9 +52,11 @@ export function lerResposta(respostas: LinhaCitada[], paginas: PaginaDePdf[]) {
   const linhas = itens.flatMap(({ secao, campos, citadas }): Lida[] => {
     const { texto, quem = "", prazo = "", consequencia = "", clausula = "" } = campos;
     if (!texto || !numerosDaClausula(clausula).length) return [];
-    const temClausula = (n: number) => !numerosAusentes(paginas[n - 1].texto, clausula).length;
+    const temClausula = (n: number) => !numerosAusentes(paginas[n - 1].texto, clausula, tituloAnterior(paginas, n)?.numero).length;
+    // A subcláusula citada tem página certa; a citação pode ser a da multa, em outra cláusula.
+    const achada = paginaDaClausula(clausula, paginas);
     const doQuadro = (v: string) => (secao === "quadro" ? v || NAO_ACHOU : "");
-    return [{ secao, texto, quem: doQuadro(quem), prazo: doQuadro(prazo), consequencia: doQuadro(consequencia), clausula, pagina: citadas.find(temClausula) ?? citadas[0] ?? null }];
+    return [{ secao, texto, quem: doQuadro(quem), prazo: doQuadro(prazo), consequencia: doQuadro(consequencia), clausula, pagina: (/subcl/i.test(clausula) ? achada : null) ?? citadas.find(temClausula) ?? achada ?? citadas[0] ?? null }];
   });
   return { resumo, naoDiz, linhas, descartadas: itens.length - linhas.length };
 }
@@ -91,6 +93,8 @@ export async function montarQuadro(db: Banco, cliente: Anthropic, usuarioId: str
       ...(cortada ? ["A resposta chegou ao limite de tamanho: o quadro pode estar incompleto no fim."] : []),
     ];
     const citadas = new Set([...linhas, ...resumo, ...naoDiz].map((l) => l.pagina));
+    // A página do título vai junto: sem ela, o app não saberia que cláusula continua na página citada.
+    for (const l of linhas) if (l.pagina && !numerosDaClausula(l.clausula).every((n) => n.includes("."))) citadas.add(tituloAnterior(anexo.paginas, l.pagina)?.pagina ?? null);
     const guardadas = Object.fromEntries(anexo.paginas.filter((p) => citadas.has(p.numero)).map((p) => [p.numero, p.texto]));
     await db(
       `WITH c AS (
@@ -111,11 +115,11 @@ export async function montarQuadro(db: Banco, cliente: Anthropic, usuarioId: str
 
 // ---- Ler ----
 
-function avisoDa({ clausula, pagina }: Campos, texto: string | undefined): string | null {
+function avisoDa({ clausula, pagina }: Campos, texto: string | undefined, vigente: number | null): string | null {
   if (!pagina) return "Sem página citada. Procure a cláusula no seu PDF.";
   if (texto === undefined) return `O app não guardou o texto da página ${pagina}. Confira no seu PDF.`;
-  const ausentes = numerosAusentes(texto, clausula);
-  return ausentes.length ? `O número ${ausentes.join(" e o ")} não aparece como cláusula na página ${pagina}. A cláusula pode começar antes, ou a citação está errada.` : null;
+  const ausentes = numerosAusentes(texto, clausula, vigente);
+  return ausentes.length ? `${ausentes.length > 1 ? `Os números ${ausentes.join(" e ")} não aparecem` : `O número ${ausentes[0]} não aparece`} como cláusula na página ${pagina}. A cláusula pode começar antes, ou a citação está errada.` : null;
 }
 
 export async function contratoDe(db: Banco, usuarioId: string): Promise<{ gerando: boolean; contrato: Contrato | null }> {
@@ -131,17 +135,19 @@ export async function contratoDe(db: Banco, usuarioId: string): Promise<{ gerand
      FROM contrato_linhas WHERE usuario_id = $1 ORDER BY ordem`,
     [usuarioId],
   );
-  const linhas = lidas.map(({ sorteio: _, ...l }): Linha => ({ ...l, aviso: avisoDa(l, paginas[l.pagina ?? 0]) }));
+  const guardadas = Object.entries(paginas).map(([numero, texto]) => ({ numero: +numero, texto }));
+  const vigenteNa = (pagina: number | null) => (pagina ? tituloAnterior(guardadas, pagina)?.numero ?? null : null);
+  const linhas = lidas.map(({ sorteio: _, ...l }): Linha => ({ ...l, aviso: avisoDa(l, paginas[l.pagina ?? 0], vigenteNa(l.pagina)) }));
   const posicao = new Map(lidas.map((l) => [l.id, l.sorteio]));
   // Linha excluída sai, e a próxima do sorteio entra no lugar. Com menos de cinco linhas no quadro, conferem-se todas.
   const amostra = linhas.filter((l) => l.secao === "quadro").sort((a, b) => posicao.get(a.id)! - posicao.get(b.id)! || a.id - b.id).slice(0, AMOSTRA).map((l): Sorteada => {
     const texto = paginas[l.pagina ?? 0];
-    return { ...l, trecho: texto === undefined ? null : trechoDe(texto, l.clausula), paginaInteira: texto ?? null };
+    return { ...l, trecho: texto === undefined ? null : trechoDe(texto, l.clausula, vigenteNa(l.pagina)), paginaInteira: texto ?? null };
   });
   return { gerando, contrato: { ...resto, nome, linhas, amostra, conferidas: amostra.filter((l) => l.conferencia === "confere").length } };
 }
 
-// O texto das páginas citadas, que vira a fonte em raw/ quando o aluno guarda na wiki.
+// O texto das páginas citadas e das que trazem o título da cláusula, que vira a fonte em raw/ quando o aluno guarda na wiki.
 export async function paginasDoContrato(db: Banco, usuarioId: string): Promise<PaginaDePdf[]> {
   const [c] = await db<{ paginas: Record<string, string> }>("SELECT paginas FROM contratos WHERE usuario_id = $1", [usuarioId]);
   return Object.entries(c?.paginas ?? {}).map(([numero, texto]) => ({ numero: +numero, texto })).sort((a, b) => a.numero - b.numero);

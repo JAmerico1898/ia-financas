@@ -46,6 +46,8 @@ test("cobertura de setor: nasce com a CVM, recebe comparáveis e contrato pela t
   await expect(bia.getByRole("heading", { name: "CVM 2025" })).toBeVisible();
   await foto(bia, "cobertura-fontes");
   await expect(bia.locator("header").getByRole("link", { name: "Dossiê" })).toBeVisible();
+  await bia.goto("/cerebro/estrutura");
+  await expect(bia.getByRole("button", { name: "Propor a estrutura" })).toBeVisible(); // Números já existe, mas nada foi proposto
   await aprovarCobertura(bia);
   const titulos = await bia.locator("main ol h3").allInnerTexts();
   expect(titulos.slice(0, 2)).toEqual(["Números", "Visão do setor"]);

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { PAGINAS, pdfDe, QUADRO } from "../e2e/respostas/contrato.ts";
 import type { Banco } from "../src/lib/banco.ts";
 import { contratoDe, contratoEmPartes, corrigir, excluir, marcar, montarQuadro, progressoContrato, registrarExportacao, type Campos, type Contrato, type Linha } from "../src/lib/contrato.ts";
-import { numerosAusentes, numerosDaClausula, trechoDe } from "../src/lib/contrato-clausula.ts";
+import { numerosAusentes, numerosDaClausula, paginaDaClausula, trechoDe } from "../src/lib/contrato-clausula.ts";
 import { custoMaximo, lerAnexo, MAXIMO_DE_LETRAS, pedidoDe, type Anexo } from "../src/lib/contrato-pedido.ts";
 import { mudarLimite, saldoDe } from "../src/lib/gasto.ts";
 import { lerPdf } from "../src/lib/pdf.ts";
@@ -67,6 +67,49 @@ test("o trecho começa na cláusula citada; sem ela, no começo da página; e é
   expect(trechoDe(pagina, "Cláusula 5.2")).toBe("5.2. Segunda, à vista.\n5.3. Terceira.");
   expect(trechoDe(pagina, "Cláusula 9.9")).toBe(pagina);
   expect(trechoDe(`5.1. ${"palavra ".repeat(1000)}`, "5.1")).toMatch(/^5\.1\. .{1400,1500} \[…\]$/);
+});
+
+// Contrato de concessão: o título em uma página e as subcláusulas nas seguintes.
+const CONCESSAO = [
+  "CLÁUSULA SEGUNDA - CONDIÇÕES\nO serviço será adequado.\nPrimeira Subcláusula - Atender a todos.",
+  "2\nSegunda Subcláusula - Manter contratos, conforme a\nCláusula Quinta, que trata do prazo.\nTerceira Subcláusula - Contratar seguros.",
+  "CLÁUSULA TERCEIRA - QUALIDADE\nMedir a pressão.\nPrimeira Subcláusula - Publicar os índices.",
+].map((texto, i) => ({ numero: i + 1, texto }));
+
+test("cláusula que continua na página seguinte não gera aviso; subcláusula que não está na página gera", () => {
+  const [um, dois, tres] = CONCESSAO.map((p) => p.texto);
+  expect(numerosAusentes(dois, "Cláusula Segunda, Terceira Subcláusula")).toEqual(["2"]); // sem saber qual está em vigor
+  expect(numerosAusentes(dois, "Cláusula Segunda, Terceira Subcláusula", 2)).toEqual([]);
+  expect(numerosAusentes(dois, "Subcláusula Terceira da Cláusula Segunda", 2)).toEqual([]);
+  expect(numerosAusentes(dois, "Cláusula Segunda, inciso IV", 2)).toEqual([]);
+  expect(numerosAusentes(dois, "Cláusula Segunda, Nona Subcláusula", 2)).toEqual(["2"]);
+  expect(numerosAusentes(dois, "Cláusula Terceira, Terceira Subcláusula", 2)).toEqual(["3"]);
+  expect(numerosAusentes(tres, "Cláusula Segunda, Primeira Subcláusula", 2)).toEqual(["2"]); // esta Primeira é da Terceira
+  expect(numerosAusentes(um, "Cláusula Segunda, Primeira Subcláusula")).toEqual([]);
+  expect(numerosAusentes(um, "Cláusula Segunda, Primeira Subcláusula; Cláusula Terceira")).toEqual([]); // a segunda está em outra página
+  expect(numerosAusentes(tres, "Cláusula Quinta; Cláusula Terceira")).toEqual(["5"]);
+});
+
+test("o app acha a página da cláusula e começa o trecho na subcláusula", () => {
+  expect(paginaDaClausula("Cláusula Segunda, Terceira Subcláusula", CONCESSAO)).toBe(2);
+  expect(paginaDaClausula("Cláusula Terceira, caput e Primeira Subcláusula", CONCESSAO)).toBe(3);
+  expect(paginaDaClausula("Cláusula Terceira", CONCESSAO)).toBe(3);
+  expect(paginaDaClausula("Cláusula Quinta", CONCESSAO)).toBeNull(); // só há uma referência a ela
+  expect(paginaDaClausula("Cláusula Segunda, Nona Subcláusula", CONCESSAO)).toBeNull();
+  expect(paginaDaClausula("Cláusula 5.2", CONCESSAO)).toBeNull();
+  expect(trechoDe(CONCESSAO[1].texto, "Cláusula Segunda, Terceira Subcláusula", 2)).toBe("Terceira Subcláusula - Contratar seguros.");
+});
+
+test("contrato com subcláusulas: linha sem citação ganha a página, e a do título fica guardada", async () => {
+  const c = await (async () => {
+    responder([...linha("Seguros", "Cláusula Segunda, Terceira Subcláusula"), ...linha("Contratos", "Cláusula Segunda, Segunda Subcláusula", 1)]);
+    expect(await montar(ana, { nome: "Concessão", paginas: CONCESSAO })).toEqual({ ok: true });
+    return ler();
+  })();
+  expect(c.linhas.map((l) => [l.pagina, l.aviso])).toEqual([[2, null], [2, null]]);
+  expect(c.amostra.map((l) => l.trecho!.slice(0, 8)).sort()).toEqual(["Segunda ", "Terceira"]);
+  const [{ paginas }] = await db<{ paginas: object }>("SELECT paginas FROM contratos WHERE usuario_id = $1", [ana]);
+  expect(Object.keys(paginas)).toEqual(["1", "2"]);
 });
 
 // ---- O que chega do navegador ----
