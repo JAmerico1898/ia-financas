@@ -25,7 +25,7 @@ const CRITERIO = "Demonstrações anuais de 2025 entregues à CVM, em R$ milhõe
 const escapar = (t: string) => t.replace(/\s+/g, " ").trim().replace(/[\\`*_[\]<>|~]/g, "\\$&");
 const linhaDe = (celulas: string[]) => `| ${celulas.join(" | ")} |`;
 const tabela = (cabecalho: string[], linhas: string[][]) => [cabecalho, cabecalho.map(() => "---"), ...linhas].map(linhaDe).join("\n");
-const mesmosBlocos = (a: Bloco[], b: Bloco[]) => a.length === b.length && a.every((x, i) => x.rotulo === b[i].rotulo && x.texto === b[i].texto);
+export const mesmosBlocos = (a: Bloco[], b: Bloco[]) => a.length === b.length && a.every((x, i) => x.rotulo === b[i].rotulo && x.texto === b[i].texto);
 
 // Numera as citações na ordem em que aparecem no texto.
 function citador() {
@@ -70,12 +70,13 @@ const assuntoDe = (c: Cobertura) => {
 };
 
 // Guarda a tabela como fonte e monta "Números". Se as empresas já são estas, não muda nada. Devolve a fonte, ou a mensagem de erro.
-async function prepararCvm(db: Banco, usuarioId: string, cerebro: Cerebro, c: Cobertura): Promise<FonteBruta | string> {
+// "soFonte": se a fonte já existe, "Números" fica como o aluno a deixou. Refeita sobre texto do aluno, ela volta para revisão.
+async function prepararCvm(db: Banco, usuarioId: string, cerebro: Cerebro, c: Cobertura, soFonte = false): Promise<FonteBruta | string> {
   const blocos = fonteDaCvm(c);
   const daCvm = async () => (await fontesDe(db, cerebro.id)).filter((f) => f.tipo === "cvm");
   let atual = (await daCvm()).find((f) => mesmosBlocos(f.blocos, blocos));
   const numeros = (await paginasDoCerebro(db, cerebro.id)).find((p) => p.slug === "numeros");
-  if (atual && numeros?.fontes.includes(atual.slug)) return atual;
+  if (atual && (soFonte || numeros?.fontes.includes(atual.slug))) return atual;
   if (!atual) {
     const g = await guardarFonte(db, usuarioId, { titulo: "CVM 2025", tipo: "cvm", blocos, resumo: `${CRITERIO}: ${c.empresas.map((e) => e.nome).join(", ")}.` }, true, true);
     if (!g.ok) return g.aviso;
@@ -86,7 +87,8 @@ async function prepararCvm(db: Banco, usuarioId: string, cerebro: Cerebro, c: Co
     `WITH c AS (
        UPDATE cerebros SET assunto = $5 WHERE id = $1 RETURNING id
      ), u AS (
-       UPDATE cerebro_paginas p SET versao = (SELECT coalesce(max(numero), 0) + 1 FROM cerebro_versoes WHERE pagina_id = p.id), estado = 'aceita', fontes = jsonb_build_array($2::text)
+       UPDATE cerebro_paginas p SET versao = (SELECT coalesce(max(numero), 0) + 1 FROM cerebro_versoes WHERE pagina_id = p.id),
+         estado = CASE WHEN EXISTS (SELECT 1 FROM cerebro_versoes v WHERE v.pagina_id = p.id AND v.numero = p.versao AND v.origem <> 'app') THEN 'revisao' ELSE 'aceita' END, fontes = jsonb_build_array($2::text)
        FROM c WHERE p.cerebro_id = c.id AND p.slug = 'numeros' RETURNING p.id, p.versao
      ), n AS (
        INSERT INTO cerebro_paginas (cerebro_id, slug, titulo, pergunta, fontes, ordem, versao, estado)
@@ -208,7 +210,7 @@ export async function guardarComparaveis(db: Banco, usuarioId: string): Promise<
   if (releases.some((r) => r.lendo)) return "O Claude está lendo um release. Espere terminar.";
   const comNumero = c.empresas.flatMap((empresa) => releases.filter((r) => r.empresa === empresa.codigo && confirmados(c, r).length).map((r) => ({ empresa, r })));
   if (!comNumero.length) return "Confirme antes pelo menos um número de um release.";
-  const cvm = await prepararCvm(db, usuarioId, cerebro, c);
+  const cvm = await prepararCvm(db, usuarioId, cerebro, c, true);
   if (typeof cvm === "string") return cvm;
 
   const textos = await db<{ empresa: string; textos: Record<string, string> }>("SELECT empresa, textos FROM comparaveis_releases WHERE usuario_id = $1", [usuarioId]);

@@ -170,6 +170,9 @@ export function semFonte(texto: string, citacoes: CitacaoDaFonte[], fonteId: str
   };
 }
 
+// Apagar a fonte apagaria a mudança e as propostas pagas. A que o servidor largou no meio do plano não conta.
+const EM_COMPARACAO = "m.situacao = 'aberta' AND NOT (m.plano = '{}' AND m.gerando_ate < now())";
+
 // Tudo em um comando: ou a fonte sai e as páginas mudam juntas, ou nada muda.
 export async function retirarFonte(db: Banco, usuarioId: string, fonteId: string): Promise<string | null> {
   const cerebro = await cerebroDe(db, usuarioId);
@@ -185,6 +188,7 @@ export async function retirarFonte(db: Banco, usuarioId: string, fonteId: string
        DELETE FROM cerebro_fontes f WHERE f.cerebro_id = $1 AND f.id::text = $2
          AND NOT EXISTS (SELECT 1 FROM cerebro_paginas p WHERE p.cerebro_id = $1 AND p.gerando_ate > now() AND (p.fontes ? f.slug OR p.id IN (SELECT id FROM novas)))
          AND NOT EXISTS (SELECT 1 FROM cerebro_paginas p JOIN novas n ON n.id = p.id WHERE p.versao <> n.versao)
+         AND NOT EXISTS (SELECT 1 FROM cerebro_mudancas m WHERE m.fonte_id = f.id AND ${EM_COMPARACAO})
        RETURNING f.id, f.cerebro_id, f.slug, f.titulo
      ), p AS (
        UPDATE cerebro_paginas p SET fontes = p.fontes - x.slug,
@@ -201,6 +205,7 @@ export async function retirarFonte(db: Banco, usuarioId: string, fonteId: string
     [cerebro.id, fonteId, JSON.stringify(novas), JSON.stringify(linhas)],
   );
   if (retirada) return null;
+  if ((await db(`SELECT 1 FROM cerebro_mudancas m WHERE m.fonte_id::text = $1 AND ${EM_COMPARACAO}`, [fonteId])).length) return "Termine antes a mudança desta fonte, na tela de mudanças.";
   const [escrevendo] = await db("SELECT 1 FROM cerebro_paginas WHERE cerebro_id = $1 AND gerando_ate > now()", [cerebro.id]);
   return escrevendo ? "O Claude está escrevendo uma página com esta fonte. Espere terminar." : "Uma página mudou em outra aba. Recarregue e tente de novo.";
 }

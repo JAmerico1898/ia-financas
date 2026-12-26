@@ -11,7 +11,7 @@ import { confirmar, corrigir, lerRelease, releasesDe } from "../src/lib/comparav
 import { brutosDe, mostrar, tabelaDe } from "../src/lib/comparaveis-planilha.ts";
 import { contratoDe, marcar, montarQuadro } from "../src/lib/contrato.ts";
 import { porCodigo } from "../src/lib/empresas.ts";
-import { paginasDoCerebro, versoesDaPagina } from "../src/lib/escrita.ts";
+import { aceitarPaginas, editarPagina, paginasDoCerebro, versoesDaPagina } from "../src/lib/escrita.ts";
 import { aprovarEstrutura, proporEstrutura, salvarPagina } from "../src/lib/estrutura.ts";
 import { fontesDe, guardarFonte } from "../src/lib/fontes.ts";
 import { milhoes } from "../src/lib/formato.ts";
@@ -113,6 +113,32 @@ test("trocar as empresas traz a CVM como fonte nova, atualiza Números e guarda 
   expect((await pagina("Energisa"))!.fontes).toEqual(["cvm-2025-2"]);
   expect(await pagina("Copel")).toMatchObject({ versao: null, fontes: ["cvm-2025-2"] }); // a empresa nova ganha a sua ficha
   expect((await cerebro()).assunto).toContain("Copel");
+});
+
+test("Números editada pelo aluno: guardar os comparáveis não a toca, e trocar as empresas a devolve para revisão", async () => {
+  const c = await lido();
+  for (const i of ["receita", "ebitda"]) await confirmar(db, ana, c, qual(i));
+  const n = (await pagina("Números"))!;
+  expect(await salvarPagina(db, ana, { id: n.id, titulo: n.titulo, pergunta: n.pergunta, fontes: [] })).toBeNull(); // sem a fonte da CVM
+  expect(await editarPagina(db, ana, "numeros", n.versao!, "Minha leitura dos números.")).toBeNull();
+  await aceitarPaginas(db, ana, ["numeros"]);
+  expect(await guardarComparaveis(db, ana)).toBeNull();
+  expect(await pagina("Números")).toMatchObject({ versao: 2, texto: "Minha leitura dos números.", estado: "aceita" });
+  await aceitar();
+  expect(await trocar(["020010", "015253", "014311"])).toBeNull();
+  expect(await pagina("Números")).toMatchObject({ versao: 3, estado: "revisao" });
+});
+
+test("voltar às empresas de antes: as fichas recebem a tabela destas empresas, e não a última guardada", async () => {
+  await comecar();
+  for (const t of ["A", "B", "C"]) await guardarFonte(db, ana, { titulo: t, tipo: "oficial", blocos: [{ rotulo: "trecho 1", texto: "Texto. ".repeat(300) }] }, true);
+  await trocar(["020010", "015253", "014311"]);
+  await trocar(TRES);
+  const a = (await fontes()).find((f) => f.titulo === "A")!.slug;
+  sim.fila.push({ tipo: "completa", texto: JSON.stringify({ regras: "x", paginas: [{ titulo: "Visão do setor", pergunta: "Outra?", fontes: [a] }] }), uso: USO });
+  expect(await proporEstrutura(db, sim.cliente, ana)).toEqual({ ok: true });
+  expect((await pagina("Números"))!.fontes).toEqual(["cvm-2025"]);
+  expect((await pagina("CPFL Energia"))!.fontes).toEqual(["cvm-2025"]);
 });
 
 test("salvar as mesmas empresas não cria fonte nem versão", async () => {

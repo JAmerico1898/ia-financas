@@ -65,6 +65,16 @@ beforeEach(async () => {
 // O Claude mantém o segundo parágrafo e troca o primeiro, citando a fonte nova, que é o documento 1 do pedido.
 const novaVersao = (slug: string) => responder([{ texto: `A página ${slug} diz que são 8 horas`, citacoes: [cita(2)] }, { texto: ".\n\nO resto não muda aqui [2]." }]);
 
+test("a fonte em comparação não sai enquanto a mudança espera: as propostas já foram pagas", async () => {
+  const { id, chaves } = await planejada({ paginas: muda("fases") });
+  novaVersao("fases");
+  await propor(id, chaves);
+  expect(await retirarFonte(db, ana, nova.id)).toBe("Termine antes a mudança desta fonte, na tela de mudanças.");
+  expect(await propostas(id)).toHaveLength(1);
+  expect(await decidir(db, ana, id, (await propostas(id)).map((p) => ({ propostaId: p.id, aceitar: false })))).toBeNull();
+  expect(await retirarFonte(db, ana, nova.id)).toBeNull();
+});
+
 test("nada muda na wiki antes da decisão", async () => {
   const como = await paginas();
   const { id, chaves } = await planejada({ paginas: muda("fases", "riscos") });
@@ -315,15 +325,12 @@ test("sem página escrita, sem fonte ou em cérebro de outro aluno: nada é cham
   expect(sim.pedidos).toHaveLength(pedidos);
 });
 
-test("retirar uma página ou a fonte no meio: a proposta some junto", async () => {
+test("retirar uma página no meio: a proposta some junto", async () => {
   const { id, chaves } = await planejada({ paginas: muda("fases", "riscos") });
   novaVersao("fases"); novaVersao("riscos");
   await propor(id, chaves);
   await retirarPagina(db, ana, (await pagina("fases")).id);
   expect((await ver(id)).itens.map((i) => i.titulo)).toEqual(["Riscos"]);
-  await retirarFonte(db, ana, nova.id);
-  expect(await mudancaDe(db, ana, id)).toBeNull();
-  expect(await mudancaAberta(db, cerebro)).toBeNull();
 });
 
 test("fonte com mais de 120 mil tokens é recusada antes de pagar", async () => {

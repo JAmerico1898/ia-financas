@@ -5,7 +5,8 @@ import { cerebroDe, FONTES_PARA_COMECAR, MAXIMO_DAS_REGRAS, SEM_CEREBRO, type Ce
 import { MODELOS, REGRAS_FIXAS } from "./cerebro-modelos.ts";
 import { chamar } from "./claude.ts";
 import { coberturaDe } from "./cobertura.ts";
-import { listaDeFontes, NOME_DO_TIPO, slugLivre, type FonteDaLista } from "./fontes.ts";
+import { fontesDe, listaDeFontes, NOME_DO_TIPO, slugLivre, type FonteDaLista } from "./fontes.ts";
+import { fonteDaCvm, mesmosBlocos } from "./guardar-na-wiki.ts";
 import { simples } from "./formato.ts";
 import { reservaPara } from "./gasto.ts";
 import { perguntasDaCobertura } from "./paginas.ts";
@@ -82,7 +83,8 @@ async function modeloDe(db: Banco, usuarioId: string, c: Cerebro, fontes: FonteD
   const doModelo = MODELOS[c.modelo].paginas.map((p) => ({ ...p, fontes: [] }));
   const cobertura = c.modelo === "cobertura" ? await coberturaDe(db, usuarioId) : null;
   if (!cobertura) return doModelo;
-  const cvm = fontes.filter((f) => f.tipo === "cvm").slice(-1).map((f) => f.slug);
+  // A tabela destas empresas, que pode não ser a última guardada.
+  const cvm = (await fontesDe(db, c.id)).filter((f) => f.tipo === "cvm" && mesmosBlocos(f.blocos, fonteDaCvm(cobertura))).map((f) => f.slug);
   const daAula: Rascunho[] = perguntasDaCobertura(cobertura).map((p) => ({ ...p, fontes: cobertura.empresas.some((e) => e.nome === p.titulo) ? cvm : [] }));
   return [...daAula, ...doModelo.filter((p) => !daAula.some((a) => a.titulo === p.titulo))];
 }
