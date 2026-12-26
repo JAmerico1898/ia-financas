@@ -137,3 +137,31 @@ test("a mesma decisão enviada dez vezes ao mesmo tempo aplica uma vez; página 
     expect((await registroDe(db, cerebro)).filter((x) => x.titulo === "Nova" && !x.linhas[0].startsWith("Fonte guardada"))).toHaveLength(1);
   }
 });
+
+test("vinte alunos escrevendo ao mesmo tempo, com cada página pedida duas vezes: nenhuma perdida, trocada ou cobrada duas vezes", async () => {
+  // O Claude simulado devolve o assunto e o título que recebeu: página trocada entre alunos apareceria no texto.
+  const sim = await claudeSimulado(0, (p) => {
+    const { system, messages } = p as { system: string; messages: { content: { text?: string }[] }[] };
+    const assunto = /ASSUNTO E OBJETIVO\n(.*)/.exec(system)![1], titulo = /Título da página: (.*)/.exec(messages[0].content.at(-1)!.text!)![1];
+    return { tipo: "completa", texto: `${titulo} de ${assunto}.`, uso: { input_tokens: 1000, output_tokens: 1000 }, demora: 2000 };
+  });
+  const titulos = ["Um", "Dois", "Três"];
+  const alunos = await Promise.all(Array.from({ length: 20 }, async (_, n) => {
+    const id = await novo(`turma${n}@exemplo.com`, 10), assunto = `assunto ${n}`;
+    await criarCerebro(db, id, { modelo: "outro", assunto, objetivo: "b" });
+    for (const titulo of ["F1", "F2", "F3"]) await guardarFonte(db, id, { titulo, tipo: "artigo", blocos: [{ rotulo: "trecho 1", texto: "a".repeat(2000) }] }, true);
+    const cerebro = (await cerebroDe(db, id))!.id, [fonte] = await fontesDe(db, cerebro);
+    for (const titulo of titulos) await salvarPagina(db, id, { titulo, pergunta: "Qual?", fontes: [fonte.slug] });
+    await aprovarEstrutura(db, id);
+    return { id, assunto, cerebro };
+  }));
+  const r = await Promise.all(alunos.flatMap((a) => ["um", "dois", "tres"].flatMap((slug) => [0, 1].map(() => escreverPagina(db, sim.cliente, a.id, slug, "gerar")))));
+  sim.fechar();
+  expect(r.filter((x) => x.ok)).toHaveLength(60);
+  expect(sim.pedidos).toHaveLength(60);
+  for (const a of alunos) {
+    const paginas = await paginasDoCerebro(db, a.cerebro);
+    expect(paginas.map((p) => [p.versao, p.texto])).toEqual(titulos.map((t) => [1, `${t} de ${a.assunto}.`]));
+    expect(await saldoDe(db, a.id)).toMatchObject({ gasto: 0.036, reservado: 0 });
+  }
+}, 60_000);
