@@ -18,6 +18,19 @@ Os testes usam um Claude simulado (`testes/claude-simulado.ts`), sem custo. `tes
 
 Toda chamada passa por `chamar`, em `src/lib/claude.ts`: reserva o custo máximo provável no saldo do aluno, chama e troca a reserva pelo custo real. Se a resposta cai no meio, o custo é estimado pelo que chegou. Reserva sem desfecho volta ao saldo em 10 minutos. Os preços estão em `src/lib/gasto.ts`.
 
+## Segundo cérebro
+
+A trilha 1. Cada aluno tem um cérebro, com tabelas próprias (`cerebro_*`). Quem propõe é o Claude; a wiki só muda com uma ação do aluno.
+
+- `cerebro.ts` e `cerebro-modelos.ts`: os cinco modelos, o progresso e o registro.
+- `fontes.ts` e `fontes-web.ts`: guardar texto, PDF e página da web. A ferramenta da API lê a página, e o app corta em 100 mil letras e avisa "texto cortado".
+- `estrutura.ts`: regras e lista de páginas, que o aluno aprova.
+- `escrita.ts` e `cerebro-texto.ts`: escrever, mudar, editar e aceitar páginas, com citação por bloco da fonte.
+- `nova-fonte.ts`, `comparar.ts` e `revisar.ts`: plano, propostas, "antes dizia, agora diz" e revisão.
+- `levar.ts`: a pasta em ZIP, com `CLAUDE.md` e três skills, e a wiki em Word.
+
+Custo medido com o Claude real: seção 13 da spec.
+
 ## Cobertura de setor
 
 É um dos modelos do segundo cérebro. `src/lib/guardar-na-wiki.ts` faz o que o app monta sem chamar o Claude:
