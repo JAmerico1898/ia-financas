@@ -5,14 +5,13 @@ import { Continuidade } from "@/components/continuidade";
 import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
 import { cerebroDe } from "@/lib/cerebro";
-import { trechosCitados } from "@/lib/cerebro-texto";
-import { comparar } from "@/lib/comparar";
 import { fontesDe, NOME_DO_TIPO } from "@/lib/fontes";
 import { saldoDe } from "@/lib/gasto";
 import { CORRECOES, MAXIMO_DO_COMENTARIO, mudancaDe } from "@/lib/nova-fonte";
 import { exigirUsuario } from "@/lib/sessao";
 import { trilhaDoCerebro } from "@/lib/trilhas";
 import { Mudancas } from "./mudancas";
+import { itensNaTela } from "./na-tela";
 
 const PASSOS = {
   fonte: { aqui: "/cerebro/nova-fonte", volta: "/cerebro/nova-fonte", nome: "Nova fonte" },
@@ -37,13 +36,7 @@ export default async function PaginaDaMudanca({ params }: { params: Promise<{ id
         {m.itens.length ? (
           <Mudancas
             id={m.id} aberta={m.situacao === "aberta"} gerando={m.gerando} fonte={m.fonte?.titulo ?? null} comentario={m.comentario} fora={m.fora} contradicoes={m.contradicoes} saldo={saldo.disponivel} maximoDoComentario={MAXIMO_DO_COMENTARIO}
-            itens={m.itens.map(({ proposta: p, ...item }) => ({
-              ...item,
-              proposta: p && {
-                id: p.id, situacao: p.situacao, texto: p.texto, diferencas: comparar(p.antes, p.texto).filter((d) => d.tipo !== "igual" && (d.antes.trim() || d.depois.trim())),
-                trechosAntes: trechosCitados(fontes, p.citacoesAntes), trechos: trechosCitados(fontes, p.citacoes),
-              },
-            }))}
+            itens={itensNaTela(m, fontes)}
           />
         ) : (
           <section className="mt-8 rounded-lg border bg-card p-6">

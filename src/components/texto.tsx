@@ -35,20 +35,21 @@ const nomearTabelas = () => (raiz: Root) => {
 };
 
 // Nas páginas do cérebro, [n] abre o trecho da fonte, e o link para outra página é o nome do arquivo dela.
-const doCerebro = (citar: (n: number) => void): Components => ({
+const doCerebro = (citar: (n: number) => void, base: string): Components => ({
   ...componentes,
   a: ({ children, href = "", "aria-label": rotulo }) => {
     const n = /^#fonte-(\d+)$/.exec(href)?.[1], pagina = /^([a-z0-9-]+)\.md$/.exec(href)?.[1];
     const estilo = "text-primary underline underline-offset-4";
     if (n) return <button type="button" aria-label={rotulo} onClick={() => citar(+n)} className={`${estilo} cursor-pointer rounded-sm px-0.5 py-1 leading-none outline-none focus-visible:ring-3 focus-visible:ring-ring/50`}>{children}</button>;
-    if (pagina) return <Link href={`/cerebro/paginas/${pagina}`} className={estilo}>{children}</Link>;
+    if (pagina) return <Link href={`${base}/${pagina}`} className={estilo}>{children}</Link>;
     return <a href={href} className={estilo} {...(/^https?:/i.test(href) && { target: "_blank", rel: "noreferrer" })}>{children}</a>;
   },
 });
 
 // "fontes" é quantas a página tem. Sem ele, o texto aparece sem o destaque: é o caso da resposta que ainda está chegando.
-export function Texto({ texto, fontes, citar }: { texto: string; fontes?: number; citar?: (n: number) => void }) {
-  const partes = useMemo(() => (citar ? doCerebro(citar) : componentes), [citar]); // refeitas a cada vez, o foco se perderia ao fechar o trecho
+// "base" é onde ficam as páginas do cérebro: o exemplo da aula tem as dele.
+export function Texto({ texto, fontes, citar, base = "/cerebro/paginas" }: { texto: string; fontes?: number; citar?: (n: number) => void; base?: string }) {
+  const partes = useMemo(() => (citar ? doCerebro(citar, base) : componentes), [citar, base]); // refeitas a cada vez, o foco se perderia ao fechar o trecho
   return (
     <div className="max-w-none break-words">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={fontes === undefined ? [nomearTabelas] : [nomearTabelas, [marcarFontes, { fontes }]]} disallowedElements={["img"]} skipHtml components={partes}>{texto}</ReactMarkdown>

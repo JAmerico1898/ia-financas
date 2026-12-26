@@ -1,0 +1,24 @@
+{
+  "modelo": "cobertura",
+  "assunto": "Setor elétrico: Alfa",
+  "objetivo": "Mostrar em aula como um cérebro cresce",
+  "regras": "## Objetivo\nAcompanhar o setor.",
+  "fontes": [
+    { "slug": "lei-do-setor", "titulo": "Lei do setor", "url": "https://exemplo.gov.br/lei", "tipo": "oficial", "acesso": "2026-12-20", "resumo": "Texto inventado para teste.", "cortada": false, "blocos": [{ "rotulo": "trecho 1", "texto": "Art. 1º A tarifa é definida pela agência." }, { "rotulo": "trecho 2", "texto": "Art. 2º O reajuste é anual." }] },
+    { "slug": "relatorio-alfa", "titulo": "Relatório da Alfa", "url": "https://exemplo.com/alfa.pdf", "tipo": "empresa", "acesso": "2026-12-20", "resumo": "Texto inventado para teste.", "cortada": true, "blocos": [{ "rotulo": "página 1", "texto": "Receita de R$ 100 milhões em 2025." }, { "rotulo": "página 2", "texto": "A concessão vence em 2027." }] },
+    { "slug": "noticia-alfa", "titulo": "Notícia sobre a Alfa", "url": "https://exemplo.com/noticia", "tipo": "noticia", "acesso": "2026-12-20", "resumo": "", "cortada": false, "blocos": [{ "rotulo": "trecho 1", "texto": "A Alfa pediu a prorrogação." }] },
+    { "slug": "resultado-alfa", "titulo": "Resultado da Alfa no 3T26", "url": null, "tipo": "empresa", "acesso": "2026-12-21", "resumo": "Texto inventado para teste.", "cortada": false, "blocos": [{ "rotulo": "página 1", "texto": "A concessão foi prorrogada até 2057." }] }
+  ],
+  "paginas": [
+    { "slug": "setor", "titulo": "Visão do setor", "pergunta": "Quem manda em quê?", "versoes": [{ "texto": "A tarifa é definida pela agência [1]. O reajuste é anual [2].\n\nVeja a [Alfa](alfa.md).", "citacoes": [{ "fonte": "lei-do-setor", "bloco": 0 }, { "fonte": "lei-do-setor", "bloco": 1 }] }] },
+    { "slug": "alfa", "titulo": "Alfa", "pergunta": "Como vai a Alfa?", "versoes": [
+      { "texto": "Receita de R$ 100 milhões em 2025 [1].\n\nA concessão vence em 2027 [2]. A empresa pediu a prorrogação, segundo notícia [3].\n\nVeja o [setor](setor.md).", "citacoes": [{ "fonte": "relatorio-alfa", "bloco": 0 }, { "fonte": "relatorio-alfa", "bloco": 1 }, { "fonte": "noticia-alfa", "bloco": 0 }] },
+      { "texto": "Receita de R$ 100 milhões em 2025 [1].\n\nA concessão foi prorrogada e vence em 2057 [2].\n\nVeja o [setor](setor.md).", "citacoes": [{ "fonte": "relatorio-alfa", "bloco": 0 }, { "fonte": "resultado-alfa", "bloco": 0 }] }
+    ] }
+  ],
+  "mudanca": { "fonte": "resultado-alfa", "comentario": "O risco de prazo saiu da conta.", "paginas": [{ "slug": "alfa", "porque": "O prazo da concessão mudou." }], "contradicoes": [{ "slug": "alfa", "trecho": "A concessão vence em 2027", "novo": "A concessão foi prorrogada até 2057.", "fontes": ["relatorio-alfa"] }] },
+  "registro": [
+    { "tipo": "criacao", "titulo": "Carga inicial", "linhas": ["Criação da wiki"], "comentario": "", "data": "2026-12-20" },
+    { "tipo": "fonte", "titulo": "Resultado da Alfa no 3T26", "linhas": ["Páginas aceitas: Alfa"], "comentario": "O risco de prazo saiu da conta.", "data": "2026-12-21" }
+  ]
+}

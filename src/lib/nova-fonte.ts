@@ -243,9 +243,13 @@ ${porque.split("\n").map((l) => `- ${l}`).join("\n")}`;
 
 type Alvo = Item & { paginaId: string | null; versao: number | null; enviadas: FonteBruta[]; chamada: ReturnType<typeof chamada>; pagina?: PaginaDoCerebro };
 
-async function ler(db: Banco, usuarioId: string, id: string): Promise<{ c: Cerebro; m: Mudanca; alvos: Alvo[]; indice: Awaited<ReturnType<typeof indiceDe>> } | null> {
+type Lida = { c: Cerebro; m: Mudanca; alvos: Alvo[]; indice: Awaited<ReturnType<typeof indiceDe>> } | null;
+async function ler(db: Banco, usuarioId: string, id: string): Promise<Lida> {
   const c = await cerebroDe(db, usuarioId);
-  if (!c) return null;
+  return c && lerDe(db, c, id);
+}
+
+async function lerDe(db: Banco, c: Cerebro, id: string): Promise<Lida> {
   const [linhaDaMudanca] = await db<{ id: string; tipo: Mudanca["tipo"]; fonteId: string | null; plano: Plano; situacao: Mudanca["situacao"]; gerando: boolean; comentario: string }>(
     `SELECT id, tipo, fonte_id AS "fonteId", plano, situacao, comentario, NOT ${LIVRE} AS gerando FROM cerebro_mudancas WHERE cerebro_id = $1 AND id::text = $2 AND plano ? 'paginas'`, // a revisão em si só tem achados
     [c.id, id],
@@ -290,6 +294,8 @@ async function ler(db: Banco, usuarioId: string, id: string): Promise<{ c: Cereb
 }
 
 export const mudancaDe = async (db: Banco, usuarioId: string, id: string): Promise<Mudanca | null> => (await ler(db, usuarioId, id))?.m ?? null;
+// Só para o exemplo, que não tem dono: quem chama já conferiu que o cérebro pode ser visto.
+export const mudancaDoCerebro = async (db: Banco, c: Cerebro, id: string): Promise<Mudanca | null> => (await lerDe(db, c, id))?.m ?? null;
 
 // ---- Propostas ----
 
@@ -353,7 +359,7 @@ function lados(antes: string, depois: string): [string, string] {
   return [cortar(comeco + t.antes + t.fim, LETRAS_NO_REGISTRO), cortar(comeco + t.depois + t.fim, LETRAS_NO_REGISTRO)];
 }
 
-const paraRegistro = (titulo: string, p: Proposta) => comparar(p.antes, p.texto)
+export const paraRegistro = (titulo: string, p: Pick<Proposta, "antes" | "texto">) => comparar(p.antes, p.texto)
   .filter((d) => d.tipo !== "igual" && (d.antes.trim() || d.depois.trim())).slice(0, MUDANCAS_NO_REGISTRO)
   .map((d) => {
     const [x, y] = lados(d.antes, d.depois);

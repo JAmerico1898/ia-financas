@@ -193,3 +193,11 @@ test("o custo mostrado cobre a reserva do maior pedido", async () => {
   expect(await procurar(db, sim.cliente, ana, "ç".repeat(500))).toMatchObject({ ok: true });
   expect(custo).toBeLessThan(0.5);
 });
+
+test("arquivo que chega como texto (PDF cru ou Base64) não é guardado como fonte", async () => {
+  for (const texto of ["%PDF-1.7 %\uFFFD 1 0 obj <</Type /Catalog>> endobj ".repeat(60), "aWRfc3Vic2lzdGVtYTtub21fc3Vic2lzdGVtYTtlYXJfZGF0YQ".repeat(60)]) {
+    lida({ texto });
+    expect(await guardarDaWeb(db, sim.cliente, ana, LEI)).toMatchObject({ ok: false, aviso: expect.stringMatching(/envie o PDF/) });
+  }
+  expect(await guardadas()).toEqual([]);
+});

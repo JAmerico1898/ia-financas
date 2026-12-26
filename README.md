@@ -27,6 +27,16 @@ Toda chamada passa por `chamar`, em `src/lib/claude.ts`: reserva o custo máximo
 
 Setor e empresas ficam em `coberturas`, e bastam para o dossiê: ele funciona sem cérebro. Os endereços da wiki da versão 1 levam a `/cerebro`, menos `/wiki/dossie-<código>`.
 
+## Exemplo da aula
+
+É um cérebro sem dono, só para leitura, em `/cerebro/exemplo`. O professor sempre o vê; os alunos, só com `EXEMPLO_LIBERADO=1`. `scripts/exemplo.ts` o monta a partir da wiki do professor, sem o Claude, e o conteúdo fica em `../exemplo/`, fora do repositório:
+
+- `node --env-file=../prototipo/.env scripts/exemplo.ts fontes` guarda pela API as fontes que faltam, com teto de US$ 2,00 somando todas as vezes;
+- `npm run exemplo -- montar` escreve `exemplo.json` e lista as citações pendentes. PDF em `../exemplo/pdfs/` vale mais que o texto da API;
+- `npm run exemplo -- gravar` grava no banco de `DATABASE_URL`, no lugar do exemplo anterior.
+
+Para ver no computador, com o banco na memória: `BANCO_LOCAL=1 EXEMPLO_LOCAL=../exemplo/exemplo.json`.
+
 ## Texto e fontes
 
 - `src/lib/paginas.ts`: as perguntas das páginas de cobertura, o prompt do dossiê e as regras que vão sempre junto.

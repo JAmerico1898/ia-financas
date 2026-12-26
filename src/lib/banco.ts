@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { ESQUEMA } from "./esquema.ts";
+import { gravarExemplo } from "./exemplo.ts";
 
 export type Banco = <T = Record<string, unknown>>(sql: string, valores?: unknown[]) => Promise<T[]>;
 
@@ -19,6 +21,7 @@ async function abrir(): Promise<Banco> {
     await pg.exec(ESQUEMA);
     const db: Banco = async <T>(sql: string, valores: unknown[] = []) => (await pg.query<T>(sql, valores)).rows;
     await criarProfessor(db, process.env.PROFESSOR_EMAIL ?? "professor@exemplo.com");
+    if (process.env.EXEMPLO_LOCAL) await gravarExemplo(db, JSON.parse(readFileSync(process.env.EXEMPLO_LOCAL, "utf8")));
     return db;
   }
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL não configurada");

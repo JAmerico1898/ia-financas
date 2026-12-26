@@ -10,6 +10,7 @@
     "tipos": "next typegen && tsc --noEmit",
     "e2e": "playwright test",
     "cvm": "node scripts/cvm.ts",
+    "exemplo": "node scripts/exemplo.ts",
     "banco": "node --env-file=.env.producao scripts/banco.ts"
   },
   "dependencies": {

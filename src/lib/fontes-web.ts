@@ -72,6 +72,9 @@ export async function procurar(db: Banco, cliente: Anthropic, usuarioId: string,
 
 // ---- Guardar ----
 
+// Alguns sites, como o da CVM, entregam o arquivo como se fosse texto: vem o PDF cru, ou uma sequência sem espaços.
+const arquivoCru = (t: string) => t.startsWith("%PDF-") || /^[A-Za-z0-9+/=]{1000}/.test(t);
+
 async function doPdf(dados: string): Promise<{ blocos: Bloco[]; cortada: boolean } | { aviso: string }> {
   const lido = await lerPdf(new Uint8Array(Buffer.from(dados, "base64")));
   if (!lido.ok) return { aviso: lido.aviso };
@@ -104,6 +107,7 @@ export async function guardarDaWeb(db: Banco, cliente: Anthropic, usuarioId: str
   }
 
   const { source, title } = lida.content;
+  if (source.type === "text" && arquivoCru(source.data.trimStart())) return nao(NAO_LEU);
   const entrada = r.uso.entrada + r.uso.escrita + r.uso.leitura;
   const texto = source.type === "text"
     ? { blocos: emBlocos(limparTexto(source.data)), cortada: entrada >= TOKENS_DE_PAGINA_CORTADA }

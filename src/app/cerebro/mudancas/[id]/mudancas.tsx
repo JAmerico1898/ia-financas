@@ -18,7 +18,7 @@ import { concluir } from "./acoes";
 
 type PropostaNaTela = { id: string; situacao: Proposta["situacao"]; texto: string; diferencas: Diferenca[]; trechosAntes: (Trecho | null)[]; trechos: (Trecho | null)[] };
 type ItemNaTela = Omit<Item, "proposta"> & { proposta?: PropostaNaTela };
-type Props = { id: string; aberta: boolean; gerando: boolean; fonte: string | null; comentario: string; fora: string[]; contradicoes: Contradicao[]; saldo: number; maximoDoComentario: number; itens: ItemNaTela[] };
+type Props = { id: string; aberta: boolean; gerando: boolean; fonte: string | null; comentario: string; fora: string[]; contradicoes: Contradicao[]; saldo: number; maximoDoComentario: number; itens: ItemNaTela[]; exemplo?: boolean };
 type Citar = (citada: { numero: number; trecho: Trecho | null }) => void;
 
 const grande = "h-11 px-6 text-base";
@@ -67,9 +67,9 @@ function Diferencas({ p, citar }: { p: PropostaNaTela; citar: Citar }) {
   );
 }
 
-function PropostaDaPagina({ item, citar, children }: { item: ItemNaTela; citar: Citar; children: ReactNode }) {
+function PropostaDaPagina({ item, citar, base, children }: { item: ItemNaTela; citar: Citar; base?: string; children: ReactNode }) {
   const p = item.proposta!, titulo = `titulo-${item.chave}`;
-  const inteira = <Texto texto={p.texto} fontes={p.trechos.length} citar={(n) => citar({ numero: n, trecho: p.trechos[n - 1] ?? null })} />;
+  const inteira = <Texto base={base} texto={p.texto} fontes={p.trechos.length} citar={(n) => citar({ numero: n, trecho: p.trechos[n - 1] ?? null })} />;
   return (
     <article aria-labelledby={titulo} className="mt-4 rounded-lg border bg-card p-6 [overflow-wrap:anywhere]">
       <h3 id={titulo} className="font-heading text-lg font-semibold">{nomeDe(item)}</h3>
@@ -108,7 +108,7 @@ const Contradicoes = ({ lista, fonte }: { lista: Contradicao[]; fonte: string })
 
 // ---- Tela ----
 
-export function Mudancas({ id, aberta, gerando, fonte, comentario, fora, contradicoes, saldo, maximoDoComentario, itens }: Props) {
+export function Mudancas({ id, aberta, gerando, fonte, comentario, fora, contradicoes, saldo, maximoDoComentario, itens, exemplo = false }: Props) {
   const router = useRouter();
   const [desmarcadas, setDesmarcadas] = useState<string[]>([]);
   const [agora, setAgora] = useState<string | null>(null); // o título da proposta pedida nesta aba
@@ -150,17 +150,17 @@ export function Mudancas({ id, aberta, gerando, fonte, comentario, fora, contrad
         <ul className="mt-3 divide-y">
           {itens.map((i) => <li key={i.chave} className="py-2"><span className="font-medium">{nomeDe(i)}:</span> {i.proposta ? RESULTADO[i.proposta.situacao] : "Ficou como estava"}</li>)}
         </ul>
-        {comentario && <p className="mt-4 whitespace-pre-wrap"><span className="font-medium">Seu comentário:</span> {comentario}</p>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        {comentario && <p className="mt-4 whitespace-pre-wrap"><span className="font-medium">{exemplo ? "Comentário do professor:" : "Seu comentário:"}</span> {comentario}</p>}
+        {!exemplo && <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/cerebro/paginas" className={buttonVariants({ className: grande })}>Ver as páginas</Link>
           <Link href={fonte === null ? "/cerebro/revisar" : "/cerebro/nova-fonte"} className={buttonVariants({ variant: "outline", className: grande })}>{fonte === null ? "Voltar à revisão" : "Incluir outra fonte"}</Link>
-        </div>
+        </div>}
       </section>
       {fonte !== null && contradicoes.length > 0 && <Contradicoes lista={contradicoes} fonte={fonte} />}
       {itens.filter((i) => i.proposta).length > 0 && (
         <section className="mt-10">
           <h2 className="font-heading text-xl font-semibold">O que foi proposto</h2>
-          {itens.filter((i) => i.proposta).map((i) => <PropostaDaPagina key={i.chave} item={i} citar={setCitada}><p className="mt-4 border-t pt-4 font-medium">{RESULTADO[i.proposta!.situacao]}</p></PropostaDaPagina>)}
+          {itens.filter((i) => i.proposta).map((i) => <PropostaDaPagina key={i.chave} item={i} citar={setCitada} base={exemplo ? "/cerebro/exemplo/paginas" : undefined}><p className="mt-4 border-t pt-4 font-medium">{RESULTADO[i.proposta!.situacao]}</p></PropostaDaPagina>)}
         </section>
       )}
       {citada && <Painel {...citada} fechar={() => setCitada(null)} />}

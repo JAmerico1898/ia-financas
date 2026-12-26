@@ -3,6 +3,7 @@ import { Cabecalho } from "@/components/cabecalho";
 import { CartaoDeSaldo } from "@/components/saldo";
 import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
+import { exemploVisivel } from "@/lib/exemplo";
 import { saldoDe } from "@/lib/gasto";
 import { concluida, guardarSaldo } from "@/lib/progresso";
 import { exigirUsuario } from "@/lib/sessao";
@@ -17,7 +18,7 @@ const SOBRE = {
 export default async function Inicio() {
   const usuario = await exigirUsuario();
   const db = await banco();
-  const [saldo, ...trilhas] = await Promise.all([saldoDe(db, usuario.id), ...TRILHAS.map((t) => trilhaDe(db, usuario.id, t.id))]);
+  const [saldo, exemplo, ...trilhas] = await Promise.all([saldoDe(db, usuario.id), exemploVisivel(db, usuario), ...TRILHAS.map((t) => trilhaDe(db, usuario.id, t.id))]);
   return (
     <>
       <Cabecalho usuario={usuario} />
@@ -36,6 +37,7 @@ export default async function Inicio() {
                   {t.feitos > 0 && falta && t.telas.length > 1 && <p className="mt-1 text-sm text-muted-foreground">A seguir: {falta.nome}</p>}
                   <Link href={(falta ?? t.telas[0]).endereco} aria-label={`${acao}: ${t.nome}`} className={buttonVariants({ className: "mt-4 h-11 w-full px-6 text-base" })}>{acao}</Link>
                   {t.id === "cobertura" && <Link href="/dossie" className="mt-3 block text-center text-sm text-primary underline underline-offset-4">Tenho entrevista ou reunião amanhã</Link>}
+                  {t.id === "cobertura" && exemplo && <Link href="/cerebro/exemplo" className="mt-3 block text-center text-sm text-primary underline underline-offset-4">Ver o exemplo do setor elétrico</Link>}
                 </div>
               </section>
             );
