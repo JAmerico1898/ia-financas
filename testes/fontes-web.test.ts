@@ -96,7 +96,7 @@ test("guarda o texto da ferramenta, e não o que o Claude escreveu", async () =>
   const texto = f.blocos.map((b) => b.texto).join("");
   expect(texto).toMatch(/^# Lei de franquias\n\nVeja a lei\. A franqueadora/);
   expect(texto).not.toContain("Trata de franquias");
-  expect(sim.pedidos[0]).toMatchObject({ model: "claude-haiku-5-5", tools: [{ type: "web_fetch_20260318", name: "web_fetch", max_uses: 1, max_content_tokens: 40_000, allowed_callers: ["direct"] }] });
+  expect(sim.pedidos[0]).toMatchObject({ model: "claude-haiku-5-5", tools: [{ type: "web_fetch_20260318", name: "web_fetch", max_uses: 1, max_content_tokens: 60_000, allowed_callers: ["direct"] }] });
   expect(sim.pedidos[0].tools).toHaveLength(1);
 });
 
@@ -126,10 +126,30 @@ test("PDF de 120 páginas guarda 100 e marca como cortada", async () => {
   expect(f.cortada).toBe(true);
 });
 
-test("página da web que chega ao teto de leitura é marcada como cortada", async () => {
-  responder([{ leitura: { url: LEI.url, texto: PAGINA } }, { texto: "R" }], { input_tokens: 44_500, output_tokens: 200 });
+test("página da web grande demais é cortada pelo app, no fim de uma linha, e marcada", async () => {
+  const linha = `${"palavra ".repeat(12)}fim.\n`; // 101 letras
+  responder([{ leitura: { url: LEI.url, texto: linha.repeat(1100) } }, { texto: "R" }]);
   await guardarDaWeb(db, sim.cliente, ana, LEI);
-  expect((await guardadas())[0].cortada).toBe(true);
+  const [f] = await guardadas(), texto = f.blocos.map((b) => b.texto).join("");
+  expect(f.cortada).toBe(true);
+  expect(texto.length).toBeGreaterThan(99_000);
+  expect(texto.length).toBeLessThanOrEqual(100_000);
+  expect(texto).toMatch(/palavra fim\.$/);
+});
+
+test("página grande com uma linha só não perde quase todo o texto no corte", async () => {
+  responder([{ leitura: { url: LEI.url, texto: `# Lei\n${"palavra ".repeat(15_000)}` } }, { texto: "R" }]);
+  await guardarDaWeb(db, sim.cliente, ana, LEI);
+  const [f] = await guardadas();
+  expect(f.cortada).toBe(true);
+  expect(f.blocos.reduce((n, b) => n + b.texto.length, 0)).toBeGreaterThan(99_000);
+});
+
+// Medido em 26/12/2026: uma lei inteira usou 50 mil tokens, e um artigo cortado, 42 mil. O uso não mostra o corte.
+test("página inteira não é marcada como cortada, por mais tokens que a chamada use", async () => {
+  responder([{ leitura: { url: LEI.url, texto: PAGINA } }, { texto: "R" }], { input_tokens: 55_000, output_tokens: 200 });
+  await guardarDaWeb(db, sim.cliente, ana, LEI);
+  expect((await guardadas())[0].cortada).toBe(false);
 });
 
 test("site que recusa: nada é guardado, e o aviso oferece colar ou enviar", async () => {

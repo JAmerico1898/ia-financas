@@ -2,7 +2,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Banco } from "./banco.ts";
 import { cerebroDe, SEM_CEREBRO, type Cerebro } from "./cerebro.ts";
-import { chamar, TOKENS_POR_PAGINA } from "./claude.ts";
+import { chamar } from "./claude.ts";
 import { emBlocos, enderecoDaWeb, guardarFonte, impedimento, limparTexto, MAXIMO_DA_FONTE, type Bloco, type Guardada, type TipoDeFonte } from "./fontes.ts";
 import { PAGINAS_POR_PDF } from "./fontes-pedido.ts";
 import { simples } from "./formato.ts";
@@ -15,8 +15,9 @@ export const MAXIMO_DO_PEDIDO = 500;
 const BUSCAS = 4;
 const MAXIMO_DE_SUGESTOES = 12;
 const TIPOS_DA_WEB: TipoDeFonte[] = ["oficial", "empresa", "artigo", "noticia"];
-// O pedido, sem a página, ocupa cerca de 4,3 mil tokens. Perto do teto mais isso, a ferramenta cortou o texto: ela não avisa.
-const TOKENS_DE_PAGINA_CORTADA = TOKENS_POR_PAGINA + 3000;
+// Cerca de 40 mil tokens. Quem corta é o app: a ferramenta não avisa quando corta, e o uso não mostra.
+// O teto dela (TOKENS_POR_PAGINA) é maior: o que ela cortar ainda passa daqui, até no texto com menos letras por token (1,7).
+const LETRAS_POR_PAGINA = 100_000;
 
 const RECUSOU = "O site não deixou o app ler esta página. Abra o endereço e cole o texto ou envie o PDF.";
 const GRANDE = "Este documento é grande demais para guardar pelo endereço. Baixe o arquivo e escolha as páginas.";
@@ -83,6 +84,13 @@ async function doPdf(dados: string): Promise<{ blocos: Bloco[]; cortada: boolean
   return { blocos: cabem.map((p) => ({ rotulo: `página ${p.numero}`, texto: p.texto })), cortada: cabem.length < lido.paginas.length };
 }
 
+function daPagina(texto: string): { blocos: Bloco[]; cortada: boolean } {
+  // No fim de uma linha, se houver um perto.
+  const linha = texto.lastIndexOf("\n", LETRAS_POR_PAGINA - 1) + 1;
+  const cabe = texto.slice(0, linha > LETRAS_POR_PAGINA * 0.95 ? linha : LETRAS_POR_PAGINA);
+  return { blocos: emBlocos(limparTexto(texto.length > LETRAS_POR_PAGINA ? cabe : texto)), cortada: texto.length > LETRAS_POR_PAGINA };
+}
+
 // Título, endereço e tipo vêm do aluno; o texto, da ferramenta. O que o Claude escreve só vira o resumo.
 export async function guardarDaWeb(db: Banco, cliente: Anthropic, usuarioId: string, s: Pick<Sugestao, "titulo" | "url" | "tipo">): Promise<Guardada> {
   const nao = (aviso: string) => ({ ok: false as const, aviso });
@@ -108,9 +116,8 @@ export async function guardarDaWeb(db: Banco, cliente: Anthropic, usuarioId: str
 
   const { source, title } = lida.content;
   if (source.type === "text" && arquivoCru(source.data.trimStart())) return nao(NAO_LEU);
-  const entrada = r.uso.entrada + r.uso.escrita + r.uso.leitura;
   const texto = source.type === "text"
-    ? { blocos: emBlocos(limparTexto(source.data)), cortada: entrada >= TOKENS_DE_PAGINA_CORTADA }
+    ? daPagina(source.data)
     : await doPdf(source.data);
   if ("aviso" in texto) return nao(texto.aviso);
   if (!texto.blocos.length) return nao(NAO_LEU);

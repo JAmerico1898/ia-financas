@@ -5,7 +5,7 @@ import { custoDe, encerrar, MAXIMO_DE_SAIDA, reservaPara, reservar, saldoDe, typ
 
 export const MODELO: Modelo = "claude-sonnet-5-6"; // o padrão; o chat usa o Haiku
 const VOLTAS = 3; // a API pode pausar uma resposta longa e pedir que o app continue
-export const TOKENS_POR_PAGINA = 40_000; // de uma página da web; o limite não vale para PDF
+const TOKENS_POR_PAGINA = 60_000; // de uma página da web; o limite não vale para PDF. O app guarda menos: ver fontes-web.ts
 const PRAZO = 270_000; // ms; antes dos 300 segundos da Vercel, para haver tempo de registrar o gasto
 
 // "ler" abre um endereço da web, só com o Haiku. "formato" é o esquema da resposta em JSON; não funciona junto com citações.
