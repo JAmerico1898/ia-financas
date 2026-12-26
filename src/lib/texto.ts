@@ -77,8 +77,10 @@ export function comSelos(trecho: string, numeros: Iterable<number>): string {
 }
 
 export function abrirSelos(texto: string): string {
+  // A citação pode acabar no meio de uma palavra: a marca vai para o fim dela.
+  const inteiro = texto.replace(/(?<=\p{L})((?: \uE000\d+\uE001)+)(\p{L}+)/gu, "$2$1");
   // O espaço impede que "[1]" seguido de "(" ou, no começo da linha, de ":" vire link.
-  const separado = texto.replace(/\uE001(?=\()/g, "\uE001 ").replace(/^([^\p{L}\n]*\uE001)(?=:)/gmu, "$1 ");
+  const separado = inteiro.replace(/\uE001(?=\()/g, "\uE001 ").replace(/^([^\p{L}\n]*\uE001)(?=:)/gmu, "$1 ");
   return separado.replace(/\uE000(\d+)\uE001/g, "[$1]").trim();
 }
 
