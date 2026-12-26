@@ -42,7 +42,7 @@ Setor e empresas ficam em `coberturas`, e bastam para o dossiê: ele funciona se
 
 ## Exemplo da aula
 
-É um cérebro sem dono, só para leitura, em `/cerebro/exemplo`. O professor sempre o vê; os alunos, só com `EXEMPLO_LIBERADO=1`. `scripts/exemplo.ts` o monta a partir da wiki do professor, sem o Claude, e o conteúdo fica em `../exemplo/`, fora do repositório:
+É um cérebro sem dono, só para leitura, em `/cerebro/exemplo`. O professor sempre o vê; os alunos, só com `EXEMPLO_LIBERADO=1` (na Vercel desde 26/12/2026). `scripts/exemplo.ts` o monta a partir da wiki do professor, sem o Claude, e o conteúdo fica em `../exemplo/`, fora do repositório:
 
 - `node --env-file=../prototipo/.env scripts/exemplo.ts fontes` guarda pela API as fontes que faltam, com teto de US$ 2,00 somando todas as vezes;
 - `npm run exemplo -- montar` escreve `exemplo.json` e lista as citações pendentes. PDF em `../exemplo/pdfs/` vale mais que o texto da API;
