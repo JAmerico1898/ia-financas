@@ -1,30 +1,27 @@
 "use client";
 
-import { cn } from "cn";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Texto } from "@/components/texto";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { dolares } from "@/lib/formato";
 import type { Modo, Pagina, Versao } from "@/lib/wiki";
-import { salvarConclusao, salvarTexto, voltarVersao } from "./acoes";
+import { salvarTexto, voltarVersao } from "./acoes";
 
 type Props = {
-  chave: string; proxima: { nome: string; endereco: string } | null; dossie: boolean; pagina: Pagina | null; promptDaAula: string; regras: string; custos: Record<Modo, number>; saldo: number;
+  chave: string; pagina: Pagina | null; promptOriginal: string; regras: string; custos: Record<Modo, number>; saldo: number;
   versoes: { numero: number; origem: Versao["origem"]; quando: string }[];
 };
 const ORIGEM = { gerar: "gerada pelo Claude", revisar: "mudança pedida, sem pesquisar", pesquisar: "pesquisada de novo", editar: "editada por você" };
-const MINIMO = 40, MAXIMO = 4000;
+const MAXIMO = 4000;
 const grande = "h-11 px-6 text-base";
 const cartao = "mt-8 rounded-lg border bg-card p-6";
 
-export function Trabalho({ chave, proxima, dossie, pagina, promptDaAula, regras, custos, saldo, versoes }: Props) {
+export function Trabalho({ chave, pagina, promptOriginal, regras, custos, saldo, versoes }: Props) {
   const router = useRouter();
-  const [prompt, setPrompt] = useState(pagina?.prompt ?? promptDaAula);
+  const [prompt, setPrompt] = useState(pagina?.prompt ?? promptOriginal);
   const [mudanca, setMudanca] = useState("");
-  const [conclusao, setConclusao] = useState(pagina?.conclusao ?? "");
   const [edicao, setEdicao] = useState<string | null>(null); // null: lendo
   const [chegando, setChegando] = useState<{ texto: string; buscando: boolean } | null>(null);
   const [erro, setErro] = useState("");
@@ -34,8 +31,6 @@ export function Trabalho({ chave, proxima, dossie, pagina, promptDaAula, regras,
   const versao = pagina?.versao ?? null;
   const ocupado = chegando !== null || Boolean(pagina?.gerando);
   const parado = ocupado || salvando;
-  const letras = conclusao.replace(/\s+/g, " ").trim().length;
-  const conclusaoSalva = conclusao.replace(/\s+/g, " ").trim() === (pagina?.conclusao ?? "");
 
   // Geração começada em outra aba, ou antes de recarregar: confere até terminar.
   const emOutroLugar = Boolean(pagina?.gerando) && chegando === null;
@@ -85,19 +80,19 @@ export function Trabalho({ chave, proxima, dossie, pagina, promptDaAula, regras,
         Prompt
         <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={MAXIMO} disabled={parado} className="mt-1.5 bg-card font-normal" />
       </label>
-      {prompt !== promptDaAula && <Button type="button" variant="link" className="px-0" disabled={parado} onClick={() => setPrompt(promptDaAula)}>{dossie ? "Voltar ao prompt original" : "Voltar ao prompt da aula"}</Button>}
+      {prompt !== promptOriginal && <Button type="button" variant="link" className="px-0" disabled={parado} onClick={() => setPrompt(promptOriginal)}>Voltar ao prompt original</Button>}
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-primary">Ver as regras que vão sempre junto</summary>
         <pre tabIndex={0} aria-label="Regras que vão sempre junto" className="mt-2 max-h-72 overflow-auto rounded-lg bg-muted p-4 font-sans text-xs whitespace-pre-wrap">{regras}</pre>
       </details>
       <p className="mt-4 text-sm">Esta chamada pode custar, no máximo, <strong>{dolares(custos.gerar)}</strong>. Seu saldo: {dolares(saldo)}. Leva cerca de um minuto.</p>
-      <Button type="button" className={`mt-3 ${grande}`} disabled={parado || !prompt.trim()} onClick={() => chamarClaude("gerar", prompt)}>{versao ? "Gerar de novo" : dossie ? "Gerar dossiê" : "Gerar página"}</Button>
+      <Button type="button" className={`mt-3 ${grande}`} disabled={parado || !prompt.trim()} onClick={() => chamarClaude("gerar", prompt)}>{versao ? "Gerar de novo" : "Gerar dossiê"}</Button>
     </>
   );
 
   return (
     <>
-      {!versao && <section className={cartao}><h2 className="font-heading text-xl font-semibold">1. Peça ao Claude</h2><p className="mt-2 max-w-prose text-muted-foreground">{dossie ? "O prompt já está pronto. As páginas aprovadas da sua wiki vão junto. Você pode mudá-lo." : "Este é o prompt da aula, preenchido com o seu setor. Você pode mudá-lo."}</p>{formularioDoPrompt}</section>}
+      {!versao && <section className={cartao}><h2 className="font-heading text-xl font-semibold">1. Peça ao Claude</h2><p className="mt-2 max-w-prose text-muted-foreground">O prompt já está pronto. As páginas aceitas do seu cérebro vão junto. Você pode mudá-lo.</p>{formularioDoPrompt}</section>}
 
       {erro && <p role="alert" className="mt-6 rounded-lg bg-error-container p-3 text-sm text-on-error-container">{erro}</p>}
       {aviso && <p role="status" className="mt-6 rounded-lg bg-primary-fixed p-3 text-sm text-on-primary-fixed">{aviso}</p>}
@@ -159,25 +154,6 @@ export function Trabalho({ chave, proxima, dossie, pagina, promptDaAula, regras,
                 <p className="mt-3 text-sm text-muted-foreground">Seu saldo: {dolares(saldo)}. A versão atual fica guardada.</p>
               </section>
 
-              {!dossie && <section className={cartao}>
-                <h2 className="font-heading text-xl font-semibold">3. Conclua e aprove</h2>
-                <label className="mt-3 block font-medium">
-                  O que isto muda para quem analisa o setor?
-                  <Textarea value={conclusao} onChange={(e) => setConclusao(e.target.value)} maxLength={MAXIMO} disabled={parado} aria-describedby="regra-da-conclusao" className="mt-1.5 font-normal" />
-                </label>
-                <p id="regra-da-conclusao" className="mt-2 text-sm text-muted-foreground">Escreva com as suas palavras; o Claude não vê nem avalia esta resposta. {letras < MINIMO ? `Para aprovar, faltam ${MINIMO - letras} caracteres.` : "Tamanho suficiente para aprovar."}</p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Button type="button" className={grande} disabled={parado || letras < MINIMO || (pagina!.estado === "aprovada" && conclusaoSalva)} onClick={() => guardar(() => salvarConclusao(chave, versao, conclusao, true), "Página aprovada.")}>Aprovar página</Button>
-                  <Button type="button" variant="outline" className={grande} disabled={parado || conclusaoSalva} onClick={() => guardar(() => salvarConclusao(chave, versao, conclusao, false), "Conclusão salva. A página ainda não está aprovada.")}>Salvar sem aprovar</Button>
-                </div>
-                {pagina!.estado === "aprovada" && (
-                  <div className="mt-5 rounded-lg bg-primary-fixed p-4 text-on-primary-fixed">
-                    <p className="text-sm">Página aprovada. Se você mudar o texto ou a conclusão, ela volta para revisão.</p>
-                    {proxima && <Link href={proxima.endereco} className={cn(buttonVariants(), "mt-3 h-auto min-h-11 max-w-full px-6 py-2 text-base whitespace-normal")}>Continuar: {proxima.nome}</Link>}
-                  </div>
-                )}
-              </section>}
-
               <details className={cartao}>
                 <summary className="cursor-pointer font-heading text-lg font-semibold">Versões anteriores ({versoes.length - 1})</summary>
                 <ul className="mt-3 divide-y">
@@ -191,8 +167,8 @@ export function Trabalho({ chave, proxima, dossie, pagina, promptDaAula, regras,
               </details>
 
               <details className={cartao}>
-                <summary className="cursor-pointer font-heading text-lg font-semibold">{dossie ? "Prompt deste dossiê" : "Prompt desta página"}</summary>
-                <p className="mt-2 max-w-prose text-sm text-muted-foreground">Gerar de novo escreve tudo do zero, com outras buscas{dossie && " e com as páginas aprovadas até agora"}. A versão atual fica guardada.</p>
+                <summary className="cursor-pointer font-heading text-lg font-semibold">Prompt deste dossiê</summary>
+                <p className="mt-2 max-w-prose text-sm text-muted-foreground">Gerar de novo escreve tudo do zero, com outras buscas e com as páginas aceitas até agora. A versão atual fica guardada.</p>
                 {formularioDoPrompt}
               </details>
             </>
@@ -212,8 +188,8 @@ function Fontes({ pagina }: { pagina: Pagina }) {
       <ol className="mt-3 space-y-2 text-sm">
         {citadas.map((f) => (
           <li key={f.n} id={`fonte-${f.n}`} value={f.n} className="scroll-mt-6 rounded-sm break-words target:bg-primary-fixed">
-            [{f.n}] <a href={f.url} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{f.titulo}</a>
-            <span className="text-muted-foreground"> · {new URL(f.url).hostname} · acesso em {f.acesso}</span>
+            [{f.n}] {f.url ? <a href={f.url} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{f.titulo}</a> : f.titulo}
+            <span className="text-muted-foreground"> · {f.url && `${new URL(f.url).hostname} · `}acesso em {f.acesso}</span>
             {f.foraDoAr && <strong className="text-error"> · Este link não abre. Ache outra fonte ou retire a frase.</strong>}
             {f.trechos.length > 0 && <details className="text-muted-foreground"><summary className="cursor-pointer">Trecho que sustenta a frase</summary>{f.trechos.map((t) => <blockquote key={t} className="mt-1 border-l-2 pl-3">{t}</blockquote>)}</details>}
           </li>

@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { banco, bancoLocal } from "@/lib/banco";
 import { clienteDoClaude } from "@/lib/claude";
 import { coberturaDe } from "@/lib/cobertura";
+import { ehDossie } from "@/lib/dossie";
 import { marcarForaDoAr } from "@/lib/links";
 import { usuarioAtual } from "@/lib/sessao";
 import { gerar, type Gerada, type Modo } from "@/lib/wiki";
@@ -19,7 +20,7 @@ export async function POST(pedido: Request, { params }: { params: Promise<{ chav
   const modo = MODOS.find((m) => m === corpo?.modo);
   const db = await banco();
   const cobertura = await coberturaDe(db, usuario.id);
-  if (!modo || typeof corpo?.pedido !== "string" || !cobertura) return new Response("Pedido inválido.", { status: 400 });
+  if (!modo || typeof corpo?.pedido !== "string" || !cobertura || !ehDossie(chave)) return new Response("Pedido inválido.", { status: 400 });
   const texto = corpo.pedido;
 
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>(undefined, { highWaterMark: Infinity }, { highWaterMark: Infinity });

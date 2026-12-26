@@ -42,7 +42,7 @@ export const versoesDe = (db: Banco, usuarioId: string, setor: string, chave: st
 
 // ---- Claude ----
 
-const listar = (fontes: Fonte[]) => `<fontes>\n${fontes.map((f, i) => `[${i + 1}] ${f.titulo} (${f.url})\n${f.trechos.join("\n")}`).join("\n\n")}\n</fontes>`;
+const listar = (fontes: Fonte[]) => `<fontes>\n${fontes.map((f, i) => `[${i + 1}] ${f.titulo}${f.url && ` (${f.url})`}\n${f.trechos.join("\n")}`).join("\n\n")}\n</fontes>`;
 
 function mensagem(modo: Modo, pedido: string, p: Pick<Pagina, "texto" | "fontes"> | null, material: Material | null): Anthropic.MessageParam[] {
   if (material && modo === "gerar") {

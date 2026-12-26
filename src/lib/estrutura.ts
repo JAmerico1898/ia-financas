@@ -4,9 +4,11 @@ import type { Banco } from "./banco.ts";
 import { cerebroDe, FONTES_PARA_COMECAR, MAXIMO_DAS_REGRAS, SEM_CEREBRO, type Cerebro } from "./cerebro.ts";
 import { MODELOS, REGRAS_FIXAS } from "./cerebro-modelos.ts";
 import { chamar } from "./claude.ts";
+import { coberturaDe } from "./cobertura.ts";
 import { listaDeFontes, NOME_DO_TIPO, slugLivre, type FonteDaLista } from "./fontes.ts";
 import { simples } from "./formato.ts";
 import { reservaPara } from "./gasto.ts";
+import { perguntasDaCobertura } from "./paginas.ts";
 
 export type PaginaDaLista = { id: string; slug: string; titulo: string; pergunta: string; fontes: string[]; estado: "revisao" | "aceita"; temTexto: boolean };
 
@@ -75,9 +77,19 @@ LISTA DE PÁGINAS
 REGRAS DO ALUNO
 Em Markdown, com estes cinco títulos de nível 2: Objetivo; Tipos de página; Nomes; Estilo; O que observar em cada fonte nova. Adapte o rascunho ao assunto, com até 2.500 letras. Não repita nem contrarie as regras fixas.`;
 
-function pedidoDe(c: Cerebro, fontes: FonteDaLista[], comTexto: PaginaDaLista[]) {
+// Na cobertura, as perguntas da aula na versão do setor, e uma ficha por empresa, que sempre recebe os números da CVM.
+async function modeloDe(db: Banco, usuarioId: string, c: Cerebro, fontes: FonteDaLista[]): Promise<Rascunho[]> {
+  const doModelo = MODELOS[c.modelo].paginas.map((p) => ({ ...p, fontes: [] }));
+  const cobertura = c.modelo === "cobertura" ? await coberturaDe(db, usuarioId) : null;
+  if (!cobertura) return doModelo;
+  const cvm = fontes.filter((f) => f.tipo === "cvm").slice(-1).map((f) => f.slug);
+  const daAula: Rascunho[] = perguntasDaCobertura(cobertura).map((p) => ({ ...p, fontes: cobertura.empresas.some((e) => e.nome === p.titulo) ? cvm : [] }));
+  return [...daAula, ...doModelo.filter((p) => !daAula.some((a) => a.titulo === p.titulo))];
+}
+
+function pedidoDe(c: Cerebro, modelo: Rascunho[], fontes: FonteDaLista[], comTexto: PaginaDaLista[]) {
   const documento = fontes.map((f) => `Arquivo: ${f.slug}\nTítulo: ${f.titulo}\nTipo: ${NOME_DO_TIPO[f.tipo]}\nResumo: ${f.resumo || f.comeco}`).join("\n\n");
-  const rascunho = MODELOS[c.modelo].paginas.map((p) => `- ${p.titulo}: ${p.pergunta}`).join("\n");
+  const rascunho = modelo.map((p) => `- ${p.titulo}: ${p.pergunta}`).join("\n");
   const partes = [
     `Assunto: ${c.assunto}\nPara que vai servir: ${c.objetivo}`,
     `Páginas do modelo "${MODELOS[c.modelo].nome}":\n${rascunho || "nenhuma: proponha a partir do assunto e das fontes"}`,
@@ -96,15 +108,15 @@ function pedidoDe(c: Cerebro, fontes: FonteDaLista[], comTexto: PaginaDaLista[])
 }
 
 // O máximo que a proposta pode reservar.
-export async function custoDaProposta(db: Banco, c: Cerebro): Promise<number> {
+export async function custoDaProposta(db: Banco, usuarioId: string, c: Cerebro): Promise<number> {
   const [fontes, paginas] = await Promise.all([listaDeFontes(db, c.id), listaDePaginas(db, c.id)]);
-  return Math.ceil(reservaPara(pedidoDe(c, fontes, paginas.filter((p) => p.temTexto))) * 100) / 100;
+  return Math.ceil(reservaPara(pedidoDe(c, await modeloDe(db, usuarioId, c, fontes), fontes, paginas.filter((p) => p.temTexto))) * 100) / 100;
 }
 
 type Rascunho = { titulo: string; pergunta: string; fontes: string[] };
 
 // Confere o que o Claude devolveu. null se não der para aproveitar.
-function lerProposta(texto: string, c: Cerebro, slugs: string[], jaExistem: string[]): { regras: string; paginas: Rascunho[] } | null {
+function lerProposta(texto: string, c: Cerebro, modelo: Rascunho[], slugs: string[], jaExistem: string[]): { regras: string; paginas: Rascunho[] } | null {
   let bruto: { regras?: unknown; paginas?: unknown };
   try { bruto = JSON.parse(texto); } catch { return null; }
   if (!Array.isArray(bruto?.paginas)) return null;
@@ -119,8 +131,8 @@ function lerProposta(texto: string, c: Cerebro, slugs: string[], jaExistem: stri
   if (!novas.length) return null;
   const regras = typeof bruto.regras === "string" ? bruto.regras.replaceAll("\0", "").toWellFormed().trim() : "";
   const cobertura = c.modelo === "cobertura";
-  const doModelo = cobertura ? MODELOS.cobertura.paginas.filter((m) => !jaExistem.some((t) => simples(t) === simples(m.titulo))) : [];
-  const fixas = doModelo.map((m) => ({ ...m, fontes: novas.find((n) => simples(n.titulo) === simples(m.titulo))?.fontes ?? [] }));
+  const doModelo = cobertura ? modelo.filter((m) => !jaExistem.some((t) => simples(t) === simples(m.titulo))) : [];
+  const fixas = doModelo.map((m) => { const lidas = novas.find((n) => simples(n.titulo) === simples(m.titulo))?.fontes ?? []; return { ...m, fontes: slugs.filter((s) => m.fontes.includes(s) || lidas.includes(s)) }; });
   const outras = novas.filter((n) => !doModelo.some((m) => simples(m.titulo) === simples(n.titulo)));
   return {
     regras: regras && regras.length <= MAXIMO_DAS_REGRAS ? regras : c.regras,
@@ -145,9 +157,10 @@ export async function proporEstrutura(db: Banco, cliente: Anthropic, usuarioId: 
     const cerebro = (await cerebroDe(db, usuarioId))!;
     const paginas = await listaDePaginas(db, cerebro.id);
     const ficam = paginas.filter((p) => p.temTexto), saem = paginas.filter((p) => !p.temTexto);
-    const r = await chamar(db, cliente, { usuarioId, trilha: "cobertura", etapa: "cerebro:estrutura", ...pedidoDe(cerebro, fontes, ficam) });
+    const modelo = await modeloDe(db, usuarioId, cerebro, fontes);
+    const r = await chamar(db, cliente, { usuarioId, trilha: "cobertura", etapa: "cerebro:estrutura", ...pedidoDe(cerebro, modelo, fontes, ficam) });
     if (!r.ok) return nao(r.aviso);
-    const proposta = lerProposta(r.content.map((b) => (b.type === "text" ? b.text : "")).join(""), cerebro, fontes.map((f) => f.slug), ficam.map((p) => p.titulo));
+    const proposta = lerProposta(r.content.map((b) => (b.type === "text" ? b.text : "")).join(""), cerebro, modelo, fontes.map((f) => f.slug), ficam.map((p) => p.titulo));
     if (!proposta) return nao("O Claude não trouxe uma lista que sirva. A chamada foi descontada do saldo. Tente de novo, ou monte a lista você mesmo.");
 
     const usados = ficam.map((p) => p.slug);

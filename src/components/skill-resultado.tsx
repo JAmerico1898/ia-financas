@@ -20,8 +20,8 @@ export function Resultado({ escrito }: { escrito: Escrito }) {
           <ol className="mt-2 space-y-2 text-sm">
             {citadas.map((f) => (
               <li key={f.n} data-fonte={f.n} tabIndex={-1} className="scroll-mt-6 rounded-sm break-words outline-none focus:bg-primary-fixed focus:ring-3 focus:ring-ring/50">
-                [{f.n}] <a href={f.url} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{f.titulo}</a>
-                <span className="text-muted-foreground"> · {new URL(f.url).hostname} · acesso em {f.acesso}</span>
+                [{f.n}] {f.url ? <a href={f.url} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">{f.titulo}</a> : f.titulo}
+                <span className="text-muted-foreground"> · {f.url && `${new URL(f.url).hostname} · `}acesso em {f.acesso}</span>
               </li>
             ))}
           </ol>

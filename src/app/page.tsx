@@ -9,7 +9,7 @@ import { exigirUsuario } from "@/lib/sessao";
 import { pendente, TRILHAS, trilhaDe } from "@/lib/trilhas";
 
 const SOBRE = {
-  cobertura: "Monte uma wiki sobre um setor que você não conhece: pesquise, compare as empresas, leia um contrato e faça perguntas a ela.",
+  cobertura: "Reúna fontes sobre um assunto: o Claude escreve as páginas, cada fonte nova atualiza o que já existe, e você leva a pasta com você.",
   skill: "Transforme uma tarefa que você repete em instruções que o Claude segue, e teste em outro caso.",
   app: "Descreva um app simples, aprove o plano, teste o que o Claude construiu e, se quiser, publique.",
 };
@@ -35,6 +35,7 @@ export default async function Inicio() {
                   <p className="text-sm font-medium tabular-nums">{pronta ? "Concluída" : t.feitos ? `${t.feitos} de ${t.total} passos feitos` : "Não começada"}</p>
                   {t.feitos > 0 && falta && t.telas.length > 1 && <p className="mt-1 text-sm text-muted-foreground">A seguir: {falta.nome}</p>}
                   <Link href={(falta ?? t.telas[0]).endereco} aria-label={`${acao}: ${t.nome}`} className={buttonVariants({ className: "mt-4 h-11 w-full px-6 text-base" })}>{acao}</Link>
+                  {t.id === "cobertura" && <Link href="/dossie" className="mt-3 block text-center text-sm text-primary underline underline-offset-4">Tenho entrevista ou reunião amanhã</Link>}
                 </div>
               </section>
             );

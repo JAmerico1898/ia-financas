@@ -70,7 +70,7 @@ export function Anexar({ gerando, atual, saldo }: { gerando: boolean; atual: str
   const semTexto = anexo?.paginas.filter((p) => !p.texto.trim()).map((p) => p.numero) ?? [];
   const formulario = (
     <>
-      <p className="mt-2 max-w-prose text-sm text-muted-foreground">PDF com texto, de até 100 páginas. Nada de empregador ou de cliente. O arquivo não sai do seu computador: só o texto é enviado ao Claude, e o app guarda só as páginas citadas no quadro.</p>
+      <p className="mt-2 max-w-prose text-sm text-muted-foreground">PDF com texto, de até 100 páginas. Nada de empregador ou de cliente. O arquivo não sai do seu computador: só o texto é enviado ao Claude, e o app guarda só as páginas citadas.</p>
       <label className="mt-4 block font-medium">
         Contrato em PDF
         <Input type="file" accept="application/pdf,.pdf" disabled={ocupado || lendo} onChange={(e) => escolher(e.target.files?.[0])} className="mt-1.5 block h-11 max-w-xl bg-card py-2 font-normal" />

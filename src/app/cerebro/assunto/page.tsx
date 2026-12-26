@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cabecalho } from "@/components/cabecalho";
 import { Continuidade } from "@/components/continuidade";
 import { banco } from "@/lib/banco";
@@ -29,6 +30,7 @@ export default async function Assunto() {
                 <div key={nome}><dt className="text-sm text-muted-foreground">{nome}</dt><dd className="mt-0.5">{valor}</dd></div>
               ))}
             </dl>
+            {cerebro.modelo === "cobertura" && <p className="mt-4"><Link href="/cobertura" className="text-primary underline underline-offset-4">Trocar as empresas</Link></p>}
             <section className="mt-8 max-w-2xl">
               <h2 className="font-heading text-xl font-semibold">Mudar de assunto</h2>
               <p className="mt-2 text-muted-foreground">Você tem um cérebro por vez. Para começar outro, apague este. O saldo já gasto não volta.</p>

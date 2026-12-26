@@ -3,14 +3,14 @@ import { percentual } from "@/components/saldo";
 import { banco } from "@/lib/banco";
 import { dolares } from "@/lib/formato";
 import { gastoTotal, situacao } from "@/lib/gasto";
-import { progressoDe, quemPublicou, resumoDaTurma, type Etapa } from "@/lib/progresso";
+import { modelosDosAlunos, progressoDe, quemPublicou, resumoDaTurma, resumoDosModelos, type Etapa } from "@/lib/progresso";
 import { exigirProfessor } from "@/lib/sessao";
 import { listarAlunos } from "@/lib/turma";
 import { AcoesDoAluno, Cadastro, LimiteDoAluno } from "./formularios";
 
 const quando = (data: Date | null) => data?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) ?? "Ainda não entrou";
 
-const TRILHAS = [["cobertura", "Cobertura"], ["skill", "Minha Skill"], ["app", "Meu App"]] as const;
+const TRILHAS = [["cobertura", "Segundo Cérebro"], ["skill", "Minha Skill"], ["app", "Meu App"]] as const;
 const passos = (etapas: Etapa[], trilha: Etapa["trilha"]) => {
   const da = etapas.filter((e) => e.trilha === trilha);
   return `${da.reduce((n, e) => n + e.feitos, 0)} de ${da.reduce((n, e) => n + e.total, 0)}`;
@@ -21,13 +21,13 @@ export default async function Professor() {
   const db = await banco();
   const total = await gastoTotal(db);
   const alunos = await listarAlunos(db);
-  const [publicaram, progresso] = await Promise.all([quemPublicou(db), Promise.all(alunos.map((a) => progressoDe(db, a.id)))]);
+  const [publicaram, modelos, progresso] = await Promise.all([quemPublicou(db), modelosDosAlunos(db), Promise.all(alunos.map((a) => progressoDe(db, a.id)))]);
   return (
     <>
       <Cabecalho usuario={usuario} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
         <h1 className="font-heading text-3xl font-bold text-primary">Painel do professor</h1>
-        <p className="mt-2 text-muted-foreground">Os textos dos alunos não são visíveis aqui.</p>
+        <p className="mt-2 text-muted-foreground">Os textos e os assuntos dos alunos não são visíveis aqui.</p>
         <section className="mt-8 max-w-xl">
           <h2 className="font-heading text-xl font-semibold">Cadastrar alunos</h2>
           <Cadastro />
@@ -43,6 +43,12 @@ export default async function Professor() {
                 {resumoDaTurma(progresso).map((e) => <li key={e.id}>{e.nome}: <span className="font-medium tabular-nums">{e.concluiram} de {alunos.length}</span></li>)}
                 <li>Publicaram o app: <span className="font-medium tabular-nums">{alunos.filter((a) => publicaram.has(a.id)).length} de {alunos.length}</span></li>
               </ul>
+              {modelos.size > 0 && (
+                <>
+                  <h3 className="mt-4 font-heading font-semibold">Pontos de partida do segundo cérebro</h3>
+                  <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">{resumoDosModelos(modelos).map((m) => <li key={m.nome}>{m.nome}: <span className="font-medium tabular-nums">{m.alunos}</span></li>)}</ul>
+                </>
+              )}
             </>
           )}
           <div tabIndex={0} role="region" aria-label="Alunos cadastrados" className="mt-6 overflow-x-auto rounded-lg border bg-card">
@@ -55,7 +61,7 @@ export default async function Professor() {
                   <tr key={a.id} className="border-t">
                     <td className="p-3">{a.email}</td>
                     <td className="p-3">{quando(a.ultimo_acesso)}</td>
-                    {TRILHAS.map(([id]) => <td key={id} className="p-3 whitespace-nowrap tabular-nums">{passos(progresso[i], id)}{id === "app" && publicaram.has(a.id) && <span className="block text-muted-foreground">publicou</span>}</td>)}
+                    {TRILHAS.map(([id]) => <td key={id} className="p-3 whitespace-nowrap tabular-nums">{passos(progresso[i], id)}{id === "cobertura" && modelos.has(a.id) && <span className="block text-muted-foreground">{modelos.get(a.id)}</span>}{id === "app" && publicaram.has(a.id) && <span className="block text-muted-foreground">publicou</span>}</td>)}
                     <td className={`p-3 whitespace-nowrap tabular-nums ${situacao(a) === "normal" ? "" : "font-semibold text-error"}`}>{dolares(a.gasto)} ({percentual(a)}%)</td>
                     <td className="p-3"><LimiteDoAluno id={a.id} email={a.email} limite={a.limite.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} /></td>
                     <td className="p-3"><AcoesDoAluno id={a.id} email={a.email} /></td>

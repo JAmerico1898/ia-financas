@@ -1,19 +1,19 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
 import { coberturaDe, salvarCobertura, type Cobertura } from "../src/lib/cobertura.ts";
-import { compactar, conclusoesDe, dossieEmPartes, juntar, marcarNaoRevisado, materialDo, wikiEmPartes } from "../src/lib/dossie.ts";
-import { mudarLimite } from "../src/lib/gasto.ts";
+import { cerebroDe, registrar } from "../src/lib/cerebro.ts";
+import { comentariosDe, compactar, dossieEmPartes, juntar, marcarNaoRevisado, materialDo } from "../src/lib/dossie.ts";
 import { acharPagina, paginasDe, promptPadrao } from "../src/lib/paginas.ts";
 import type { Fonte } from "../src/lib/texto.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
-import { concluir, custoMaximo, gerar, paginaDe } from "../src/lib/wiki.ts";
+import { custoMaximo, gerar, paginaDe } from "../src/lib/wiki.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
+import { comPagina } from "./cerebro-de-teste.ts";
 import { claudeSimulado, type Bloco } from "./claude-simulado.ts";
 
 const f = (url: string): Fonte => ({ url, titulo: url, trechos: ["t"], acesso: "01/01/2027" });
 const uso = { input_tokens: 1000, output_tokens: 1000 };
 const cita = (url: string) => ({ url, title: "Título", cited_text: "trecho" });
-const CONCLUSAO = "O contrato vem antes do balanço para quem analisa este setor.";
 let db: Banco, ana: string, cob: Cobertura, sim: Awaited<ReturnType<typeof claudeSimulado>>;
 const responder = (...blocos: Bloco[]) => sim.fila.push({ tipo: "completa", texto: "", blocos, uso });
 const pedir = (chave: string, modo: "gerar" | "revisar" | "pesquisar" = "gerar") => gerar(db, sim.cliente, ana, cob, chave, { modo, pedido: "Escreva" });
@@ -31,22 +31,16 @@ beforeEach(async () => {
   await salvarCobertura(db, ana, "energia", ["020010", "015253", "018660"]);
   cob = (await coberturaDe(db, ana))!;
 });
-const aprovada = async (chave: string, texto: string, url: string) => {
-  responder({ texto: `# ${chave}\n\n` }, { texto, citacoes: [cita(url)] });
-  await pedir(chave);
-  expect(await concluir(db, ana, "energia", chave, 1, CONCLUSAO, true)).toBeNull();
-};
-
 test("há um dossiê por empresa da cobertura, fora da contagem da wiki", () => {
   expect(acharPagina(cob, DOSSIE)?.titulo).toBe("Dossiê: Equatorial");
   expect(acharPagina(cob, "dossie-010456")).toBeUndefined();
   expect(paginasDe(cob).some((p) => p.chave.startsWith("dossie"))).toBe(false);
 });
 
-test("o prompt pede as seções da spec e não pede as conclusões do aluno", () => {
+test("o prompt pede as seções da spec e não pede os comentários do aluno", () => {
   const p = promptPadrao(cob, DOSSIE);
   for (const s of ["Como a empresa ganha dinheiro", "Números e pares", "Regulação", "Riscos", "Cinco perguntas prováveis", "duas páginas"]) expect(p).toContain(s);
-  expect(p).not.toMatch(/conclus/i);
+  expect(p).not.toMatch(/conclus|coment/i);
   expect(p).toContain("sem numerar os títulos");
 });
 
@@ -86,7 +80,7 @@ test("pedir uma mudança não tira a marca, mesmo que o Claude a apague", async 
 });
 
 test("critério 8: sem página aprovada, todas as seções saem marcadas, mesmo que o Claude esqueça", async () => {
-  responder({ texto: "# Visão\n\nRascunho" }); await pedir("visao"); // em revisão: não conta
+  await comPagina(db, ana, "Visão do setor", "Rascunho", { estado: "revisao" }); // não aceita: não conta
   responder({ busca: true }, { texto: "# Equatorial: dossiê\n\n## Como a empresa ganha dinheiro\n\nTarifa.\n\n## Riscos\n\n" }, { texto: "Juros", citacoes: [cita("https://n.com")] });
   expect(await pedir(DOSSIE)).toEqual({ ok: true });
   expect(enviado()).toContain("Não há páginas aprovadas");
@@ -94,49 +88,61 @@ test("critério 8: sem página aprovada, todas as seções saem marcadas, mesmo 
   expect((await paginaDe(db, ana, "energia", DOSSIE))!.texto).toBe("# Equatorial: dossiê\n\n## Como a empresa ganha dinheiro (não revisado)\n\nTarifa.\n\n## Riscos (não revisado)\n\nJuros [1]");
 });
 
-test("com páginas aprovadas, elas vão no pedido com as fontes delas, sem a conclusão nem a ficha de outra empresa", async () => {
-  await aprovada("visao", "Regula a ANEEL", "https://a.com");
-  await aprovada("empresa-020010", "Atua no Norte", "https://b.com");
-  await aprovada("empresa-015253", "Atua em MT", "https://c.com");
-  responder({ texto: "# E\n\n## Negócio\n\nNorte [2].\n\n## Riscos\n\n" }, { texto: "Novo", citacoes: [cita("https://n.com")] });
+test("critério 8: sem nenhum cérebro, o dossiê sai só com o setor e as empresas", async () => {
+  expect(await cerebroDe(db, ana)).toBeNull();
+  responder({ texto: "# E\n\n## Riscos\n\n" }, { texto: "Juros", citacoes: [cita("https://n.com")] });
   expect(await pedir(DOSSIE)).toEqual({ ok: true });
-  for (const t of ["Regula a ANEEL [1]", "Atua no Norte [2]"]) expect(enviado()).toContain(t);
-  expect(enviado()).not.toContain("Atua em MT");
-  expect(enviado()).not.toContain(CONCLUSAO);
-  const p = (await paginaDe(db, ana, "energia", DOSSIE))!;
-  expect(p.texto).toBe("# E\n\n## Negócio\n\nNorte [1].\n\n## Riscos (não revisado)\n\nNovo [2]");
-  expect(p.fontes.map((x) => x.url)).toEqual(["https://b.com", "https://n.com"]);
+  expect((await paginaDe(db, ana, "energia", DOSSIE))!.texto).toContain("## Riscos (não revisado)");
+  expect(await comentariosDe(db, ana)).toEqual([]);
 });
 
-test("o custo máximo do dossiê conta as páginas aprovadas", async () => {
+test("com páginas aceitas, elas vão no pedido com as fontes delas, sem os comentários nem a ficha de outra empresa", async () => {
+  await comPagina(db, ana, "Visão do setor", "Regula a ANEEL [1]. Veja [Números](numeros.md).", { url: "https://a.com" });
+  await comPagina(db, ana, "Equatorial", "Atua no Norte [1]", { url: "https://b.com" });
+  await comPagina(db, ana, "Energisa", "Atua em MT [1]", { url: "https://c.com" });
+  await registrar(db, (await cerebroDe(db, ana))!.id, { tipo: "fonte", titulo: "ITR", linhas: [], comentario: "Minha leitura." });
+  responder({ texto: "# E\n\n## Negócio\n\nNorte [2].\n\n## Riscos\n\n" }, { texto: "Novo", citacoes: [cita("https://n.com")] });
+  expect(await pedir(DOSSIE)).toEqual({ ok: true });
+  for (const t of ["Regula a ANEEL [1]. Veja Números.", "Atua no Norte [2]"]) expect(enviado()).toContain(t);
+  expect(enviado()).not.toContain("Atua em MT");
+  expect(enviado()).not.toContain("Minha leitura.");
+  const p = (await paginaDe(db, ana, "energia", DOSSIE))!;
+  expect(p.texto).toBe("# E\n\n## Negócio\n\nNorte [1].\n\n## Riscos (não revisado)\n\nNovo [2]");
+  expect(p.fontes.map((x) => x.url)).toEqual(["https://b.com/", "https://n.com"]);
+});
+
+test("fontes sem endereço não se confundem, e a tabela da CVM continua como [CVM]", async () => {
+  await comPagina(db, ana, "Visão do setor", "Um [1].");
+  await comPagina(db, ana, "Drivers e macro", "Dois [1].");
+  await comPagina(db, ana, "Números", "Receita de 52.073,8 [1].", { tipo: "cvm" });
+  const m = (await materialDo(db, ana, cob, DOSSIE))!;
+  expect(m.textos).toEqual(["Um [1].", "Dois [2].", "Receita de 52.073,8 [CVM]."]);
+  expect(m.fontes).toMatchObject([{ url: "", titulo: expect.stringContaining("Fonte de Visão do setor") }, { url: "", titulo: expect.stringContaining("Fonte de Drivers e macro") }]);
+  const doDossie = "# E\n\n## Negócio\n\nDois [2].";
+  expect(marcarNaoRevisado(doDossie, m.fontes, m)).toBe(doDossie);
+});
+
+test("páginas de um cérebro de outro assunto não entram", async () => {
+  await comPagina(db, ana, "Sono", "Dormir bem [1].", { modelo: "outro" });
+  expect((await materialDo(db, ana, cob, DOSSIE))!.textos).toEqual([]);
+});
+
+test("o custo máximo do dossiê conta as páginas aceitas", async () => {
   const antes = custoMaximo(cob, null, "gerar", await materialDo(db, ana, cob, DOSSIE));
-  await aprovada("visao", "x".repeat(30_000), "https://a.com");
+  await comPagina(db, ana, "Visão do setor", "x".repeat(30_000));
   expect(custoMaximo(cob, null, "gerar", await materialDo(db, ana, cob, DOSSIE))).toBeGreaterThan(antes + 0.02);
 });
 
-test("as conclusões do dossiê são as das páginas do setor e da ficha da empresa", async () => {
-  expect(await conclusoesDe(db, ana, cob, DOSSIE)).toEqual([]);
-  await aprovada("visao", "A", "https://a.com");
-  await aprovada("empresa-015253", "B", "https://b.com");
-  expect(await conclusoesDe(db, ana, cob, DOSSIE)).toEqual([{ titulo: "Visão do setor", conclusao: CONCLUSAO }]);
+test("os comentários do dossiê são os que o aluno escreveu nas mudanças; entrada sem comentário não aparece", async () => {
+  await comPagina(db, ana, "Visão do setor", "A [1]");
+  const id = (await cerebroDe(db, ana))!.id;
+  await registrar(db, id, { tipo: "fonte", titulo: "ITR do 3T26", linhas: ["x"], comentario: "A dívida subiu." });
+  await registrar(db, id, { tipo: "revisao", titulo: "Correções da revisão", linhas: ["y"] });
+  expect(await comentariosDe(db, ana)).toEqual([{ titulo: "ITR do 3T26", comentario: "A dívida subiu." }]);
 });
 
-test("dossiê para exportar: título, conclusões e o resto; sem conclusão, o aviso", () => {
+test("dossiê para exportar: título, comentários e o resto; sem comentário, a seção some", () => {
   const p = { texto: "# E\n\n## Negócio\n\nA [1].", fontes: [f("a")] };
-  expect(dossieEmPartes(p, [{ titulo: "Visão do setor", conclusao: "Minha ideia." }]).partes.map((x) => x.texto)).toEqual(["# E", "## Conclusões do aluno\n\n**Visão do setor:** Minha ideia.", "## Negócio\n\nA [1]."]);
-  expect(dossieEmPartes(p, []).partes[1].texto).toContain("Você ainda não escreveu suas conclusões.");
-});
-
-test("wiki para exportar: páginas na ordem, estado, conclusão, números e fontes únicas, mesmo sem saldo", async () => {
-  await aprovada("visao", "Um", "https://a.com");
-  responder({ texto: "# Drivers\n\n" }, { texto: "Dois", citacoes: [cita("https://b.com")] }); await pedir("drivers");
-  await mudarLimite(db, ana, 0);
-  const w = (await wikiEmPartes(db, ana, cob))!;
-  const tudo = w.partes.map((p) => p.texto).join("\n\n");
-  expect(tudo).toMatch(/# Visão do setor\n[^]*Um \[1\][^]*## Minha conclusão[^]*O contrato vem antes[^]*# Drivers e macro \(em revisão\)[^]*Dois \[2\][^]*# Números[^]*52\.073,8/);
-  expect(w.fontes.map((x) => x.url)).toEqual(["https://a.com", "https://b.com"]);
-});
-
-test("wiki sem nenhuma página não é exportada", async () => {
-  expect(await wikiEmPartes(db, ana, cob)).toBeNull();
+  expect(dossieEmPartes(p, [{ titulo: "ITR", comentario: "Minha ideia." }]).partes.map((x) => x.texto)).toEqual(["# E", "## Comentários do aluno\n\n**ITR:** Minha ideia.", "## Negócio\n\nA [1]."]);
+  expect(dossieEmPartes(p, []).partes.map((x) => x.texto)).toEqual(["# E", "## Negócio\n\nA [1]."]);
 });

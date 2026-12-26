@@ -394,7 +394,7 @@ export async function decidir(db: Banco, usuarioId: string, mudancaId: string, d
      ), t AS (
        SELECT id, versao FROM cerebro_paginas WHERE id IN (SELECT pagina_id FROM e) AND ${LIVRE} FOR UPDATE
      ), r AS (
-       SELECT e.pagina_id, e.versao_de_partida, e.texto, e.citacoes, d.*, CASE WHEN NOT d.aceitar THEN 'recusada' WHEN e.pagina_id IS NULL OR t.versao = e.versao_de_partida THEN 'aceita' ELSE 'vencida' END AS fica
+       SELECT e.pagina_id, e.versao_de_partida, e.texto, e.citacoes, d.*, CASE WHEN NOT d.aceitar THEN 'recusada' WHEN e.pagina_id IS NULL OR (t.id IS NOT NULL AND t.versao IS NOT DISTINCT FROM e.versao_de_partida) THEN 'aceita' ELSE 'vencida' END AS fica
        FROM e JOIN d ON d.id = e.id LEFT JOIN t ON t.id = e.pagina_id
      ), ok AS (
        SELECT m.* FROM m WHERE jsonb_array_length($2::jsonb) = 0 OR EXISTS (SELECT 1 FROM r)
@@ -403,7 +403,7 @@ export async function decidir(db: Banco, usuarioId: string, mudancaId: string, d
      ), s AS (
        UPDATE cerebro_propostas x SET situacao = coalesce((SELECT fica FROM r WHERE r.id = x.id), 'vencida') FROM ok WHERE x.mudanca_id = ok.id AND x.situacao = 'espera'
      ), p AS (
-       UPDATE cerebro_paginas p SET versao = (SELECT max(numero) + 1 FROM cerebro_versoes WHERE pagina_id = p.id), estado = 'aceita',
+       UPDATE cerebro_paginas p SET versao = (SELECT coalesce(max(numero), 0) + 1 FROM cerebro_versoes WHERE pagina_id = p.id), estado = 'aceita',
          fontes = p.fontes || coalesce((SELECT jsonb_agg(f) FROM jsonb_array_elements_text(r.fontes) AS f WHERE NOT p.fontes ? f), '[]'::jsonb)
        FROM r WHERE r.fica = 'aceita' AND p.id = r.pagina_id RETURNING p.id, p.versao, r.texto, r.citacoes
      ), n AS (

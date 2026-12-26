@@ -183,7 +183,7 @@ test("dois cliques: uma chamada só; enquanto propõe, a lista não muda", async
 });
 
 test("o custo mostrado cobre a reserva, e sem saldo a chamada não é feita", async () => {
-  const custo = await custoDaProposta(db, (await cerebroDe(db, ana))!);
+  const custo = await custoDaProposta(db, ana, (await cerebroDe(db, ana))!);
   expect(custo).toBeLessThan(0.3);
   await mudarLimite(db, ana, custo - 0.02);
   expect(await propor()).toMatchObject({ ok: false, aviso: expect.stringMatching(/saldo/) });

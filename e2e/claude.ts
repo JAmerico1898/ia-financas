@@ -19,7 +19,7 @@ await claudeSimulado(3211, (pedido) => {
     if (r) return r;
   }
   if (texto.includes("FALHE")) return { tipo: "erro", status: 400 };
-  if (texto.startsWith("Escreva o dossiê")) return { tipo: "completa", texto: "", demora: 500, uso, blocos: [{ busca: true }, { texto: "# Equatorial: dossiê\n\n## Como a empresa ganha dinheiro\n\nPela tarifa.\n\n## Números e pares\n\n| Indicador | Equatorial |\n|---|---|\n| Receita | 52.073,8 [CVM] |\n\n## Riscos\n\n" }, { texto: "Juros altos em 2026", citacoes: [{ url: "https://www.bcb.gov.br", title: "BCB", cited_text: "Juros." }] }, { texto: "." }] };
+  if (texto.startsWith("Escreva o dossiê")) return { tipo: "completa", texto: "", demora: 500, uso, blocos: [{ texto: "Vou pesquisar." }, { busca: true }, { texto: "# Equatorial: dossiê\n\n## Como a empresa ganha dinheiro\n\nPela tarifa.\n\n## Números e pares\n\n| Indicador | Equatorial |\n|---|---|\n| Receita | 52.073,8 [CVM] |\n\n## Riscos\n\n" }, { texto: "Juros altos em 2026", citacoes: [{ url: "https://www.bcb.gov.br", title: "BCB", cited_text: "Juros." }] }, { texto: ". O consumo cresceu 3% em 2025. Prazo de 2027: [sem fonte]." }] };
   if (!pedido.tools) return { tipo: "completa", texto: "# Visão do setor\n\nA distribuição subiu 5% em 2025 [1].", uso: { input_tokens: 8000, output_tokens: 1000 } };
   const blocos: Bloco[] = [
     { texto: "Vou pesquisar." }, { busca: true },

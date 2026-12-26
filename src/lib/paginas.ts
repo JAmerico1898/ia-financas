@@ -45,6 +45,20 @@ export const paginasDe = (c: Cobertura): Pagina[] => [
   })),
 ];
 
+// As mesmas perguntas da aula, para a estrutura do cérebro: curtas, sem os nomes das empresas, porque cabem em 500 letras.
+export function perguntasDaCobertura(c: Cobertura): { titulo: string; pergunta: string }[] {
+  const { regulado } = c.setor;
+  return [
+    { titulo: "Visão do setor", pergunta: `Quais são os quatro ou cinco elos da cadeia, a partir do elo das empresas da cobertura: ${regulado ? "quem regula cada um e como cada elo é remunerado" : "quem são os principais participantes, como cada elo ganha dinheiro e o que define preço e margem"}? Responda em uma tabela, só com os elos que têm fonte, e diga quais ficaram de fora.` },
+    { titulo: "Como o negócio ganha dinheiro", pergunta: "De onde vem a receita, o que a empresa controla e o que não controla? Termine com três consequências práticas para quem analisa a empresa." },
+    { titulo: "Regulação e contratos", pergunta: `Que normas sustentam o setor, o que está mudando agora e que quatro perguntas um advogado júnior deve saber responder sobre ${regulado ? "o contrato de concessão ou a autorização" : "os contratos mais comuns do setor, como locação, franquia ou fornecimento"}? Responda cada uma em até três frases, com a norma.` },
+    { titulo: "Drivers e macro", pergunta: "Quais são as cinco variáveis que mais mexem no resultado das empresas? Para cada uma, em uma tabela: por que importa, em que linha do resultado aparece e o que aconteceu com ela em 2025." },
+    { titulo: "Operações e custos", pergunta: "Que indicadores operacionais um engenheiro ouve no primeiro dia, e o que cada um mede? Quais são os principais custos, separando o que a empresa controla do que não controla?" },
+    ...c.empresas.map((e) => ({ titulo: e.nome, pergunta: PERGUNTA_DA_FICHA })),
+  ];
+}
+export const PERGUNTA_DA_FICHA = "O que a empresa faz e onde atua? Quais são os números de 2025: receita líquida, EBITDA, dívida líquida, dívida líquida sobre EBITDA e investimentos? Ponha lado a lado o valor contábil da CVM e o que a empresa informa, com o critério de cada um.";
+
 // O dossiê é uma página à parte: usa a mesma geração e as mesmas versões, mas não conta para completar a wiki.
 export const dossiesDe = (c: Cobertura): Pagina[] => c.empresas.map((e) => ({
   chave: `dossie-${e.codigo}`, titulo: `Dossiê: ${e.nome}`, pergunta: "Até duas páginas para ler antes de uma entrevista ou reunião.",

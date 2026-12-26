@@ -23,7 +23,7 @@ test("só o que com certeza não existe é marcado; recusa e demora não provam 
 test("fonte já conferida não é pedida de novo", async () => {
   const { pedidos, buscar } = rede({ "https://nova.com/": 200 });
   const antiga = fonte("https://antiga.com/", { foraDoAr: true });
-  expect(await marcarForaDoAr([antiga, fonte("https://nova.com/")], buscar, [antiga])).toEqual([antiga, fonte("https://nova.com/")]);
+  expect(await marcarForaDoAr([antiga, fonte("https://nova.com/"), fonte("")], buscar, [antiga])).toEqual([antiga, fonte("https://nova.com/"), fonte("")]); // fonte guardada sem endereço
   expect(pedidos).toEqual(["https://nova.com/"]);
 });
 

@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS comparaveis_releases (
   lendo_ate timestamptz, -- trava contra ler o mesmo release duas vezes; vence se o servidor cair
   PRIMARY KEY (usuario_id, empresa)
 );
+-- O texto das páginas em que o app achou algum número (número da página e texto): vira a fonte em raw/ quando o aluno guarda na wiki.
+ALTER TABLE comparaveis_releases ADD COLUMN IF NOT EXISTS textos jsonb NOT NULL DEFAULT '{}';
 -- lido, pagina_lida e trecho são o que o Claude achou; valor, pagina e criterio são o que vale.
 CREATE TABLE IF NOT EXISTS comparaveis_numeros (
   usuario_id uuid NOT NULL,

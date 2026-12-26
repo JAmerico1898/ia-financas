@@ -99,13 +99,15 @@ export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: st
 
   const resumo = emUmaLinha(f.resumo ?? "", MAXIMO_DO_RESUMO) || emUmaLinha(blocos.map((b) => b.texto).join(" ").slice(0, COMECO * 3), COMECO);
   const acesso = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
+  const dia = f.tipo === "cvm" ? "" : `${acesso}_`;
   for (let i = 0; i < TENTATIVAS; i++) {
     const [lido] = await db<{ revisao: number }>("SELECT fontes_revisao AS revisao FROM cerebros WHERE id = $1", [cerebro.id]);
     if (!lido) return nao(SEM_CEREBRO);
     const motivo = await impedimento(db, cerebro.id, url, f.tipo);
     if (motivo) return nao(motivo);
-    const usados = await db<{ slug: string }>("SELECT slug FROM cerebro_fontes WHERE cerebro_id = $1 AND acesso = $2", [cerebro.id, acesso]);
-    const slug = `${acesso}_${slugLivre(titulo, usados.map((u) => u.slug.slice(acesso.length + 1)))}`;
+    const usados = await db<{ slug: string }>("SELECT slug FROM cerebro_fontes WHERE cerebro_id = $1 AND starts_with(slug, $2)", [cerebro.id, dia]);
+    // A da CVM não leva data no nome: é a mesma tabela em qualquer dia.
+    const slug = `${dia}${slugLivre(titulo, usados.map((u) => u.slug.slice(dia.length)))}`;
     const [salva] = await db<{ id: string }>(
       `WITH c AS (
          UPDATE cerebros SET fontes_revisao = fontes_revisao + 1 WHERE id = $1 AND fontes_revisao = $10 RETURNING id

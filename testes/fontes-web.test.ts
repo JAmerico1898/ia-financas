@@ -76,6 +76,16 @@ test("procurar sem nada útil, sem pedido, sem cérebro ou sem saldo explica por
   expect(sim.pedidos).toHaveLength(1);
 });
 
+test("na cobertura, a busca começa pelo regulador e pelos documentos das empresas", async () => {
+  responder([{ texto: "nada" }]);
+  await procurar(db, sim.cliente, ana, "reajuste");
+  expect(JSON.stringify(sim.pedidos[0].messages)).not.toContain("regulador do setor");
+  await db("UPDATE cerebros SET modelo = 'cobertura' WHERE id = $1", [cerebro]);
+  responder([{ texto: "nada" }]);
+  await procurar(db, sim.cliente, ana, "reajuste");
+  expect(JSON.stringify(sim.pedidos[1].messages)).toContain("Comece pelos documentos do regulador do setor e das empresas");
+});
+
 // ---- Guardar ----
 
 test("guarda o texto da ferramenta, e não o que o Claude escreveu", async () => {

@@ -5,11 +5,21 @@ import type { Cobertura } from "./cobertura.ts";
 import { comUnidade, indicadoresDe, type Indicador } from "./comparaveis-indicadores.ts";
 import { dia } from "./comparaveis-leitura.ts";
 import { indicadores as calcular, type Empresa } from "./cvm.ts";
+import { milhoes } from "./formato.ts";
 
 export type Bruta = { empresa: string; indicador: string; valor: number | null; fonte: string; endereco: string; pagina: string; observacao: string };
 export type Formato = "numero" | "percentual" | "vezes";
 export type Celula = { formula: string; valor: number | string };
-export type Coluna = { titulo: string; formato: Formato; mediana?: boolean };
+// "doRelease" é o indicador do release que entra na coluna; "mista" junta esse número com os da CVM.
+export type Coluna = { titulo: string; formato: Formato; mediana?: boolean; doRelease?: string; mista?: boolean };
+
+// Como o número aparece na tela e na wiki. O Excel recebe o valor inteiro.
+export const mostrar = (c: Celula | null, formato: Formato) => {
+  if (!c || c.valor === "") return "—";
+  if (typeof c.valor === "string") return c.valor;
+  if (formato === "percentual") return `${milhoes(c.valor * 100)}%`;
+  return formato === "vezes" ? `${c.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x` : milhoes(c.valor);
+};
 
 const DA_CVM: [string, string, string, (e: Empresa) => number][] = [
   ["receita-cvm", "Receita líquida", "conta 3.01", (e) => e.receita],
@@ -59,22 +69,22 @@ export function tabelaDe(c: Cobertura, brutos: Bruta[]): Tabela {
   const chaves = [...DA_CVM.map(([chave]) => chave), ...doRelease.map((i) => i.id)];
   const colunas: Coluna[] = [
     { titulo: "Receita líquida calculada (R$ milhões)", formato: "numero" },
-    { titulo: "Receita líquida informada (R$ milhões)", formato: "numero" },
-    { titulo: "Receita: calculada − informada", formato: "numero" },
+    { titulo: "Receita líquida informada (R$ milhões)", formato: "numero", doRelease: "receita" },
+    { titulo: "Receita: calculada − informada", formato: "numero", doRelease: "receita", mista: true },
     { titulo: "EBITDA calculado (R$ milhões)", formato: "numero" },
-    { titulo: "EBITDA informado (R$ milhões)", formato: "numero" },
-    { titulo: "EBITDA: calculado − informado", formato: "numero" },
+    { titulo: "EBITDA informado (R$ milhões)", formato: "numero", doRelease: "ebitda" },
+    { titulo: "EBITDA: calculado − informado", formato: "numero", doRelease: "ebitda", mista: true },
     { titulo: "Margem EBITDA calculada", formato: "percentual", mediana: true },
     { titulo: "Dívida líquida calculada (R$ milhões)", formato: "numero" },
-    { titulo: "Dívida líquida informada (R$ milhões)", formato: "numero" },
-    { titulo: "Dívida líquida: calculada − informada", formato: "numero" },
+    { titulo: "Dívida líquida informada (R$ milhões)", formato: "numero", doRelease: "divida" },
+    { titulo: "Dívida líquida: calculada − informada", formato: "numero", doRelease: "divida", mista: true },
     { titulo: "Dívida líquida ÷ EBITDA calculada", formato: "vezes", mediana: true },
-    { titulo: "Dívida líquida ÷ EBITDA informada", formato: "vezes", mediana: true },
-    { titulo: "Dívida líquida ÷ EBITDA: calculada − informada", formato: "vezes" },
-    { titulo: "Investimentos (R$ milhões)", formato: "numero" },
-    { titulo: "Investimentos ÷ receita calculada", formato: "percentual", mediana: true },
+    { titulo: "Dívida líquida ÷ EBITDA informada", formato: "vezes", mediana: true, doRelease: "alavancagem" },
+    { titulo: "Dívida líquida ÷ EBITDA: calculada − informada", formato: "vezes", doRelease: "alavancagem", mista: true },
+    { titulo: "Investimentos (R$ milhões)", formato: "numero", doRelease: "investimentos" },
+    { titulo: "Investimentos ÷ receita calculada", formato: "percentual", mediana: true, doRelease: "investimentos", mista: true },
     { titulo: "Lucro líquido (R$ milhões)", formato: "numero" },
-    ...doSetor.map((i): Coluna => ({ titulo: comUnidade(i), formato: formatoDe(i) })),
+    ...doSetor.map((i): Coluna => ({ titulo: comUnidade(i), formato: formatoDe(i), doRelease: i.id })),
   ];
 
   const linhas = c.empresas.map((e, indice) => {

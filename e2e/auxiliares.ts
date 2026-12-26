@@ -33,3 +33,23 @@ export async function login(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Bem-vindo à Oficina" })).toBeVisible();
   sessoes.set(quem, await page.context().cookies());
 }
+
+// Cérebro de cobertura das quatro maiores elétricas, com três fontes do aluno e a estrutura aprovada.
+export async function criarCobertura(page: Page) {
+  await page.goto("/cobertura?cerebro=novo");
+  await page.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
+  await page.getByLabel("3. Para que você vai usar?").fill("Entrevista para analista de crédito");
+  await page.getByRole("button", { name: "Criar meu cérebro" }).click();
+  await expect(page).toHaveURL(/\/cerebro\/fontes$/);
+  await aprovarCobertura(page);
+}
+export async function aprovarCobertura(page: Page) {
+  for (const titulo of ["Artigo um", "Artigo dois", "Artigo três"]) {
+    const texto = Array.from({ length: 30 }, (_, i) => `Parágrafo ${i + 1} de ${titulo}. ${"A tarifa define a receita. ".repeat(12)}`).join("\n\n");
+    expect((await (await page.request.post("/cerebro/fontes/guardar", { data: { titulo, tipo: "artigo", texto, confirmou: true } })).json()).ok).toBe(true);
+  }
+  expect((await (await page.request.post("/cerebro/estrutura/propor")).json()).ok).toBe(true);
+  await page.goto("/cerebro/estrutura");
+  await page.getByRole("button", { name: "Aprovar a estrutura" }).click();
+  await expect(page.getByText(/^Estrutura aprovada\./)).toBeVisible();
+}

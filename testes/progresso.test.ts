@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Banco } from "../src/lib/banco.ts";
-import { salvarCobertura } from "../src/lib/cobertura.ts";
-import { guardarSaldo, progressoDe, quemPublicou, resumoDaTurma } from "../src/lib/progresso.ts";
+import { criarCerebro } from "../src/lib/cerebro.ts";
+import { guardarSaldo, modelosDosAlunos, progressoDe, quemPublicou, resumoDaTurma, resumoDosModelos } from "../src/lib/progresso.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
 
@@ -14,20 +14,21 @@ beforeEach(async () => {
 });
 
 const etapa = async (id: string, chave: string) => (await progressoDe(db, id)).find((e) => e.id === chave);
-const aprovar = (id: string, setor: string, chave: string) => db("INSERT INTO paginas (usuario_id, setor, chave, versao, estado) VALUES ($1, $2, $3, 1, 'aprovada')", [id, setor, chave]);
 
-test("sem cobertura, a wiki aparece sem total e nada está feito", async () => {
-  expect(await etapa(ana, "wiki")).toMatchObject({ feitos: 0, total: 0 });
-  expect((await progressoDe(db, ana)).every((e) => e.feitos === 0)).toBe(true);
+test("a trilha 1 conta os sete passos do cérebro, e só do próprio aluno", async () => {
+  await criarCerebro(db, ana, { modelo: "contratos", assunto: "Fusão sigilosa", objetivo: "Trabalho" });
+  expect(await etapa(ana, "cerebro")).toMatchObject({ feitos: 1, total: 7, trilha: "cobertura" });
+  expect(await etapa(bia, "cerebro")).toMatchObject({ feitos: 0, total: 7 });
+  expect((await progressoDe(db, ana)).map((e) => e.trilha)).toEqual(["cobertura", "skill", "app"]);
 });
 
-test("a wiki conta só páginas aprovadas do setor atual, sem os dossiês, e só do próprio aluno", async () => {
-  await salvarCobertura(db, ana, "energia", ["020010", "015253", "018660"]);
-  await aprovar(ana, "energia", "visao");
-  await aprovar(ana, "energia", "dossie-020010");
-  await aprovar(ana, "varejo", "receita");
-  expect(await etapa(ana, "wiki")).toMatchObject({ feitos: 1, total: 8, trilha: "cobertura" });
-  expect(await etapa(bia, "wiki")).toMatchObject({ feitos: 0 });
+test("o painel recebe o modelo de cada aluno, nunca o assunto", async () => {
+  await criarCerebro(db, ana, { modelo: "contratos", assunto: "Fusão sigilosa", objetivo: "Trabalho" });
+  await db("INSERT INTO cerebros (modelo, assunto, objetivo, regras, exemplo) VALUES ('cobertura', 'Exemplo', 'x', '', true)"); // o exemplo não é de ninguém
+  const modelos = await modelosDosAlunos(db);
+  expect(modelos).toEqual(new Map([[ana, "Contratos e regulação"]]));
+  expect(JSON.stringify([await progressoDe(db, ana), [...modelos], resumoDosModelos(modelos)])).not.toContain("sigilosa");
+  expect(resumoDosModelos(modelos)).toEqual([{ nome: "Contratos e regulação", alunos: 1 }]);
 });
 
 test("o resumo da turma conta quem concluiu cada etapa", () => {

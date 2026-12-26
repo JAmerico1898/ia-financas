@@ -1,7 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apagar, criar } from "./acoes";
@@ -37,6 +38,12 @@ export function Criar({ modelos, maximoDoAssunto, maximoDoObjetivo }: { modelos:
           ))}
         </div>
       </fieldset>
+      {modelo === "cobertura" ? (
+        <div className="max-w-xl">
+          <p>Neste modelo, o assunto é um setor da bolsa e as empresas que você escolher.</p>
+          <Link href="/cobertura?cerebro=novo" className={buttonVariants({ className: "mt-4 h-11 px-6 text-base" })}>Escolher setor e empresas</Link>
+        </div>
+      ) : (<>
       <label className="block max-w-xl font-medium">
         2. Sobre o que é?
         <Input name="assunto" value={assunto} onChange={(e) => setAssunto(e.target.value)} maxLength={maximoDoAssunto} placeholder="Ex.: sono e memória em adultos" className="mt-1.5 h-11 bg-card font-normal" />
@@ -47,6 +54,7 @@ export function Criar({ modelos, maximoDoAssunto, maximoDoObjetivo }: { modelos:
       </label>
       <Erro texto={erro} />
       <Button type="submit" disabled={criando} className="h-11 px-6 text-base">{criando ? "Criando..." : "Criar meu cérebro"}</Button>
+      </>)}
     </form>
   );
 }

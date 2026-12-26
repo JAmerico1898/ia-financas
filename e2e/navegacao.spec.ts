@@ -4,7 +4,7 @@ import { login, semFalhasCriticas } from "./auxiliares.ts";
 const barra = (page: Page) => page.locator("header").getByRole("navigation");
 const TRILHAS = ["Meu Segundo Cérebro", "Minha Skill", "Meu App"];
 
-test("três trilhas independentes, e a wiki segue de uma página à outra sem voltar", async ({ page, browser }) => {
+test("três trilhas independentes, e o segundo cérebro segue de um passo ao outro sem voltar", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await login(page, "professor@exemplo.com");
   await page.goto("/professor");
@@ -31,47 +31,31 @@ test("três trilhas independentes, e a wiki segue de uma página à outra sem vo
     await expect(nina.getByRole("heading", { name: "Bem-vindo à Oficina" })).toBeVisible();
   }
 
+  // os sete passos, um a um, só com "Próxima"
   await nina.getByRole("link", { name: "Começar: Meu Segundo Cérebro" }).click();
-  await nina.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
-  await nina.getByRole("button", { name: "Salvar cobertura" }).click();
-  await nina.getByRole("link", { name: "Começar: Visão do setor" }).click();
-  await nina.getByRole("button", { name: "Gerar página" }).click();
-  await expect(nina.getByText("Texto pronto. Agora revise.")).toBeVisible();
-  const conclusao = nina.getByLabel("O que isto muda para quem analisa o setor?");
-  await conclusao.fill("A tarifa define a receita, então a revisão tarifária vem primeiro na análise.");
-  await nina.getByRole("button", { name: "Aprovar página" }).click();
-  const continuar = nina.getByRole("link", { name: "Continuar: Como o negócio ganha dinheiro" });
-  await expect(continuar).toBeVisible();
-  await expect(nina.getByText("Página aprovada.", { exact: true })).toBeVisible();
-  await semFalhasCriticas(nina);
-  await nina.screenshot({ path: "test-results/nav-aprovada.png", fullPage: true });
-  await continuar.click();
-
-  // a página seguinte começa limpa
-  await expect(nina).toHaveURL(/\/wiki\/receita$/);
-  await expect(nina.getByRole("textbox", { name: "Prompt", exact: true })).toHaveValue(/Como o negócio ganha dinheiro/);
-  await nina.getByRole("button", { name: "Gerar página" }).click();
-  await expect(nina.getByText("Texto pronto. Agora revise.")).toBeVisible();
-  await expect(conclusao).toHaveValue("");
-
-  // até o fim da trilha só com "Próxima"
-  const visitadas: string[] = [];
-  for (let i = 0; i < 9; i++) {
+  await expect(nina).toHaveURL(/\/cerebro\/assunto$/);
+  await nina.getByLabel("Outro assunto").check();
+  await nina.getByLabel("2. Sobre o que é?").fill("Sono e memória");
+  await nina.getByLabel("3. Para que você vai usar?").fill("Preparar uma aula");
+  await nina.getByRole("button", { name: "Criar meu cérebro" }).click();
+  await expect(nina).toHaveURL(/\/cerebro\/fontes$/);
+  for (const passo of ["estrutura", "paginas", "nova-fonte", "chat", "levar"]) {
     await nina.getByRole("link", { name: /^Próxima: / }).click();
-    await nina.waitForURL((u) => !visitadas.includes(u.pathname) && u.pathname !== "/wiki/receita");
-    visitadas.push(new URL(nina.url()).pathname);
+    await expect(nina).toHaveURL(new RegExp(`/${passo}$`));
   }
-  expect(visitadas.slice(-2)).toEqual(["/comparaveis", "/contrato"]);
-  await expect(nina.getByRole("link", { name: "Falta fazer: Como o negócio ganha dinheiro" })).toBeVisible();
 
-  // o card retoma do ponto certo
+  // o card retoma do ponto certo, e os endereços da wiki antiga levam ao cérebro
   await nina.goto("/");
-  await expect(nina.getByText("2 de 12 passos feitos")).toBeVisible();
+  await expect(nina.getByText("1 de 7 passos feitos")).toBeVisible();
   await nina.getByRole("link", { name: "Continuar: Meu Segundo Cérebro" }).click();
-  await expect(nina).toHaveURL(/\/wiki\/receita$/);
+  await expect(nina).toHaveURL(/\/cerebro\/fontes$/);
+  for (const antigo of ["/wiki", "/wiki/visao"]) {
+    await nina.goto(antigo);
+    await expect(nina).toHaveURL(/\/cerebro\/fontes$/);
+  }
 
   await nina.setViewportSize({ width: 390, height: 800 });
-  for (const [i, url] of ["/", "/wiki/visao", "/meu-app"].entries()) {
+  for (const [i, url] of ["/", "/cerebro/fontes", "/meu-app"].entries()) {
     await nina.goto(url);
     await nina.screenshot({ path: `test-results/nav-celular-${i + 1}.png`, fullPage: true });
     expect(await nina.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

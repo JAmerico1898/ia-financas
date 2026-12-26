@@ -77,7 +77,7 @@ export async function lerRelease(db: Banco, cliente: Anthropic, usuarioId: strin
     if (!lidos) return { ok: false, aviso: "O Claude não devolveu os números pedidos. Confira as páginas e tente de novo. A chamada foi descontada do saldo." };
     await db(
       `WITH r AS (
-         UPDATE comparaveis_releases SET leitura = leitura + 1, arquivo = $3, endereco = $4, paginas = $5, pedido = $6, lido_em = now()
+         UPDATE comparaveis_releases SET leitura = leitura + 1, arquivo = $3, endereco = $4, paginas = $5, pedido = $6, textos = $9::jsonb, lido_em = now()
          WHERE usuario_id = $1 AND empresa = $2 RETURNING usuario_id, empresa
        ), antigos AS (
          DELETE FROM comparaveis_numeros WHERE usuario_id = $1 AND empresa = $2 AND indicador <> ALL($7::text[])
@@ -87,7 +87,8 @@ export async function lerRelease(db: Banco, cliente: Anthropic, usuarioId: strin
        FROM r, jsonb_to_recordset($8::jsonb) AS n(indicador text, situacao text, lido text, pagina int, trecho text, valor float8, criterio text)
        ON CONFLICT (usuario_id, empresa, indicador) DO UPDATE SET situacao = excluded.situacao, lido = excluded.lido, pagina_lida = excluded.pagina_lida,
          trecho = excluded.trecho, valor = excluded.valor, pagina = excluded.pagina, criterio = excluded.criterio, conferido_em = NULL`,
-      [...qual, anexo.arquivo, anexo.endereco, anexo.paginas.length, instrucao(empresa, indicadores), indicadores.map((i) => i.id), JSON.stringify(lidos)],
+      [...qual, anexo.arquivo, anexo.endereco, anexo.paginas.length, instrucao(empresa, indicadores), indicadores.map((i) => i.id), JSON.stringify(lidos),
+        JSON.stringify(Object.fromEntries(anexo.paginas.filter((p) => lidos.some((l) => l.pagina === p.numero)).map((p) => [p.numero, p.texto])))],
     );
     return cortada ? { ok: true, aviso: "A resposta parou antes do fim, e podem faltar números. Confira os que ficaram sem valor." } : { ok: true };
   } finally {

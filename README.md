@@ -10,7 +10,7 @@ Aplicativo do curso de IA para Finanças.
 
 - `npm test`: regras
 - `npm run tipos`: tipos
-- `npm run e2e`: percurso no Chrome, em três servidores: wiki, acesso provisório e o resto. Cada arquivo usa alunos próprios
+- `npm run e2e`: percurso no Chrome, em três servidores: dossiê e proteção, acesso provisório e o resto. Cada arquivo usa alunos próprios
 
 Os testes usam um Claude simulado (`testes/claude-simulado.ts`), sem custo. `testes/simultaneo.test.ts` sobe um Postgres temporário no computador.
 
@@ -18,25 +18,34 @@ Os testes usam um Claude simulado (`testes/claude-simulado.ts`), sem custo. `tes
 
 Toda chamada passa por `chamar`, em `src/lib/claude.ts`: reserva o custo máximo provável no saldo do aluno, chama e troca a reserva pelo custo real. Se a resposta cai no meio, o custo é estimado pelo que chegou. Reserva sem desfecho volta ao saldo em 10 minutos. Os preços estão em `src/lib/gasto.ts`.
 
-## Wiki
+## Cobertura de setor
 
-- `src/lib/paginas.ts`: as páginas, os prompts da aula e as regras que vão sempre junto.
-- `src/lib/texto.ts`: numera as fontes citadas pelo Claude e destaca frase com número e sem fonte.
+É um dos modelos do segundo cérebro. `src/lib/guardar-na-wiki.ts` faz o que o app monta sem chamar o Claude:
+
+- ao criar o cérebro, guarda a tabela da CVM como fonte (`cvm-2025`) e escreve a página "Números". Trocar as empresas em `/cobertura` guarda uma fonte nova e refaz a página;
+- "Guardar na wiki", em Comparáveis e em Contrato, abre uma mudança com a proposta pronta. O aluno decide na tela de mudanças.
+
+Setor e empresas ficam em `coberturas`, e bastam para o dossiê: ele funciona sem cérebro. Os endereços da wiki da versão 1 levam a `/cerebro`, menos `/wiki/dossie-<código>`.
+
+## Texto e fontes
+
+- `src/lib/paginas.ts`: as perguntas das páginas de cobertura, o prompt do dossiê e as regras que vão sempre junto.
+- `src/lib/texto.ts`: numera as fontes citadas pelo Claude e destaca frase com número e sem fonte. Em tabela, a coluna "Fonte" com citação cobre a linha inteira.
 - `src/lib/links.ts`: ao salvar, marca a fonte nova cujo endereço não existe mais. Não roda com `BANCO_LOCAL=1`.
-- `src/lib/wiki.ts`: gerar, revisar, editar, voltar versão, concluir e aprovar.
+- `src/lib/wiki.ts`: gerar, revisar, editar e voltar versão do dossiê.
 
-A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o aluno feche a página. As páginas ficam ligadas ao setor: trocar de setor não as apaga.
+A geração responde aos poucos por `/wiki/[chave]/gerar` e é salva mesmo que o aluno feche a página. Os dossiês ficam ligados ao setor: trocar de setor não os apaga.
 
 ## Dossiê e Word
 
-- `src/lib/dossie.ts`: junta as páginas aprovadas para o dossiê, marca "(não revisado)" a seção com fonte, trecho ou número que não está nelas e monta o que vai para o Word. O dossiê é gerado e versionado como uma página da wiki, com chave `dossie-<código>`.
+- `src/lib/dossie.ts`: junta as páginas aceitas do cérebro de cobertura para o dossiê, marca "(não revisado)" a seção com fonte, trecho ou número que não está nelas e monta o que vai para o Word. O dossiê é gerado e versionado à parte do cérebro, com chave `dossie-<código>`.
 - `src/lib/word.ts`: converte o Markdown em Word, com os mesmos avisos "sem fonte" da tela e as fontes no fim.
 
-As conclusões do aluno entram no dossiê direto da wiki, sem passar pelo Claude. Baixar não gasta saldo.
+Os comentários que o aluno escreveu na tela de mudanças entram no dossiê sem passar pelo Claude; sem comentários, a seção não aparece. Baixar não gasta saldo.
 
 ## Navegação
 
-São três trilhas independentes. `src/lib/trilhas.ts` guarda a ordem das telas de cada uma; dela saem os cards do início, a barra do cabeçalho (só com os passos da trilha aberta) e os botões "Anterior" e "Próxima" (`continuidade.tsx`). Tela nova entra ali.
+São três trilhas independentes. `src/lib/trilhas.ts` guarda a ordem das telas de cada uma; dela saem os cards do início, a barra do cabeçalho (só com os passos da trilha aberta) e os botões "Anterior" e "Próxima" (`continuidade.tsx`). Tela nova entra ali. Números, Comparáveis, Contrato e Dossiê só aparecem na barra em cobertura de setor; em "Contratos e regulação", só Contrato.
 
 ## Os outros módulos
 

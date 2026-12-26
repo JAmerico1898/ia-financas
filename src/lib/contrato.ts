@@ -90,7 +90,7 @@ export async function montarQuadro(db: Banco, cliente: Anthropic, usuarioId: str
       ...(descartadas ? [descartadas === 1 ? "1 linha veio sem número de cláusula e ficou de fora." : `${descartadas} linhas vieram sem número de cláusula e ficaram de fora.`] : []),
       ...(cortada ? ["A resposta chegou ao limite de tamanho: o quadro pode estar incompleto no fim."] : []),
     ];
-    const citadas = new Set(linhas.map((l) => l.pagina));
+    const citadas = new Set([...linhas, ...resumo, ...naoDiz].map((l) => l.pagina));
     const guardadas = Object.fromEntries(anexo.paginas.filter((p) => citadas.has(p.numero)).map((p) => [p.numero, p.texto]));
     await db(
       `WITH c AS (
@@ -141,7 +141,13 @@ export async function contratoDe(db: Banco, usuarioId: string): Promise<{ gerand
   return { gerando, contrato: { ...resto, nome, linhas, amostra, conferidas: amostra.filter((l) => l.conferencia === "confere").length } };
 }
 
-const tudoConferido = (c: Contrato) => c.amostra.length > 0 && c.conferidas === c.amostra.length;
+// O texto das páginas citadas, que vira a fonte em raw/ quando o aluno guarda na wiki.
+export async function paginasDoContrato(db: Banco, usuarioId: string): Promise<PaginaDePdf[]> {
+  const [c] = await db<{ paginas: Record<string, string> }>("SELECT paginas FROM contratos WHERE usuario_id = $1", [usuarioId]);
+  return Object.entries(c?.paginas ?? {}).map(([numero, texto]) => ({ numero: +numero, texto })).sort((a, b) => a.numero - b.numero);
+}
+
+export const tudoConferido = (c: Contrato) => c.amostra.length > 0 && c.conferidas === c.amostra.length;
 
 // Quadro montado; linhas sorteadas conferidas; Word baixado depois da conferência, que é o critério de avanço.
 export async function progressoContrato(db: Banco, usuarioId: string): Promise<{ feitos: number; total: number }> {

@@ -1,24 +1,19 @@
 import { redirect } from "next/navigation";
 import { Cabecalho } from "@/components/cabecalho";
 import { Continuidade } from "@/components/continuidade";
+import { GuardarNaWiki } from "@/components/guardar-na-wiki";
 import { buttonVariants } from "@/components/ui/button";
 import { banco } from "@/lib/banco";
+import { cerebroDe } from "@/lib/cerebro";
 import { coberturaDe } from "@/lib/cobertura";
 import { exportadoEm, pendentesDe, releasesDe } from "@/lib/comparaveis";
-import { brutosDe, tabelaDe, type Celula, type Formato } from "@/lib/comparaveis-planilha";
-import { milhoes } from "@/lib/formato";
+import { brutosDe, mostrar, tabelaDe } from "@/lib/comparaveis-planilha";
 import { saldoDe } from "@/lib/gasto";
 import { observacoesDe } from "@/lib/numeros";
 import { exigirUsuario } from "@/lib/sessao";
 import { trilhaDe } from "@/lib/trilhas";
+import { guardarNaWiki } from "./acoes";
 import { Release } from "./release";
-
-const mostrar = (c: Celula | null, formato: Formato) => {
-  if (!c || c.valor === "") return "—";
-  if (typeof c.valor === "string") return c.valor;
-  if (formato === "percentual") return `${milhoes(c.valor * 100)}%`;
-  return formato === "vezes" ? `${c.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x` : milhoes(c.valor);
-};
 
 export default async function Comparaveis() {
   const usuario = await exigirUsuario();
@@ -26,7 +21,7 @@ export default async function Comparaveis() {
   const cobertura = await coberturaDe(db, usuario.id);
   if (!cobertura) redirect("/cobertura");
   const { empresas, setor } = cobertura;
-  const [releases, saldo, exportado, trilha] = await Promise.all([releasesDe(db, usuario.id, cobertura), saldoDe(db, usuario.id), exportadoEm(db, usuario.id, cobertura), trilhaDe(db, usuario.id, "cobertura")]);
+  const [cerebro, releases, saldo, exportado, trilha] = await Promise.all([cerebroDe(db, usuario.id), releasesDe(db, usuario.id, cobertura), saldoDe(db, usuario.id), exportadoEm(db, usuario.id, cobertura), trilhaDe(db, usuario.id, "cobertura")]);
   const tabela = tabelaDe(cobertura, brutosDe(cobertura, releases));
   const pendentes = pendentesDe(releases);
   const observacoes = observacoesDe(empresas);
@@ -81,6 +76,7 @@ export default async function Comparaveis() {
           <p className="mt-2 max-w-prose text-sm text-muted-foreground">Seis abas: Leia-me, Dados brutos, Comparáveis, Definições, Conferência e Prompts. A aba Comparáveis só tem fórmulas: mude um número em Dados brutos e ela recalcula.</p>
           <a href="/comparaveis/excel" className={buttonVariants({ className: "mt-4 h-11 px-6 text-base" })}>Baixar Excel</a>
         </section>
+        {cerebro?.modelo === "cobertura" && <GuardarNaWiki acao={guardarNaWiki} titulo="4. Guarde no seu cérebro" texto="Os números confirmados viram a página Comparáveis, com o release como fonte." />}
         <Continuidade trilha={trilha} aqui="/comparaveis" />
       </main>
     </>

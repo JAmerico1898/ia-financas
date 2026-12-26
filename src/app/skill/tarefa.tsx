@@ -33,7 +33,7 @@ export function Tarefa({ inicial, fichas = [], daFicha = VAZIOS, aoFechar }: Pro
           Partir de
           <select value={ficha} disabled={salvando} onChange={(e) => { setFicha(e.target.value); setCampos(e.target.value ? daFicha : VAZIOS); }} className="mt-1.5 h-11 w-full rounded-lg border border-outline bg-card px-3 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <option value="">Uma tarefa nova</option>
-            {fichas.map((f) => <option key={f.chave} value={f.chave}>Ficha da {f.nome}, da sua wiki</option>)}
+            {fichas.map((f) => <option key={f.chave} value={f.chave}>Ficha da {f.nome}, do seu cérebro</option>)}
           </select>
         </label>
       )}

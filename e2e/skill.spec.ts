@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
-import { login, semFalhasCriticas } from "./auxiliares.ts";
+import { criarCobertura, login, semFalhasCriticas } from "./auxiliares.ts";
 
 async function aluno(professor: Page, browser: Browser, email: string) {
   await professor.goto("/professor");
@@ -151,18 +151,15 @@ test("percurso da skill: tarefa, correção, SKILL.md, teste, mudança, aprovaç
   await expect(gil.getByLabel("Qual é a tarefa?")).toHaveValue("");
 });
 
-test("partir da ficha da wiki: ela entra como o trabalho feito; outro aluno não a vê", async ({ browser }) => {
+test("partir da ficha do cérebro: ela entra como o trabalho feito; outro aluno não a vê", async ({ browser }) => {
   test.setTimeout(60_000);
   const [hugo, iris] = [await aluno(page, browser, "hugo.skill@exemplo.com"), await aluno(page, browser, "iris.skill@exemplo.com")];
-  await hugo.goto("/cobertura");
-  await hugo.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
-  await hugo.getByRole("button", { name: "Salvar cobertura" }).click();
-  await expect(hugo.getByRole("heading", { name: "Wiki do setor" })).toBeVisible();
-  await hugo.goto("/wiki/empresa-020010");
-  await hugo.getByRole("button", { name: "Gerar página" }).click();
-  await expect(hugo.getByText("Texto pronto. Agora revise.")).toBeVisible();
+  await criarCobertura(hugo);
+  await hugo.goto("/cerebro/paginas/equatorial");
+  await hugo.getByRole("button", { name: "Escrever a página" }).click();
+  await expect(hugo.locator("article")).toContainText("O sono consolida a memória", { timeout: 15_000 });
   await hugo.goto("/skill");
-  await hugo.getByLabel("Partir de").selectOption({ label: "Ficha da Equatorial, da sua wiki" });
+  await hugo.getByLabel("Partir de").selectOption({ label: "Ficha da Equatorial, do seu cérebro" });
   await expect(hugo.getByLabel("Qual é a tarefa?")).toHaveValue(/Montar a ficha financeira/);
   await semFalhasCriticas(hugo);
   await hugo.getByRole("button", { name: "Salvar tarefa" }).click();

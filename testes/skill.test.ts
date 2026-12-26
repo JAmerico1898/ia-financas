@@ -7,6 +7,7 @@ import { apagar, avaliar, concluir, custosDe, editar, fichasDe, marcar, mesmoCas
 import { arrumar, comConclusao, itensDaConferencia, lerCabecalho, problemasDa } from "../src/lib/skill-md.ts";
 import { cadastrar, listarAlunos } from "../src/lib/turma.ts";
 import { bancoDeTeste } from "./banco-de-teste.ts";
+import { comPagina } from "./cerebro-de-teste.ts";
 import { claudeSimulado } from "./claude-simulado.ts";
 
 let db: Banco, ana: string, bia: string;
@@ -152,6 +153,20 @@ test("partir da ficha da wiki: entra como trabalho feito, sem gasto; só a do pr
   responder(MD);
   await pedir("escrever", "Transforme");
   expect(await pedir("testar", "equatorial")).toMatchObject({ ok: false, aviso: expect.stringContaining("outro caso") });
+});
+
+test("partir da ficha do cérebro: aparece pelo nome da empresa e leva as fontes, com ou sem endereço", async () => {
+  await salvarCobertura(db, ana, "energia", ["020010", "015253", "018660"]);
+  const cob = (await coberturaDe(db, ana))!;
+  await comPagina(db, ana, "Visão do setor", "Setor [1]", { url: "https://s.com" });
+  await comPagina(db, ana, "Equatorial", "Atua no Norte [1]");
+  expect(await fichasDe(db, ana, cob)).toEqual([{ chave: "empresa-020010", nome: "Equatorial" }]);
+  expect(await salvarTarefa(db, ana, CAMPOS, { cobertura: cob, chave: "empresa-020010" })).toBeNull();
+  expect((await ver()).resultados).toMatchObject([{ caso: "Equatorial, exercício de 2025", texto: "Atua no Norte [1]", fontes: [{ url: "", titulo: expect.stringContaining("Fonte de Equatorial"), trechos: ["trecho"] }] }]);
+  responder(MD);
+  await pedir("escrever", "Transforme");
+  expect(conteudo(0)).toContain("Fonte de Equatorial");
+  expect(conteudo(0)).not.toContain("()");
 });
 
 // ---- Passo 3 ----

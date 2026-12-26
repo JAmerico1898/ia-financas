@@ -1,39 +1,49 @@
 import type { Banco } from "./banco.ts";
+import { cerebroDe, registroDe } from "./cerebro.ts";
 import type { Cobertura } from "./cobertura.ts";
-import { observacoesDe, tabelaEmMarkdown } from "./numeros.ts";
-import { paginasDe } from "./paginas.ts";
-import type { Fonte } from "./texto.ts";
+import { COM_RECEITA } from "./empresas.ts";
+import { paginasDoCerebro, type PaginaDoCerebro } from "./escrita.ts";
+import { fontesDe, type FonteBruta } from "./fontes.ts";
+import { simples } from "./formato.ts";
+import { conferirLinks, linksDe, type Fonte } from "./texto.ts";
 import type { Parte } from "./word.ts";
 
 type ComFontes = { texto: string; fontes: Fonte[] };
-type Escrita = ComFontes & { chave: string; estado: "revisao" | "aprovada"; conclusao: string };
 export type Material = { textos: string[]; fontes: Fonte[] };
-export type Conclusao = { titulo: string; conclusao: string };
+export type Comentario = { titulo: string; comentario: string };
 
-export const SEM_CONCLUSAO = "Você ainda não escreveu suas conclusões.";
 const MARCA = "(não revisado)";
 const MARCADOR = / ?\[(\d+)\](?!\()/g;
 export const ehDossie = (chave: string) => chave.startsWith("dossie-");
 
-// As páginas da wiki que já têm texto, na ordem do índice.
-async function escritas(db: Banco, usuarioId: string, c: Cobertura) {
-  const linhas = await db<Escrita>(
-    `SELECT p.chave, p.estado, p.conclusao, v.texto, v.fontes FROM paginas p JOIN versoes v ON (v.usuario_id, v.setor, v.chave, v.numero) = (p.usuario_id, p.setor, p.chave, p.versao)
-     WHERE p.usuario_id = $1 AND p.setor = $2`,
-    [usuarioId, c.setor.id],
-  );
-  return paginasDe(c).flatMap(({ chave, titulo }) => linhas.filter((l) => l.chave === chave).map((l) => ({ ...l, titulo })));
+// A página do cérebro no formato do dossiê e da skill: uma fonte por documento, com os trechos citados, e a tabela da CVM como [CVM].
+export function paginaComFontes({ texto, citacoes }: Pick<PaginaDoCerebro, "texto" | "citacoes">, guardadas: FonteBruta[]): ComFontes {
+  const usadas: string[] = [], fontes: Fonte[] = [];
+  const marcado = texto.replace(MARCADOR, (m, n) => {
+    const c = citacoes[+n - 1], f = guardadas.find((x) => x.id === c?.fonteId), b = f?.blocos[c?.bloco];
+    if (!f || !b) return m.replace(/\[.*\]/, "[sem fonte]");
+    if (f.tipo === "cvm") return m.replace(/\[.*\]/, "[CVM]");
+    let i = usadas.indexOf(f.id);
+    if (i < 0) {
+      i = usadas.push(f.id) - 1;
+      // Sem endereço, o nome do arquivo separa duas fontes de mesmo título.
+      fontes.push({ url: f.url ?? "", titulo: f.url ? f.titulo : `${f.titulo} (raw/${f.slug}.md)`, trechos: [], acesso: f.acesso.split("-").reverse().join("/") });
+    }
+    if (!fontes[i].trechos.includes(b.texto)) fontes[i].trechos.push(b.texto);
+    return m.replace(n, String(i + 1));
+  }).replace(/\[CVM\](?: ?\[CVM\])+/g, "[CVM]");
+  // Link para outra página do cérebro não abre fora dele.
+  return { texto: conferirLinks(marcado, () => false, new Set(linksDe(marcado).map((l) => l.url).filter((url) => /^https?:/i.test(url)))), fontes };
 }
 
-// Para o dossiê valem as páginas do setor e a ficha da própria empresa.
-const interessa = (dossie: string) => (p: { chave: string }) => !p.chave.startsWith("empresa-") || p.chave === dossie.replace("dossie-", "empresa-");
+const mesmaFonte = (a: Fonte, b?: Fonte) => !!b && a.url === b.url && (a.url !== "" || a.titulo === b.titulo);
 
 export function juntar(paginas: ComFontes[]): Material {
   const fontes: Fonte[] = [];
   const textos = paginas.map((p) => p.texto.replace(MARCADOR, (m, n) => {
     const f = p.fontes[+n - 1];
     if (!f) return "";
-    let i = fontes.findIndex((x) => x.url === f.url);
+    let i = fontes.findIndex((x) => mesmaFonte(x, f));
     if (i < 0) i = fontes.push(f) - 1;
     return m.replace(n, String(i + 1));
   }));
@@ -49,7 +59,7 @@ export function compactar(texto: string, fontes: Fonte[]): ComFontes {
 // A seção fica sem a marca só se tudo o que cita está nas páginas aprovadas: a fonte, o trecho e o número. Não depende do Claude.
 export function marcarNaoRevisado(texto: string, fontes: Fonte[], aprovado: Material) {
   const conhecida = (n: number) => {
-    const antes = aprovado.fontes.find((f) => f.url === fontes[n - 1]?.url);
+    const antes = aprovado.fontes.find((f) => mesmaFonte(f, fontes[n - 1]));
     return !!antes && fontes[n - 1].trechos.every((t) => antes.trechos.includes(t));
   };
   const numeros = (t: string) => t.match(/\d+(?:[.,]\d+)*/g) ?? [];
@@ -63,47 +73,37 @@ export function marcarNaoRevisado(texto: string, fontes: Fonte[], aprovado: Mate
   }).join("");
 }
 
+// As páginas aceitas do cérebro de cobertura: todas, menos as fichas de outras empresas. Sem cérebro, nenhuma.
 export async function materialDo(db: Banco, usuarioId: string, c: Cobertura, chave: string): Promise<Material | null> {
   if (!ehDossie(chave)) return null;
-  return juntar((await escritas(db, usuarioId, c)).filter((p) => p.estado === "aprovada").filter(interessa(chave)));
+  const cerebro = await cerebroDe(db, usuarioId);
+  if (cerebro?.modelo !== "cobertura") return juntar([]);
+  const [paginas, fontes] = await Promise.all([paginasDoCerebro(db, cerebro.id), fontesDe(db, cerebro.id)]);
+  const propria = c.empresas.find((e) => chave === `dossie-${e.codigo}`)?.nome ?? "";
+  const deOutra = (titulo: string) => simples(titulo) !== simples(propria) && COM_RECEITA.some((e) => simples(e.nome) === simples(titulo));
+  return juntar(paginas.filter((p) => p.versao !== null && p.estado === "aceita" && !deOutra(p.titulo)).map((p) => paginaComFontes(p, fontes)));
 }
 
-export async function conclusoesDe(db: Banco, usuarioId: string, c: Cobertura, chave: string): Promise<Conclusao[]> {
-  return (await escritas(db, usuarioId, c)).filter((p) => p.conclusao).filter(interessa(chave)).map(({ titulo, conclusao }) => ({ titulo, conclusao }));
+// O que o aluno escreveu ao decidir as mudanças do cérebro de cobertura.
+export async function comentariosDe(db: Banco, usuarioId: string): Promise<Comentario[]> {
+  const cerebro = await cerebroDe(db, usuarioId);
+  if (cerebro?.modelo !== "cobertura") return [];
+  return (await registroDe(db, cerebro.id)).filter((e) => e.comentario.trim()).map(({ titulo, comentario }) => ({ titulo, comentario }));
 }
 
 // ---- Para o Word ----
 
 export type Documento = { partes: Parte[]; fontes: Fonte[] };
 
-export function dossieEmPartes({ texto, fontes }: ComFontes, conclusoes: Conclusao[]): Documento {
+export function dossieEmPartes({ texto, fontes }: ComFontes, comentarios: Comentario[]): Documento {
   const corte = /^# .*\n*/.exec(texto)?.[0] ?? "";
-  const lista = conclusoes.map((c) => `**${c.titulo}:** ${c.conclusao}`).join("\n\n") || SEM_CONCLUSAO;
+  const lista = comentarios.map((c) => `**${c.titulo}:** ${c.comentario}`).join("\n\n");
   return {
     partes: [
       ...(corte ? [{ texto: corte.trim(), conferir: false }] : []),
-      { texto: `## Conclusões do aluno\n\n${lista}`, conferir: false },
+      ...(lista ? [{ texto: `## Comentários do aluno\n\n${lista}`, conferir: false }] : []),
       { texto: texto.slice(corte.length), conferir: true },
     ],
     fontes,
   };
 }
-
-export async function wikiEmPartes(db: Banco, usuarioId: string, c: Cobertura, so?: string): Promise<Documento | null> {
-  const paginas = (await escritas(db, usuarioId, c)).filter((p) => !so || p.chave === so);
-  if (!paginas.length) return null;
-  const { textos, fontes } = juntar(paginas);
-  const observacoes = observacoesDe(c.empresas).map((o) => `- ${o}`).join("\n");
-  return {
-    partes: [
-      ...paginas.flatMap((p, i): Parte[] => [
-        { texto: `# ${p.titulo}${p.estado === "aprovada" ? "" : " (em revisão)"}`, conferir: false, novaPagina: i > 0 },
-        { texto: textos[i].replace(/^# .*\n*/, ""), conferir: true },
-        ...(p.conclusao ? [{ texto: `## Minha conclusão\n\n${p.conclusao}`, conferir: false }] : []),
-      ]),
-      ...(so ? [] : [{ texto: `# Números\n\nDemonstrações anuais de 2025 entregues à CVM, em R$ milhões, critério contábil.\n\n${tabelaEmMarkdown(c.empresas)}\n\n${observacoes}`, conferir: false, novaPagina: true }]),
-    ],
-    fontes,
-  };
-}
-

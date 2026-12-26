@@ -19,7 +19,7 @@ export default async function PaginaDaEstrutura() {
   const cerebro = await cerebroDe(db, usuario.id);
   if (!cerebro) redirect("/cerebro/assunto");
   const [fontes, paginas, custo, ocupado, saldo, trilha] = await Promise.all([
-    listaDeFontes(db, cerebro.id), listaDePaginas(db, cerebro.id), custoDaProposta(db, cerebro), montando(db, cerebro.id), saldoDe(db, usuario.id), trilhaDoCerebro(db, usuario.id),
+    listaDeFontes(db, cerebro.id), listaDePaginas(db, cerebro.id), custoDaProposta(db, usuario.id, cerebro), montando(db, cerebro.id), saldoDe(db, usuario.id), trilhaDoCerebro(db, usuario.id),
   ]);
   const poucas = fontes.filter((f) => f.tipo !== "cvm").length < FONTES_PARA_COMECAR;
   return (

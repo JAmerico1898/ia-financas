@@ -3,19 +3,21 @@
 import { startTransition, useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { dolares, milhoes, simples } from "@/lib/formato";
 import { criarCobertura } from "./acoes";
 
 export type Opcao = { codigo: string; nome: string; setor: string | null; receita: number; busca: string; avisos: string[] };
 export type SetorOpcao = { id: string; nome: string; sugeridas: string[] };
-type Props = { setores: SetorOpcao[]; empresas: Opcao[]; inicial: { setor: string; empresas: string[] } | null; minimo: number; maximo: number; custo: number };
+type Props = { setores: SetorOpcao[]; empresas: Opcao[]; inicial: { setor: string; empresas: string[] } | null; minimo: number; maximo: number; custo: number; setorFixo: boolean; maximoDoObjetivo: number | null }; // null: não cria cérebro
 
 const POUCAS = 10;
 
-export function Escolha({ setores, empresas, inicial, minimo, maximo, custo }: Props) {
+export function Escolha({ setores, empresas, inicial, minimo, maximo, custo, setorFixo, maximoDoObjetivo }: Props) {
   const [setor, setSetor] = useState(inicial?.setor ?? "");
   const [marcadas, setMarcadas] = useState<string[]>(inicial?.empresas ?? []);
   const [termo, setTermo] = useState("");
+  const [objetivo, setObjetivo] = useState("");
   const [erro, acao, salvando] = useActionState(criarCobertura, "");
 
   const doSetor = empresas.filter((e) => e.setor === setor);
@@ -31,6 +33,7 @@ export function Escolha({ setores, empresas, inicial, minimo, maximo, custo }: P
         const dados = new FormData();
         dados.set("setor", setor);
         marcadas.forEach((c) => dados.append("empresa", c));
+        if (maximoDoObjetivo !== null) dados.set("objetivo", objetivo);
         startTransition(() => acao(dados));
       }}
       className="mt-8 space-y-8"
@@ -39,12 +42,14 @@ export function Escolha({ setores, empresas, inicial, minimo, maximo, custo }: P
         1. Setor
         <select
           value={setor}
+          disabled={setorFixo}
           onChange={(e) => { setSetor(e.target.value); setMarcadas(setores.find((s) => s.id === e.target.value)?.sugeridas ?? []); setTermo(""); }}
-          className="mt-1.5 h-11 w-full rounded-lg border border-outline bg-card px-3 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="mt-1.5 h-11 w-full rounded-lg border border-outline bg-card px-3 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-muted"
         >
           <option value="" disabled>Escolha um setor</option>
           {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
         </select>
+        {setorFixo && <span className="mt-1.5 block text-sm font-normal text-muted-foreground">Para mudar de setor, apague o cérebro no passo Assunto e comece outro.</span>}
       </label>
 
       {setor && (
@@ -92,8 +97,14 @@ export function Escolha({ setores, empresas, inicial, minimo, maximo, custo }: P
                 return <li key={c}><Button type="button" variant="outline" onClick={() => alternar(c)} aria-label={`Desmarcar ${nome}`}>{nome} <span aria-hidden>×</span></Button></li>;
               })}
             </ul>
+            {maximoDoObjetivo !== null && (
+              <label className="mt-8 block max-w-xl font-medium">
+                3. Para que você vai usar?
+                <Textarea value={objetivo} onChange={(e) => setObjetivo(e.target.value)} maxLength={maximoDoObjetivo} placeholder="Ex.: entrevista para analista de crédito" className="mt-1.5 min-h-24 bg-card font-normal" />
+              </label>
+            )}
             {erro && <p role="alert" className="mt-4 max-w-md rounded-lg bg-error-container p-3 text-sm text-on-error-container">{erro}</p>}
-            <Button type="submit" disabled={salvando} className="mt-4 h-11 px-6 text-base">{salvando ? "Salvando..." : "Salvar cobertura"}</Button>
+            <Button type="submit" disabled={salvando} className="mt-4 h-11 px-6 text-base">{salvando ? "Salvando..." : maximoDoObjetivo !== null ? "Criar meu cérebro" : "Salvar cobertura"}</Button>
           </div>
         </>
       )}

@@ -20,4 +20,4 @@ async function sumiu(url: string, buscar: typeof fetch) {
 }
 
 export const marcarForaDoAr = (fontes: Fonte[], buscar: typeof fetch = fetch, conferidas: Fonte[] = []) =>
-  Promise.all(fontes.map(async (f) => (!conferidas.some((c) => c.url === f.url) && publico(f.url) && (await sumiu(f.url, buscar)) ? { ...f, foraDoAr: true } : f)));
+  Promise.all(fontes.map(async (f) => (f.url && !conferidas.some((c) => c.url === f.url) && publico(f.url) && (await sumiu(f.url, buscar)) ? { ...f, foraDoAr: true } : f)));

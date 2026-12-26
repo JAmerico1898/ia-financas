@@ -142,10 +142,12 @@ test("cláusula que não está na página citada deixa um aviso na linha", async
   expect(sem.amostra[0].trecho).toBeNull();
 });
 
-test("só fica guardado o texto das páginas citadas no quadro", async () => {
+test("só fica guardado o texto das páginas citadas", async () => {
+  const guardadas = async () => Object.keys((await db<{ paginas: Record<string, string> }>("SELECT paginas FROM contratos WHERE usuario_id = $1", [ana]))[0].paginas);
+  await pronto(linha("Única", "5.1", 1));
+  expect(await guardadas()).toEqual(["2"]);
   await pronto();
-  const [{ paginas }] = await db<{ paginas: Record<string, string> }>("SELECT paginas FROM contratos WHERE usuario_id = $1", [ana]);
-  expect(Object.keys(paginas)).toEqual(["2", "3", "4", "5", "6"]); // a página 1 só aparece no resumo
+  expect(await guardadas()).toEqual(["1", "2", "3", "4", "5", "6"]); // a página 1 só aparece no resumo, que também precisa de fonte na wiki
 });
 
 test("resposta cortada perde a última linha, que pode estar pela metade, e avisa", async () => {
@@ -277,6 +279,7 @@ test("linha corrigida depois de conferida volta a pedir conferência e continua 
 
 test("corrigir a cláusula ou a página refaz a conferência do servidor e o trecho", async () => {
   await pronto();
+  await db("UPDATE contratos SET paginas = paginas - '1'"); // como se nada a citasse
   const alvo = (await ler()).linhas.find((l) => l.texto === "Ceder os bens")!;
   expect(await corrigir(db, ana, alvo.id, 1, { ...camposDe(alvo), clausula: "Cláusula 8.2" })).toBeNull();
   expect((await ler()).linhas.find((l) => l.id === alvo.id)!.aviso).toBeNull();

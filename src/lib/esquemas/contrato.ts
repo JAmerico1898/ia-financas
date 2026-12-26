@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS contratos (
   total_de_paginas int NOT NULL DEFAULT 0,
   resumo jsonb NOT NULL DEFAULT '[]',
   nao_diz jsonb NOT NULL DEFAULT '[]',
-  paginas jsonb NOT NULL DEFAULT '{}', -- número e texto só das páginas citadas no quadro, para mostrar os trechos
+  paginas jsonb NOT NULL DEFAULT '{}', -- número e texto só das páginas citadas, para mostrar os trechos e servir de fonte na wiki
   aviso text,
   exportado_em timestamptz, -- volta a null quando o quadro muda
   gerando_ate timestamptz -- trava contra pagar duas vezes; vence se o servidor cair

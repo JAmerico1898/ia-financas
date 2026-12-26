@@ -41,7 +41,7 @@ O tipo é oficial (governo, regulador, lei), empresa, artigo (estudo ou texto t�
 
 const pedidoDeBusca = (c: Cerebro, pedido: string) => ({
   system: SISTEMA_DE_BUSCA, buscas: BUSCAS,
-  messages: [{ role: "user" as const, content: `Assunto da base: ${c.assunto}\nPara que vai servir: ${c.objetivo}\n\nProcure: ${pedido}` }],
+  messages: [{ role: "user" as const, content: `Assunto da base: ${c.assunto}\nPara que vai servir: ${c.objetivo}\n\nProcure: ${pedido}${c.modelo === "cobertura" ? "\n\nComece pelos documentos do regulador do setor e das empresas: normas, relatórios e resultados. Notícia, só se eles não trouxerem." : ""}` }],
 });
 
 // O máximo que a busca pode reservar, com o pedido mais longo que o app aceita.
