@@ -85,7 +85,7 @@ test("percurso da wiki: gerar, editar, pedir mudança, pesquisar, voltar, conclu
   await expect(duda.getByRole("heading", { name: "1. Revise o texto" })).toBeVisible({ timeout: 15_000 });
 
   await duda.goto("/");
-  await expect(duda.getByText("1 de 13 passos feitos")).toBeVisible();
+  await expect(duda.getByText("1 de 12 passos feitos")).toBeVisible();
   await expect(duda.getByText("A seguir: Visão do setor")).toBeVisible();
   await duda.screenshot({ path: "test-results/inicio.png", fullPage: true });
   await duda.setViewportSize({ width: 390, height: 800 });

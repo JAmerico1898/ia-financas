@@ -44,7 +44,7 @@ Cada um tem as suas tabelas em `src/lib/esquemas/`, a sua tela em `src/app/` e u
 
 - **Comparáveis** (`comparaveis*.ts`): lê o release em PDF, confere cada número no texto e monta o Excel só com fórmulas. Os indicadores de cada setor estão em `comparaveis-indicadores.ts`.
 - **Contrato** (`contrato*.ts`): monta o quadro de obrigações. Linha sem número de cláusula não entra, e o aluno confere cinco sorteadas.
-- **Use sua cobertura** (`chat.ts`): responde só com a wiki do aluno, usando o Haiku. Resposta sem página citada é descartada.
+- **Perguntar** (`chat.ts`): responde só com as páginas do segundo cérebro (versão 2), usando o Haiku. Resposta sem página citada é descartada.
 - **Minha Skill** (`skill*.ts`): escreve o `SKILL.md`, testa em outro caso, com e sem a skill, e entrega o ZIP.
 - **Meu App** (`app*.ts`): do spec ao `index.html`. `app-isolado.ts` abre o app do aluno sem rede nem acesso à sessão; `app-publicar.ts` confere o GitHub e a Vercel.
 
