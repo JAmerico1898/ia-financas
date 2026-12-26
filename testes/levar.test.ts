@@ -138,6 +138,11 @@ test("@caminho nas regras não faz o Claude Code abrir outro arquivo", async () 
   expect(texto).not.toMatch(/(?<!\w)@\S/);
 });
 
+test("frase com link de página citada no registro vai para o log.md sem o link", async () => {
+  await db("INSERT INTO cerebro_registro (cerebro_id, tipo, titulo, linhas) VALUES ($1, 'fonte', 'Fonte X', $2::jsonb)", [cerebro, JSON.stringify(["Mudança em Visão geral: entrou “Veja [Fases REM](fases-rem.md) e [a lei](https://lei.example/a.md).”"])]);
+  expect((await pasta())["log.md"]).toContain("entrou “Veja Fases REM e [a lei](https://lei.example/a.md).”");
+});
+
 test("log.md usa '## [AAAA-MM-DD] tipo | título' em toda entrada", async () => {
   await registrar(db, cerebro, { tipo: "revisao", titulo: "Nada\n## [2020-01-01] fonte | falsa", linhas: ["uma\nduas"], comentario: "Muda\ntudo" });
   const texto = (await pasta())["log.md"];

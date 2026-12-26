@@ -64,9 +64,12 @@ function indice(assunto: string, paginas: PaginaDoCerebro[], fontes: FonteBruta[
   return `# Índice: ${escapar(assunto)}\n\n## Páginas\n\n${linhas.join("\n") || "Nenhuma página."}\n\n## Fontes\n\n${daFonte.join("\n") || "Nenhuma fonte."}\n`;
 }
 
+// O registro cita frases das páginas, e uma página pode sair depois: fica o nome, sem o link.
+const semLinkDePagina = (t: string) => t.replace(/\[([^\]]*)\]\((?!https?:)[^)\s]+\.md(?:#[^)\s]*)?\)/g, "$1");
+
 const registro = (entradas: Entrada[]) => `# Registro\n\n${entradas.map((e) => [
   `## [${e.criadaEm.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" })}] ${NOME_DO_REGISTRO[e.tipo]} | ${emUmaLinha(e.titulo)}`,
-  ...e.linhas.map((l) => `- ${emUmaLinha(l)}`),
+  ...e.linhas.map((l) => `- ${semLinkDePagina(emUmaLinha(l))}`),
   ...(e.comentario.trim() ? [`- Comentário: ${emUmaLinha(e.comentario)}`] : []),
 ].join("\n")).join("\n\n")}\n`;
 
