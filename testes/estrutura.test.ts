@@ -97,6 +97,22 @@ test("slug de fonte inexistente na resposta é descartado", async () => {
   expect((await lista())[0].fontes).toEqual([slugs[0]]);
 });
 
+test("a página proposta só fica com as fontes que cabem em uma chamada, e o pedido diz o tamanho de cada uma", async () => {
+  const guardar = async (titulo: string, letras: number) => {
+    await guardarFonte(db, ana, { titulo, tipo: "artigo", blocos: [{ rotulo: "t", texto: "a".repeat(letras) }], resumo: titulo }, true);
+    return (await fontesDe(db, cerebro)).find((f) => f.titulo === titulo)!.slug;
+  };
+  const media = await guardar("Média", 102_000), grande = await guardar("Grande", 153_000), enorme = await guardar("Enorme", 300_000);
+  responder([pg("Todas", [slugs[0], media, grande]), pg("Só a grande", [grande]), pg("Só a enorme", [enorme])]);
+  expect(await propor()).toEqual({ ok: true });
+  // 102 mil + 153 mil letras passam de 120 mil tokens: sai a maior. Sozinha, a fonte fica, e a tela da página explica o que fazer.
+  expect((await lista()).map((p) => p.fontes)).toEqual([[slugs[0], media], [grande], [enorme]]);
+  const [p] = sim.pedidos as { system: string; messages: { content: { source?: { data: string } }[] }[] }[];
+  expect(p.messages[0].content[0].source!.data).toMatch(/Título: Média\nTipo: Artigo\nTamanho: 50%/);
+  expect(p.messages[0].content[0].source!.data).toMatch(/Título: Grande\nTipo: Artigo\nTamanho: 75%/);
+  expect(p.system).toContain("não passa de 100%");
+});
+
 test("no máximo 10 páginas, sem as que vieram vazias ou repetidas", async () => {
   responder([pg(" "), pg("Sem pergunta", [], " "), pg("Tema 1"), pg("tema 1"), ...Array.from({ length: 12 }, (_, i) => pg(`Outro ${i}`))]);
   await propor();

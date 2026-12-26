@@ -128,14 +128,20 @@ export async function guardarFonte(db: Banco, usuarioId: string, f: { titulo: st
 export const fontesDe = (db: Banco, cerebroId: string) =>
   db<FonteBruta>("SELECT id, slug, titulo, url, tipo, to_char(acesso, 'YYYY-MM-DD') AS acesso, resumo, blocos, cortada FROM cerebro_fontes WHERE cerebro_id = $1 ORDER BY criada_em, slug", [cerebroId]);
 
-export type FonteDaLista = Omit<FonteBruta, "blocos"> & { letras: number; quaseSemTexto: boolean; comeco: string };
+const MAXIMO_DE_TOKENS = 120_000; // de fontes, por chamada
+const BYTES_POR_TOKEN = 1.7; // o menor medido, em página cheia de números: a conta nunca fica abaixo do real
+
+// Quanto do máximo de uma chamada este texto ocupa: 1 é o limite.
+export const parteDoMaximo = (bytes: number) => bytes / BYTES_POR_TOKEN / MAXIMO_DE_TOKENS;
+
+export type FonteDaLista = Omit<FonteBruta, "blocos"> & { letras: number; bytes: number; quaseSemTexto: boolean; comeco: string };
 
 // Para a tela: tudo, menos o texto inteiro. "resumo" vem vazio se for só o começo do texto, que a tela já mostra.
 export async function listaDeFontes(db: Banco, cerebroId: string): Promise<FonteDaLista[]> {
-  const fontes = await db<Omit<FonteBruta, "blocos"> & { letras: number; inicio: string }>(
-    `SELECT id, slug, titulo, url, tipo, to_char(acesso, 'YYYY-MM-DD') AS acesso, resumo, cortada, t.letras, coalesce(t.inicio, '') AS inicio
+  const fontes = await db<Omit<FonteBruta, "blocos"> & { letras: number; bytes: number; inicio: string }>(
+    `SELECT id, slug, titulo, url, tipo, to_char(acesso, 'YYYY-MM-DD') AS acesso, resumo, cortada, t.letras, t.bytes, coalesce(t.inicio, '') AS inicio
      FROM cerebro_fontes, LATERAL (
-       SELECT coalesce(sum(length(b ->> 'texto')), 0)::int AS letras, left(string_agg(b ->> 'texto', ' ' ORDER BY i), $2) AS inicio FROM jsonb_array_elements(blocos) WITH ORDINALITY AS x(b, i)
+       SELECT coalesce(sum(length(b ->> 'texto')), 0)::int AS letras, coalesce(sum(octet_length(b ->> 'texto')), 0)::int AS bytes, left(string_agg(b ->> 'texto', ' ' ORDER BY i), $2) AS inicio FROM jsonb_array_elements(blocos) WITH ORDINALITY AS x(b, i)
      ) t WHERE cerebro_id = $1 ORDER BY criada_em, slug`,
     [cerebroId, COMECO * 3],
   );

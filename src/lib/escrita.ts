@@ -6,7 +6,7 @@ import { REGRAS_FIXAS } from "./cerebro-modelos.ts";
 import { conferirEdicao, montarPagina, type CitacaoDaFonte } from "./cerebro-texto.ts";
 import { chamar, type Evento } from "./claude.ts";
 import { indiceDe, montando } from "./estrutura.ts";
-import { fontesDe, NOME_DO_TIPO, semFonte, type FonteBruta } from "./fontes.ts";
+import { fontesDe, NOME_DO_TIPO, parteDoMaximo, semFonte, type FonteBruta } from "./fontes.ts";
 import { reservaPara } from "./gasto.ts";
 
 export type PaginaDoCerebro = { id: string; slug: string; titulo: string; pergunta: string; ordem: number; fontes: string[]; versao: number | null; texto: string; citacoes: CitacaoDaFonte[]; estado: "revisao" | "aceita"; escrevendo: boolean };
@@ -17,8 +17,6 @@ type Indice = { slug: string; titulo: string; pergunta: string }[];
 
 export const MAXIMO_DO_PEDIDO = 4000;
 const MAXIMO_DO_TEXTO = 40_000;
-const MAXIMO_DE_TOKENS = 120_000; // de fontes, por chamada
-const BYTES_POR_TOKEN = 1.7; // o menor medido, em página cheia de números: a conta nunca fica abaixo do real
 const MINUTOS_DA_TRAVA = 6; // uma função da Vercel dura no máximo 5
 
 const LIVRE = "(gerando_ate IS NULL OR gerando_ate < now())";
@@ -81,7 +79,7 @@ export const custoDaPagina = (c: Cerebro, p: PaginaDoCerebro, indice: Indice, fo
 
 // Se as fontes cabem em uma chamada.
 export const cabem = (fontes: FonteBruta[]) =>
-  fontes.reduce((n, f) => n + f.blocos.reduce((m, b) => m + new TextEncoder().encode(b.texto).length, 0), 0) / BYTES_POR_TOKEN <= MAXIMO_DE_TOKENS;
+  parteDoMaximo(fontes.reduce((n, f) => n + f.blocos.reduce((m, b) => m + new TextEncoder().encode(b.texto).length, 0), 0)) <= 1;
 
 // Por que esta página não pode ser escrita com as fontes que tem, ou null.
 export function impedimentoDasFontes(p: Pick<PaginaDoCerebro, "fontes">, fontes: FonteBruta[]): string | null {

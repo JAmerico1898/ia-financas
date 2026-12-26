@@ -5,7 +5,7 @@ import { cerebroDe, FONTES_PARA_COMECAR, MAXIMO_DAS_REGRAS, SEM_CEREBRO, type Ce
 import { MODELOS, REGRAS_FIXAS } from "./cerebro-modelos.ts";
 import { chamar } from "./claude.ts";
 import { coberturaDe } from "./cobertura.ts";
-import { fontesDe, listaDeFontes, NOME_DO_TIPO, slugLivre, type FonteDaLista } from "./fontes.ts";
+import { fontesDe, listaDeFontes, NOME_DO_TIPO, parteDoMaximo, slugLivre, type FonteDaLista } from "./fontes.ts";
 import { fonteDaCvm, mesmosBlocos } from "./guardar-na-wiki.ts";
 import { simples } from "./formato.ts";
 import { reservaPara } from "./gasto.ts";
@@ -63,7 +63,7 @@ const FORMATO = {
 
 const SISTEMA = `Você monta a estrutura de uma base de conhecimento de um aluno, em português do Brasil: as regras de escrita e a lista de páginas. Não escreve as páginas.
 
-As fontes que o aluno guardou vêm no documento anexado: nome do arquivo, título, tipo e resumo de cada uma.
+As fontes que o aluno guardou vêm no documento anexado: nome do arquivo, título, tipo, tamanho e resumo de cada uma.
 
 REGRAS FIXAS DA BASE
 ${REGRAS_FIXAS}
@@ -74,6 +74,7 @@ LISTA DE PÁGINAS
 3. Só proponha página que as fontes consigam alimentar. Toda fonte alimenta pelo menos uma página.
 4. O rascunho do modelo é um ponto de partida: adapte ao assunto, ao objetivo e às fontes.
 5. Não repita página que já tem texto.
+6. A soma dos tamanhos das fontes de uma página não passa de 100%. Se passar, escolha as que mais ajudam a responder à pergunta dela.
 
 REGRAS DO ALUNO
 Em Markdown, com estes cinco títulos de nível 2: Objetivo; Tipos de página; Nomes; Estilo; O que observar em cada fonte nova. Adapte o rascunho ao assunto, com até 2.500 letras. Não repita nem contrarie as regras fixas.`;
@@ -90,7 +91,7 @@ async function modeloDe(db: Banco, usuarioId: string, c: Cerebro, fontes: FonteD
 }
 
 function pedidoDe(c: Cerebro, modelo: Rascunho[], fontes: FonteDaLista[], comTexto: PaginaDaLista[]) {
-  const documento = fontes.map((f) => `Arquivo: ${f.slug}\nTítulo: ${f.titulo}\nTipo: ${NOME_DO_TIPO[f.tipo]}\nResumo: ${f.resumo || f.comeco}`).join("\n\n");
+  const documento = fontes.map((f) => `Arquivo: ${f.slug}\nTítulo: ${f.titulo}\nTipo: ${NOME_DO_TIPO[f.tipo]}\nTamanho: ${Math.ceil(parteDoMaximo(f.bytes) * 100)}%\nResumo: ${f.resumo || f.comeco}`).join("\n\n");
   const rascunho = modelo.map((p) => `- ${p.titulo}: ${p.pergunta}`).join("\n");
   const partes = [
     `Assunto: ${c.assunto}\nPara que vai servir: ${c.objetivo}`,
@@ -142,6 +143,13 @@ function lerProposta(texto: string, c: Cerebro, modelo: Rascunho[], slugs: strin
   };
 }
 
+// O Claude pode errar a conta dos tamanhos: ficam as menores que cabem juntas. Sozinha, a fonte fica, e a tela da página diz o que fazer.
+function asQueCabem(slugs: string[], fontes: FonteDaLista[]): string[] {
+  let bytes = 0;
+  const cabem = fontes.filter((f) => slugs.includes(f.slug)).sort((a, b) => a.bytes - b.bytes).filter((f, i) => parteDoMaximo((bytes += f.bytes)) <= 1 || i === 0);
+  return slugs.filter((s) => cabem.some((f) => f.slug === s));
+}
+
 // Troca as regras e as páginas sem texto. As que já têm texto ficam, e a lista volta a pedir aprovação.
 export async function proporEstrutura(db: Banco, cliente: Anthropic, usuarioId: string): Promise<{ ok: true } | { ok: false; aviso: string }> {
   const nao = (aviso: string) => ({ ok: false as const, aviso });
@@ -169,7 +177,7 @@ export async function proporEstrutura(db: Banco, cliente: Anthropic, usuarioId: 
     const novas = proposta.paginas.map((p, i) => {
       const slug = slugLivre(p.titulo, usados);
       usados.push(slug);
-      return { ...p, slug, ordem: ficam.length + i + 1 };
+      return { ...p, fontes: asQueCabem(p.fontes, fontes), slug, ordem: ficam.length + i + 1 };
     });
     const [salva] = await db(
       `WITH c AS (
