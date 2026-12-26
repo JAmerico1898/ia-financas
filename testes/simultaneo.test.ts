@@ -1,5 +1,5 @@
 // Postgres de verdade, com várias conexões: o banco na memória tem uma só e não mostraria a disputa.
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,11 +20,13 @@ import { claudeSimulado } from "./claude-simulado.ts";
 
 const portaLivre = () => new Promise<number>((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const { port } = s.address() as AddressInfo; s.close(() => ok(port)); }); });
 let pg: EmbeddedPostgres;
+let pasta: string;
 let pool: Pool;
 let db: Banco;
 beforeAll(async () => {
   const port = await portaLivre();
-  pg = new EmbeddedPostgres({ databaseDir: await mkdtemp(join(tmpdir(), "oficina-pg-")), port, user: "teste", password: "teste", persistent: false, initdbFlags: ["--no-sync"], postgresFlags: ["-c", "fsync=off"], onLog: () => {}, onError: () => {} });
+  pasta = await mkdtemp(join(tmpdir(), "oficina-pg-"));
+  pg = new EmbeddedPostgres({ databaseDir: pasta, port, user: "teste", password: "teste", persistent: true, initdbFlags: ["--no-sync"], postgresFlags: ["-c", "fsync=off"], onLog: () => {}, onError: () => {} });
   await pg.initialise();
   await pg.start();
   pool = new Pool({ host: "127.0.0.1", port, user: "teste", password: "teste", database: "postgres", max: 20 });
@@ -32,7 +34,8 @@ beforeAll(async () => {
   db = async <T>(sql: string, valores: unknown[] = []) => (await pool.query(sql, valores)).rows as T[];
   await Promise.all(Array.from({ length: 20 }, () => db("SELECT pg_sleep(0.2)"))); // conexões já abertas: a disputa começa junto
 }, 120_000);
-afterAll(async () => { await pool?.end(); await pg?.stop(); }, 30_000);
+// No Windows, um arquivo pode ficar preso por um instante depois de o Postgres parar: não é falha do teste.
+afterAll(async () => { await pool?.end(); await pg?.stop(); await rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {}); }, 30_000);
 
 const novo = async (email: string, limite: number) => {
   await cadastrar(db, email);

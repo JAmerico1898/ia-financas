@@ -229,6 +229,6 @@ test.each(["wiki-calcados-2", "wiki-eletrico-1-revisao", "wiki-eletrico-2"])("p�
 });
 
 test("marca de citação que cairia no meio de uma palavra vai para o fim dela", () => {
-  const r = montar(blocos(texto("acompanhar o crescimen", cita("https://a.com")), texto("to. Depois, a **poda", cita("https://b.com")), texto("**.")), []);
+  const r = montar(blocos(texto("acompanhar o crescimen", cita("https://a.com")), texto("to. Depois, a **poda", cita("https://b.com")), texto("**.")), [], HOJE);
   expect(r.texto).toBe("acompanhar o crescimento [1]. Depois, a **poda [2]**.");
 });
