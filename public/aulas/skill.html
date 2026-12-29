@@ -49,7 +49,7 @@ button:disabled { cursor:default }
 .lp-stage { display:flex; flex-direction:column; min-height:0; padding-top:6px }
 .lp-kicker { margin:0; font-size:13px; font-weight:650; letter-spacing:.12em; text-transform:uppercase; color:var(--accent) }
 .lp-stage h1 { margin:6px 0 0; font-size:clamp(28px,3vw,42px); line-height:1.08; font-weight:720; letter-spacing:-.025em; max-width:30ch; text-wrap:balance }
-.lp-scene { position:relative; flex:1; min-height:0; margin:18px 0 12px; background:var(--surface); border-radius:var(--radius); box-shadow:0 1px 2px rgba(20,22,27,.04),0 12px 40px rgba(20,22,27,.06); overflow:hidden; display:flex }
+.lp-scene { position:relative; flex:1; min-height:0; margin:18px 0 12px; background:var(--surface); border-radius:var(--radius); box-shadow:0 1px 2px rgba(20,22,27,.04),0 12px 40px rgba(20,22,27,.06); overflow:hidden auto; display:flex }
 .lp-scene > * { flex:1; min-width:0 }
 .lp-inputs { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0 0 6px }
 .lp-inputs[hidden] { display:none }
@@ -90,12 +90,16 @@ button:disabled { cursor:default }
 .lp-drawer a { color:var(--accent-ink) }
 .lp-drawer p { margin:2px 0 0; color:var(--muted) }
 
+/* Text is never cut. A card with overflow:hidden inside a flex column would shrink below its content and
+   clip it, so direct children keep their height; `safe center` keeps the top reachable and .lp-scene
+   scrolls as a safety net when a small window cannot hold the screen. */
 /* Scene building blocks. A scene uses one of them; text inside stays short. */
-.sc-split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(20px,3vw,48px); align-items:center; padding:clamp(20px,3vw,44px) }
-.sc-center { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:18px; padding:clamp(20px,3vw,44px) }
+.sc-split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(20px,3vw,48px); align-items:safe center; padding:clamp(20px,3vw,44px) }
+.sc-center { display:flex; flex-direction:column; align-items:center; justify-content:safe center; text-align:center; gap:18px; padding:clamp(20px,3vw,44px) }
+.sc-center > * { flex-shrink:0 }
 .sc-full { display:flex; padding:clamp(12px,2vw,28px) }
 .sc-full > svg, .sc-visual > svg { width:100%; height:100%; display:block }
-.sc-visual { min-height:0; height:100%; display:flex; align-items:center }
+.sc-visual { min-height:0; height:100%; display:flex; align-items:safe center }
 .sc-say { margin:0; font-size:clamp(24px,2.3vw,34px); line-height:1.22; font-weight:650; letter-spacing:-.015em; text-wrap:balance }
 .sc-sub { margin:14px 0 0; font-size:clamp(16px,1.3vw,19px); line-height:1.5; color:var(--muted); text-wrap:pretty }
 /* Deeper explanation: body style, comfortable measure, same place on every screen that has one. */
@@ -120,7 +124,7 @@ button:disabled { cursor:default }
 .sc-copy { max-width:44ch }
 .sc-question { max-width:780px }
 .sc-question .sc-say { font-size:clamp(26px,2.4vw,34px) }
-.sc-cards { flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:22px; padding:clamp(20px,3vw,44px); align-content:center }
+.sc-cards { flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:22px; padding:clamp(20px,3vw,44px); align-content:safe center }
 .sc-card { padding:28px; border-radius:18px; background:var(--bg) }
 .sc-card b { display:block; font-size:44px; margin-bottom:12px }
 .sc-card p { margin:0; font-size:21px; line-height:1.35; font-weight:620 }
@@ -154,6 +158,21 @@ button:disabled { cursor:default }
 .mock .hl { background:rgba(255,212,121,.16); border-radius:4px; box-shadow:0 0 0 3px rgba(255,212,121,.16) }
 .mock .cursor { display:inline-block; width:.6em; height:1.1em; vertical-align:-.15em; background:#e8e9ec }
 
+/* Laptop window: the browser bars leave 640–820 px. Tighter shell and mocks, same hierarchy. */
+@media (min-width:761px) and (min-height:641px) and (max-height:820px) {
+  .lp-top { height:48px }
+  .lp-stage { padding-top:0 }
+  .lp-stage h1 { margin-top:2px; font-size:clamp(26px,2.4vw,34px) }
+  .lp-scene { margin:10px 0 8px }
+  .lp-bar { padding:8px 0 10px }
+  .sc-center, .sc-split, .sc-cards { padding:18px 24px }
+  .mock { font-size:16px; line-height:1.5 }
+  .mock pre { padding:16px 22px }
+  .mock-app { font-size:16px }
+  .mock-app-bar { padding:12px 20px }
+  .mock-app-body { padding:14px 20px 16px; gap:10px }
+  .sc-feedback { margin-top:12px; padding:12px 16px; font-size:17px }
+}
 @media (max-width:760px), (max-height:640px) {
   .lp { height:auto; min-height:100dvh; grid-template-rows:auto auto auto }
   .lp-course { display:none }
@@ -202,7 +221,7 @@ svg .ar { stroke:#b9c4ca; stroke-width:3.5; fill:none; stroke-linecap:round }
 svg .ar.on { stroke:var(--warm); stroke-width:5 }
 svg .nt { font-weight:680; fill:#8a4b00; text-anchor:middle }
 /* Blocos em HTML: refluem sozinhos no celular. Um tamanho de corpo, um de título, um de destaque. */
-.bl { flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; padding:clamp(16px,2.6vw,36px); font-size:24px; line-height:1.42 }
+.bl { flex:1; display:flex; flex-direction:column; justify-content:safe center; gap:18px; padding:clamp(16px,2.6vw,36px); font-size:24px; line-height:1.42 }
 .bl > .gr { flex:1 1 auto; max-height:440px; grid-auto-rows:1fr }
 .bl > .gr:not(.duo):not(.par) { max-height:350px }
 .sc-visual > .gr { font-size:23px; min-height:390px; grid-auto-rows:1fr }
@@ -229,6 +248,14 @@ svg .nt { font-weight:680; fill:#8a4b00; text-anchor:middle }
 .mk p { margin:0 }
 .lp[data-kind=mock] .sc-center { padding:18px }
 .lp[data-kind=mock] .mock { font-size:18px }
+/* Notebook: a janela útil tem de 640 a 820 px de altura. */
+@media (min-width:761px) and (min-height:641px) and (max-height:820px) {
+  .mk { font-size:18px; line-height:1.4 } .mk-b { font-size:17px; padding:9px 20px } .mk-c { padding:14px 20px 16px; gap:10px }
+  .mk .q { padding:8px 14px } .mk th, .mk td { padding:6px 10px } .mk th, .mk .q > span { font-size:16px } .mk pre { font-size:17px; line-height:1.5 }
+  .lp[data-kind=mock] .sc-center { padding:12px }
+  .lp[data-kind=pratica] .lp-stage { padding-top:4px } .lp[data-kind=pratica] .lp-inputs { margin:4px 0 10px } .lp[data-kind=pratica] .lp-choice { padding:10px 18px; font-size:17px }
+}
+@media (max-width:380px) { .mk-c { padding:12px 8px!important } }
 @media (max-width:760px) {
   .sc-visual > .gr { font-size:16px; min-height:0; grid-auto-rows:auto }
   .bl > .gr { flex:0 0 auto; max-height:none!important; min-height:0!important; grid-auto-rows:auto }
