@@ -8,7 +8,9 @@ import { TRILHAS, type Andamento } from "@/lib/trilhas";
 const item = "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap";
 const link = `${item} text-primary hover:bg-muted aria-[current]:bg-primary aria-[current]:font-medium aria-[current]:text-primary-foreground`;
 
-// Fora de uma trilha, a barra leva às três e aos vídeos. Dentro, mostra só os passos dela.
+const MATERIAIS = [{ nome: "Aula Interativa", endereco: "/aulas" }, { nome: "Vídeos Explicativos", endereco: "/videos" }];
+
+// Fora de uma trilha, a barra leva às três, às aulas e aos vídeos. Dentro, mostra só os passos dela, e as aulas e os vídeos ficam na linha de cima.
 export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?: Andamento; aqui?: string }) {
   const atual = trilha?.passos.findIndex((p) => !p.feito);
   return (
@@ -26,7 +28,9 @@ export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?
           {trilha && (
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <span className="font-heading font-semibold text-primary">{trilha.nome}</span>
-              <Link href="/" className="py-1 text-sm text-primary underline underline-offset-4">Trocar de trilha</Link>
+              <div className="flex flex-wrap gap-x-4">
+                {[...MATERIAIS, { nome: "Trocar de trilha", endereco: "/" }].map(({ nome, endereco }) => <Link key={endereco} href={endereco} className="py-1 text-sm text-primary underline underline-offset-4">{nome}</Link>)}
+              </div>
             </div>
           )}
           <nav aria-label={trilha ? `Passos de ${trilha.nome}` : "Menu"} className="-mx-3 flex flex-wrap items-center gap-x-1">
@@ -53,7 +57,7 @@ export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?
             ) : (
               <ul className="flex flex-wrap gap-x-1">
                 {TRILHAS.map((t) => <li key={t.id}><Link href={t.endereco} className={link}>{t.nome}</Link></li>)}
-                <li><Link href="/videos" aria-current={aqui === "/videos" ? "page" : undefined} className={link}>Vídeos Explicativos</Link></li>
+                {MATERIAIS.map(({ nome, endereco }) => <li key={endereco}><Link href={endereco} aria-current={aqui === endereco ? "page" : undefined} className={link}>{nome}</Link></li>)}
               </ul>
             )}
           </nav>

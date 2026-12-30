@@ -45,7 +45,7 @@ test("todas as telas, no computador e no celular", async ({ page: visitante }) =
   await page.getByLabel("1. Setor").selectOption({ label: "Energia elétrica" });
   await page.getByRole("button", { name: "Salvar cobertura" }).click();
   await expect(page.getByText(/Energia elétrica:/)).toBeVisible();
-  for (const url of ["/", "/cobertura", "/numeros", "/dossie", "/chat", "/comparaveis", "/contrato", "/skill", "/meu-app", "/cerebro/assunto", "/cobertura?cerebro=novo", "/wiki/dossie-020010", "/professor", "/videos", "/aulas/cerebro.html", "/aulas/skill.html", "/aulas/app.html", "/nao-existe"]) problemas.push(...await conferir(page, url));
+  for (const url of ["/", "/cobertura", "/numeros", "/dossie", "/chat", "/comparaveis", "/contrato", "/skill", "/meu-app", "/cerebro/assunto", "/cobertura?cerebro=novo", "/wiki/dossie-020010", "/professor", "/videos", "/aulas", "/aulas/cerebro.html", "/aulas/skill.html", "/aulas/app.html", "/nao-existe"]) problemas.push(...await conferir(page, url));
   expect(problemas).toEqual([]);
 });
 
