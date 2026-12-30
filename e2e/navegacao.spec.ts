@@ -15,7 +15,7 @@ test("três trilhas independentes, e o segundo cérebro segue de um passo ao out
   const nina = await (await browser.newContext()).newPage();
   await login(nina, "nina@exemplo.com");
   await expect(nina.locator("main h2")).toHaveText([...TRILHAS, "Aula interativa", "Saldo para usar o Claude"]);
-  await expect(barra(nina).getByRole("link")).toHaveText(TRILHAS);
+  await expect(barra(nina).getByRole("link")).toHaveText([...TRILHAS, "Vídeos Explicativos"]);
   await semFalhasCriticas(nina);
   await nina.screenshot({ path: "test-results/nav-inicio.png", fullPage: true });
 
@@ -45,6 +45,23 @@ test("três trilhas independentes, e o segundo cérebro segue de um passo ao out
     await expect(nina.getByRole("heading", { name: "Bem-vindo à Oficina" })).toBeVisible();
   }
 
+  // o menu leva aos três vídeos; cada um toca e tem legenda
+  await barra(nina).getByRole("link", { name: "Vídeos Explicativos" }).click();
+  await expect(nina.locator("main h2")).toHaveText(["Segundo Cérebro", "Skill", "App"]);
+  for (const nome of ["Segundo Cérebro", "Skill", "App"]) {
+    const [largura, duracao, falas] = await nina.getByLabel(`Vídeo: ${nome}`).evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true;
+      await v.play();
+      v.pause();
+      for (let i = 0; i < 50 && !v.textTracks[0].cues?.length; i++) await new Promise((r) => setTimeout(r, 100));
+      return [v.videoWidth, v.duration, v.textTracks[0].cues!.length];
+    });
+    expect(largura).toBe(1920);
+    expect(duracao).toBeGreaterThan(50);
+    expect(falas).toBeGreaterThan(10);
+  }
+  await nina.goto("/");
+
   // os sete passos, um a um, só com "Próxima"
   await nina.getByRole("link", { name: "Começar: Meu Segundo Cérebro" }).click();
   await expect(nina).toHaveURL(/\/cerebro\/assunto$/);
@@ -69,7 +86,7 @@ test("três trilhas independentes, e o segundo cérebro segue de um passo ao out
   }
 
   await nina.setViewportSize({ width: 390, height: 800 });
-  for (const [i, url] of ["/", "/cerebro/fontes", "/meu-app"].entries()) {
+  for (const [i, url] of ["/", "/cerebro/fontes", "/meu-app", "/videos"].entries()) {
     await nina.goto(url);
     await nina.screenshot({ path: `test-results/nav-celular-${i + 1}.png`, fullPage: true });
     expect(await nina.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

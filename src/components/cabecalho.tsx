@@ -8,7 +8,7 @@ import { TRILHAS, type Andamento } from "@/lib/trilhas";
 const item = "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm whitespace-nowrap";
 const link = `${item} text-primary hover:bg-muted aria-[current]:bg-primary aria-[current]:font-medium aria-[current]:text-primary-foreground`;
 
-// Fora de uma trilha, a barra leva às três. Dentro, mostra só os passos dela.
+// Fora de uma trilha, a barra leva às três e aos vídeos. Dentro, mostra só os passos dela.
 export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?: Andamento; aqui?: string }) {
   const atual = trilha?.passos.findIndex((p) => !p.feito);
   return (
@@ -29,7 +29,7 @@ export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?
               <Link href="/" className="py-1 text-sm text-primary underline underline-offset-4">Trocar de trilha</Link>
             </div>
           )}
-          <nav aria-label={trilha ? `Passos de ${trilha.nome}` : "Trilhas"} className="-mx-3 flex flex-wrap items-center gap-x-1">
+          <nav aria-label={trilha ? `Passos de ${trilha.nome}` : "Menu"} className="-mx-3 flex flex-wrap items-center gap-x-1">
             {trilha ? (
               <>
                 <ol className="flex flex-wrap gap-x-1">
@@ -51,7 +51,10 @@ export function Cabecalho({ usuario, trilha, aqui }: { usuario: Usuario; trilha?
                 )}
               </>
             ) : (
-              <ul className="flex flex-wrap gap-x-1">{TRILHAS.map((t) => <li key={t.id}><Link href={t.endereco} className={link}>{t.nome}</Link></li>)}</ul>
+              <ul className="flex flex-wrap gap-x-1">
+                {TRILHAS.map((t) => <li key={t.id}><Link href={t.endereco} className={link}>{t.nome}</Link></li>)}
+                <li><Link href="/videos" aria-current={aqui === "/videos" ? "page" : undefined} className={link}>Vídeos Explicativos</Link></li>
+              </ul>
             )}
           </nav>
         </div>

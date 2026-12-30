@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00.500 --> 00:02.988
+Você está numa reunião e alguém pergunta:
+
+00:02.988 --> 00:05.961
+e se a Alpargatas pegar mais um bilhão de dívida?
+
+00:06.411 --> 00:10.675
+Aí você abre aquela planilha enorme e começa a procurar a célula certa.
+
+00:10.675 --> 00:11.937
+Todo mundo esperando.
+
+00:12.387 --> 00:13.964
+O que você queria era isto:
+
+00:13.964 --> 00:14.958
+uma tela simples.
+
+00:14.958 --> 00:17.354
+Você muda a dívida, e a resposta aparece.
+
+00:17.354 --> 00:19.574
+Ela vai de zero vírgula oito para duas
+
+00:19.574 --> 00:21.795
+vezes o que a operação gera em um ano.
+
+00:22.245 --> 00:24.313
+Dá para ter essa tela sem programar.
+
+00:24.313 --> 00:27.358
+Você descreve o que quer, em português, e o Claude, a
+
+00:27.358 --> 00:30.287
+inteligência artificial do curso, escreve o código.
+
+00:30.737 --> 00:32.187
+Só que ele não adivinha.
+
+00:32.187 --> 00:33.637
+Então conte três coisas:
+
+00:33.637 --> 00:37.564
+para quem é, o que a pessoa faz ali, e como saber se ficou certo.
+
+00:38.014 --> 00:39.931
+Essa última é a que mais ajuda.
+
+00:39.931 --> 00:42.899
+Em vez de pedir um painel bom, escreva um teste:
+
+00:42.899 --> 00:45.310
+com esta dívida, tem que aparecer dois.
+
+00:45.760 --> 00:47.753
+Depois é só testar, item por item.
+
+00:47.753 --> 00:50.156
+Se um falhar, você conta o que esperava e
+
+00:50.156 --> 00:52.267
+o que apareceu, e o Claude conserta.
+
+00:52.717 --> 00:54.659
+Neste painel, eram oito testes.
+
+00:54.659 --> 00:55.725
+Os oito passaram.
+
+00:56.175 --> 00:58.076
+Você não precisa ler o código.
+
+00:58.076 --> 01:00.484
+Precisa saber qual é a resposta certa.
